@@ -3,9 +3,11 @@ import { join, resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   filterAdminUsers,
+  summarizeUserLanguages,
   summarizeUserProjects,
+  summarizeUserRoles,
 } from './user-directory-filter';
-import { mergeUserProjectCounts, type AdminUser } from '@/lib/supabase/admin-users';
+import { mergeUserGenders, mergeUserLanguages, mergeUserProjectCounts, type AdminUser } from '@/lib/supabase/admin-users';
 import {
   adminBroadcastHtml,
   adminBroadcastText,
@@ -106,11 +108,100 @@ describe('admin user directory filters', () => {
     expect(merged.find(u => u.email === 'grace@example.com')?.projectCount).toBe(2);
   });
 
-  it('never leaks selections outside the active filter on /admin/users', () => {
+  it('filters by language (French vs English) combined with project and role filters', () => {
+    const withLangs = [
+      { ...SAMPLE_USERS[0], preferredLang: 'fr' as const },
+      { ...SAMPLE_USERS[1], preferredLang: 'fr' as const },
+      { ...SAMPLE_USERS[2], preferredLang: 'en' as const },
+      { ...SAMPLE_USERS[3], preferredLang: 'en' as const },
+    ];
+    expect(summarizeUserLanguages(withLangs)).toEqual({ total: 4, english: 2, french: 2 });
+    expect(summarizeUserRoles(withLangs)).toEqual({ total: 4, homeowners: 2, contractors: 1, admins: 1 });
+
+    const frenchContractorsNoProjects = filterAdminUsers(withLangs, {
+      query: '',
+      projectFilter: 'no_projects',
+      roleFilter: 'contractor',
+      languageFilter: 'fr',
+    });
+    expect(frenchContractorsNoProjects.map(u => u.email)).toEqual(['amara@example.com']);
+
+    const englishWithProjects = filterAdminUsers(withLangs, {
+      query: '',
+      projectFilter: 'has_projects',
+      roleFilter: 'all',
+      languageFilter: 'en',
+    });
+    expect(englishWithProjects.map(u => u.email)).toEqual(['grace@example.com', 'ruth@tryjalla.com']);
+  });
+
+  it('merges profiles.preferred_lang and French partner applications into AdminUser.preferredLang', () => {
+    const base: AdminUser[] = SAMPLE_USERS.map(u => ({
+      ...u,
+      tier: null,
+      provisionedBy: null,
+      mustChangePassword: false,
+      lastSignInAt: null,
+    }));
+    const merged = mergeUserLanguages(base, {
+      profiles: [
+        { id: '11111111-1111-4111-8111-111111111111', preferred_lang: 'fr' },
+        { id: '33333333-3333-4333-8333-333333333333', preferred_lang: 'en' },
+      ],
+      contractorApps: [
+        { email: 'AMARA@example.com', lang: 'fr' },
+      ],
+    });
+    expect(merged.find(u => u.email === 'kenno@example.cm')?.preferredLang).toBe('fr');
+    expect(merged.find(u => u.email === 'amara@example.com')?.preferredLang).toBe('fr');
+    expect(merged.find(u => u.email === 'grace@example.com')?.preferredLang).toBe('en');
+    expect(merged.find(u => u.email === 'ruth@tryjalla.com')?.preferredLang).toBe('en');
+  });
+
+  it('merges profiles.gender safely and keeps the gender query separate from preferred_lang', () => {
+    const base: AdminUser[] = SAMPLE_USERS.map(u => ({
+      ...u,
+      tier: null,
+      provisionedBy: null,
+      mustChangePassword: false,
+      lastSignInAt: null,
+    }));
+    const merged = mergeUserGenders(base, [
+      { id: '11111111-1111-4111-8111-111111111111', gender: 'male' },
+      { id: '33333333-3333-4333-8333-333333333333', gender: 'female' },
+      { id: '44444444-4444-4444-8444-444444444444', gender: 'invalid_value' },
+    ]);
+    expect(merged.find(u => u.email === 'kenno@example.cm')?.gender).toBe('male');
+    expect(merged.find(u => u.email === 'grace@example.com')?.gender).toBe('female');
+    expect(merged.find(u => u.email === 'ruth@tryjalla.com')?.gender).toBeUndefined();
+
+    const adminUsersSrc = readFileSync(join(ROOT, 'src/lib/supabase/admin-users.ts'), 'utf8');
+    expect(adminUsersSrc).toContain("supabase.from('profiles').select('id, preferred_lang')");
+    expect(adminUsersSrc).toContain("supabase.from('profiles').select('id, gender')");
+
+    const migration = readFileSync(join(ROOT, 'supabase/migrations/20261130000000_profile_gender.sql'), 'utf8');
+    expect(migration).toContain("ADD COLUMN IF NOT EXISTS gender text");
+    expect(migration).toContain("IN ('male', 'female', 'prefer_not_to_say')");
+    expect(migration).toContain("v_gender := LOWER(NULLIF(TRIM(meta->>'gender'), ''))");
+  });
+
+  it('never leaks selections outside the active filter on /admin/users and warns on language mismatch in modal', () => {
     const src = readFileSync(join(ROOT, 'src/app/routes/admin/users.tsx'), 'utf8');
+    const modal = readFileSync(join(ROOT, 'src/components/admin/AdminMessageUsersModal.tsx'), 'utf8');
+    const preview = readFileSync(join(ROOT, 'src/components/admin/PersonPreview.tsx'), 'utf8');
     expect(src).toContain('filtered.filter(u => selectedIds.has(u.id))');
     expect(src).toContain('setProjectFilterState(next);\n    setSelectedIds(new Set());');
+    expect(src).toContain('setLanguageFilterState(next);\n    setSelectedIds(new Set());');
+    expect(src).toContain('data-filter="language"');
+    expect(src).toContain('data-user-gender={u.gender}');
     expect(src).not.toContain('setSelectedIds(new Set(filtered.map(u => u.id)))');
+    expect(modal).toContain('data-language-mismatch-warning');
+    expect(modal).toContain('data-action="filter-matching-language"');
+    expect(modal).toContain('data-modal-role-filter');
+    expect(modal).toContain('data-modal-lang-filter');
+    expect(modal).toContain('data-exclude-projects-toggle');
+    expect(modal).toContain('data-exclude-recent-toggle');
+    expect(preview).toContain('formatGenderLabel(a.gender, lang)');
   });
 });
 

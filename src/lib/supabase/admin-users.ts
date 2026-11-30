@@ -1,4 +1,5 @@
 import { ACCOUNT_ROLE_CHANGED, roleAssignmentMatches, type AccountRole } from '@/lib/auth/account-role';
+import { signupGenderOf, type SignupGender } from '@/lib/auth/signup-account';
 import { supabase } from './client';
 
 // =========================================================
@@ -33,6 +34,10 @@ export interface AdminUser {
   /** Still on the temporary password the admin handed over (migration 083). */
   mustChangePassword: boolean;
   lastSignInAt: string | null;
+  /** Account language from profiles.preferred_lang (or French partner signup). Defaults to 'en'. */
+  preferredLang?: 'en' | 'fr';
+  /** Optional gender chosen at signup (profiles.gender). Null/undefined if not recorded. */
+  gender?: SignupGender | null;
 }
 
 type Row = Record<string, unknown>;
@@ -101,8 +106,55 @@ export function mergeUserProjectCounts(
   });
 }
 
+export function mergeUserLanguages(
+  users: AdminUser[],
+  sources: {
+    profiles: { id: string; preferred_lang: string | null }[];
+    contractorApps?: { email: string | null; lang: string | null }[];
+  },
+): AdminUser[] {
+  const byId = new Map<string, 'en' | 'fr'>();
+  for (const row of sources.profiles) {
+    if (!row.id) continue;
+    const raw = (row.preferred_lang ?? '').trim().toLowerCase();
+    if (raw.startsWith('fr')) byId.set(row.id, 'fr');
+    else if (raw.startsWith('en')) byId.set(row.id, 'en');
+  }
+
+  const frAppEmails = new Set<string>();
+  for (const app of sources.contractorApps ?? []) {
+    const email = (app.email ?? '').trim().toLowerCase();
+    const raw = (app.lang ?? '').trim().toLowerCase();
+    if (email && raw.startsWith('fr')) frAppEmails.add(email);
+  }
+
+  return users.map(u => {
+    const explicit = byId.get(u.id);
+    if (explicit) return { ...u, preferredLang: explicit };
+    const emailKey = u.email.trim().toLowerCase();
+    if (emailKey && frAppEmails.has(emailKey)) return { ...u, preferredLang: 'fr' };
+    return { ...u, preferredLang: 'en' };
+  });
+}
+
+export function mergeUserGenders(
+  users: AdminUser[],
+  profiles: { id: string; gender: string | null }[],
+): AdminUser[] {
+  const byId = new Map<string, SignupGender>();
+  for (const row of profiles) {
+    if (!row.id) continue;
+    const parsed = signupGenderOf(row.gender);
+    if (parsed) byId.set(row.id, parsed);
+  }
+  return users.map(u => {
+    const gender = byId.get(u.id) ?? null;
+    return gender ? { ...u, gender } : u;
+  });
+}
+
 export async function listAdminUsers(): Promise<AdminUser[]> {
-  const [rpcRes, ownedRes, invitesRes, viewersRes] = await Promise.all([
+  const [rpcRes, ownedRes, invitesRes, viewersRes, profilesRes, gendersRes, appsRes] = await Promise.all([
     supabase.rpc('admin_list_users'),
     // Include owned projects plus accepted contractor invites & project viewers so
     // contractors or invited Homeowners on a live build are not misclassified as
@@ -110,6 +162,11 @@ export async function listAdminUsers(): Promise<AdminUser[]> {
     supabase.from('projects').select('id, user_id'),
     supabase.from('contractor_invites').select('project_id, contractor_id').eq('status', 'accepted'),
     supabase.from('project_viewers').select('project_id, user_id').not('user_id', 'is', null),
+    supabase.from('profiles').select('id, preferred_lang'),
+    // Separate best-effort read so preferred_lang still loads even before the
+    // profiles.gender migration (20261130000000_profile_gender.sql) is applied.
+    supabase.from('profiles').select('id, gender'),
+    supabase.from('contractor_applications').select('email, lang'),
   ]);
   if (rpcRes.error) throw rpcRes.error;
 
@@ -127,11 +184,21 @@ export async function listAdminUsers(): Promise<AdminUser[]> {
     lastSignInAt: s(r.last_sign_in_at) || null,
   }));
 
-  return mergeUserProjectCounts(base, {
+  const withCounts = mergeUserProjectCounts(base, {
     owned: ownedRes.error ? [] : ((ownedRes.data ?? []) as { id: string; user_id: string | null }[]),
     invites: invitesRes.error ? [] : ((invitesRes.data ?? []) as { project_id: string | null; contractor_id: string | null }[]),
     viewers: viewersRes.error ? [] : ((viewersRes.data ?? []) as { project_id: string | null; user_id: string | null }[]),
   });
+
+  const withLangs = mergeUserLanguages(withCounts, {
+    profiles: profilesRes.error ? [] : ((profilesRes.data ?? []) as { id: string; preferred_lang: string | null }[]),
+    contractorApps: appsRes.error ? [] : ((appsRes.data ?? []) as { email: string | null; lang: string | null }[]),
+  });
+
+  return mergeUserGenders(
+    withLangs,
+    gendersRes.error ? [] : ((gendersRes.data ?? []) as { id: string; gender: string | null }[]),
+  );
 }
 
 /**

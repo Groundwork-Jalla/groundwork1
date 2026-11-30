@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   signupAccountType, signupMetadata, signupGoesToPartnerDoor, CONTRACTOR_SIGNUP_PATH,
-  isExistingAccount,
+  isExistingAccount, signupGenderOf,
 } from './signup-account';
 import { lookup } from '@/lib/i18n/translate';
 import { en } from '@/lib/i18n/en';
@@ -52,10 +52,21 @@ describe('signup metadata carries contact details and nothing privileged', () =>
     expect(keys.sort()).toEqual(['full_name', 'phone']);
   });
 
+  it('stores whitelisted gender when given and ignores unknown values', () => {
+    expect(signupGenderOf('male')).toBe('male');
+    expect(signupGenderOf('female')).toBe('female');
+    expect(signupGenderOf('prefer_not_to_say')).toBe('prefer_not_to_say');
+    expect(signupGenderOf('admin')).toBeNull();
+    expect(signupMetadata('Ada Njoku', '+237670000000', null, 'female'))
+      .toEqual({ full_name: 'Ada Njoku', phone: '+237670000000', gender: 'female' });
+    expect(signupMetadata('Ada Njoku', '+237670000000', null, null))
+      .toEqual({ full_name: 'Ada Njoku', phone: '+237670000000' });
+  });
+
   it('the page sends exactly that to signUp', () => {
     // The third argument is the role door (none on this form); the fourth is the person's
-    // own answer about being called (20261117000200), which is no privilege.
-    expect(page).toContain('data: signupMetadata(fullName, canonicalPhone),');
+    // optional gender choice (20261130000000), which is a contact preference, not a privilege.
+    expect(page).toContain('data: signupMetadata(fullName, canonicalPhone, null, gender || null),');
     expect(page).not.toContain("account_type");
     // Normalised before it is sent. `handle_new_user` drops anything that is not E.164, so a
     // page that passed the raw value would lose numbers silently.

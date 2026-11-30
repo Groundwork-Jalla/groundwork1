@@ -7,7 +7,8 @@ import {
 } from '@/lib/supabase/admin-person';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import { useDomainLabels } from '@/lib/domain-labels';
-import { useT, type TKey } from '@/lib/i18n';
+import { useLanguage, useT, type TKey } from '@/lib/i18n';
+import type { SignupGender } from '@/lib/auth/signup-account';
 import { formatDate, formatRelative } from '@/lib/format';
 import { errorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
@@ -79,6 +80,13 @@ export function usePersonPreview(): {
   return { ref, rolesHint, open, close };
 }
 
+function formatGenderLabel(gender: SignupGender | null | undefined, lang: 'en' | 'fr'): string | null {
+  if (gender === 'male') return lang === 'fr' ? 'Homme (M.)' : 'Male (Mr)';
+  if (gender === 'female') return lang === 'fr' ? 'Femme (Mme)' : 'Female (Ms)';
+  if (gender === 'prefer_not_to_say') return lang === 'fr' ? 'Non précisé' : 'Prefer not to say';
+  return null;
+}
+
 export function PersonPreview({ reference, rolesHint, onClose, docked = false }: {
   reference: PersonRef | null;
   rolesHint?: string | null;
@@ -91,6 +99,7 @@ export function PersonPreview({ reference, rolesHint, onClose, docked = false }:
   docked?: boolean;
 }) {
   const t = useT();
+  const { lang } = useLanguage();
   const labels = useDomainLabels();
   const [record, setRecord] = useState<PersonRecord | null>(null);
   const [loading, setLoading] = useState(false);
@@ -204,6 +213,7 @@ export function PersonPreview({ reference, rolesHint, onClose, docked = false }:
                   ) : null} />
                 {a && <Row label={t('admin.person.language')}
                   value={a.preferredLang ? t(`admin.person.lang.${a.preferredLang}` as TKey) : t('admin.person.langNotChosen')} />}
+                {a?.gender && <Row label={lang === 'fr' ? 'Genre' : 'Gender'} value={formatGenderLabel(a.gender, lang)} />}
               </Section>
 
               {/* ── Account: what signup recorded ── */}

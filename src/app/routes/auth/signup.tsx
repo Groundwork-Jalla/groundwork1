@@ -8,16 +8,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordStrength } from "@/components/ui/PasswordStrength";
 import { isPasswordAcceptable } from "@/lib/auth/password-policy";
-import { useT } from "@/lib/i18n";
+import { useLanguage, useT } from "@/lib/i18n";
 import { normalisePhone, isValidPhone } from "@/lib/phone";
 import { PhoneField } from "@/components/ui/PhoneField";
 import { DEFAULT_COUNTRY_CODE } from "@/lib/countries";
 import { rememberEmailRequest } from "@/lib/auth/last-email-request";
 import { PENDING_REDIRECT } from "@/lib/auth/post-auth-path";
 import { signupAccountType, signupMetadata, signupGoesToPartnerDoor,
-         isExistingAccount } from "@/lib/auth/signup-account";
+         isExistingAccount, type SignupGender } from "@/lib/auth/signup-account";
 import RoleSignup from "@/components/auth/RoleSignup";
 import AccountTypeSelect from "@/components/auth/AccountTypeSelect";
+import { GenderField } from "@/components/auth/GenderField";
 import { PasswordField } from '@/components/ui/PasswordField';
 import { projectAuthCallbackUrl, readProjectInvitation, rememberProjectInvitation, safeAuthReturn, withProjectInvitation } from '@/lib/auth/project-invitation';
 import { useProjectInvitationRole } from '@/hooks/useProjectInvitationRole';
@@ -40,8 +41,10 @@ export default function Signup() {
   // Independent contractors use the shared contractor signup form; invitations keep their project context here.
   const sendToPartnerDoor  = !isInviteFlow && signupGoesToPartnerDoor(searchParams);
   const t              = useT();
+  const { lang }       = useLanguage();
 
   const [fullName,        setFullName]        = useState("");
+  const [gender,          setGender]          = useState<SignupGender | "">("");
   const [phone,           setPhone]           = useState("");
   const [email,           setEmail]           = useState(inviteEmail);
   const [password,        setPassword]        = useState("");
@@ -109,6 +112,11 @@ export default function Signup() {
       return;
     }
 
+    if (!gender) {
+      setError(lang === 'fr' ? 'Veuillez sélectionner votre genre.' : 'Please select your gender.');
+      return;
+    }
+
     // Normalised here, where the typed value still is. A number that cannot be placed is
     // refused now rather than stored as provider-ready data that is not — `handle_new_user`
     // would drop it silently and the person would believe we had it.
@@ -134,7 +142,7 @@ export default function Signup() {
       email,
       password,
       options: {
-        data: signupMetadata(fullName, canonicalPhone),
+        data: signupMetadata(fullName, canonicalPhone, null, gender || null),
         emailRedirectTo: projectAuthCallbackUrl(window.location.origin, searchParams.toString()),
       },
     });
@@ -288,6 +296,12 @@ export default function Signup() {
             required
           />
         </div>
+
+        <GenderField
+          id="gender"
+          value={gender}
+          onChange={(v) => { setGender(v); setError(null); }}
+        />
 
         {/* How Groundwork reaches them on WhatsApp — the channel the product actually uses
             to tell a contractor, verifier or client that something needs them. Stored

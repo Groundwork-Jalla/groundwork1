@@ -1,5 +1,6 @@
 import { supabase } from './client';
 import { listAdminUsers } from './admin-users';
+import { signupGenderOf, type SignupGender } from '@/lib/auth/signup-account';
 
 // =========================================================
 // Everything one person gave us, in one record.
@@ -50,6 +51,7 @@ export interface PersonAccount {
   /** Where they said they were at signup (ISO country). */
   signupCountry: string | null;
   preferredLang: 'en' | 'fr' | null;
+  gender: SignupGender | null;
   roles: string[];
   tier: string | null;
   createdAt: string;
@@ -195,6 +197,7 @@ export async function fetchPersonRecord(
     phone: sn(profile.phone),
     signupCountry: sn(profile.signup_country) ?? sn(profile.country),
     preferredLang: profile.preferred_lang === 'fr' ? 'fr' : profile.preferred_lang === 'en' ? 'en' : null,
+    gender: signupGenderOf(profile.gender),
     roles: roles.split(',').map(r => r.trim()).filter(Boolean),
     tier: sn(profile.subscription_tier),
     createdAt: s(profile.created_at),

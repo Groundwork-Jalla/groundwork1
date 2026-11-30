@@ -4,8 +4,12 @@ import { KeyRound, Loader2, Mail, Search, Trash2, UserPlus } from 'lucide-react'
 import { listAdminUsers, deleteUser, type AdminUser } from '@/lib/supabase/admin-users';
 import {
   filterAdminUsers,
+  summarizeUserLanguages,
   summarizeUserProjects,
+  summarizeUserRoles,
+  userLanguageOf,
   type JoinedFilter,
+  type LanguageFilter,
   type ProjectFilter,
   type RoleFilter,
 } from '@/lib/admin/user-directory-filter';
@@ -19,13 +23,14 @@ import { UserRoleEditor } from '@/components/admin/UserRoleEditor';
 import { AdminMessageUsersModal } from '@/components/admin/AdminMessageUsersModal';
 
 const ROLE_STYLES: Record<string, string> = {
-  admin:      'bg-brand-off-white text-state-active',
-  contractor: 'bg-brand-off-white text-state-active',
-  homeowner:  'bg-brand-off-white text-state-complete',
+  admin:      'bg-brand-off-white text-state-active dark:bg-[#282828]',
+  contractor: 'bg-brand-off-white text-state-active dark:bg-[#282828]',
+  homeowner:  'bg-brand-off-white text-state-complete dark:bg-[#282828]',
 };
 
 const VALID_PROJECT_FILTERS: readonly ProjectFilter[] = ['all', 'no_projects', 'has_projects'];
 const VALID_ROLE_FILTERS: readonly RoleFilter[] = ['all', 'client', 'contractor', 'admin'];
+const VALID_LANGUAGE_FILTERS: readonly LanguageFilter[] = ['all', 'en', 'fr'];
 
 export default function AdminUsers() {
   const t = useT();
@@ -52,6 +57,10 @@ export default function AdminUsers() {
     return raw && VALID_ROLE_FILTERS.includes(raw) ? raw : 'all';
   });
   const [joinedFilter, setJoinedFilterState] = useState<JoinedFilter>('all');
+  const [languageFilter, setLanguageFilterState] = useState<LanguageFilter>(() => {
+    const raw = params.get('lang') as LanguageFilter | null;
+    return raw && VALID_LANGUAGE_FILTERS.includes(raw) ? raw : 'all';
+  });
 
   // Changing any filter clears manual selections so hidden users from a previous
   // filter can never be accidentally included in a Message Users send.
@@ -65,6 +74,10 @@ export default function AdminUsers() {
   };
   const setJoinedFilter = (next: JoinedFilter) => {
     setJoinedFilterState(next);
+    setSelectedIds(new Set());
+  };
+  const setLanguageFilter = (next: LanguageFilter) => {
+    setLanguageFilterState(next);
     setSelectedIds(new Set());
   };
 
@@ -121,9 +134,11 @@ export default function AdminUsers() {
   }, [t]);
 
   const summary = useMemo(() => summarizeUserProjects(users), [users]);
+  const roleSummary = useMemo(() => summarizeUserRoles(users), [users]);
+  const langSummary = useMemo(() => summarizeUserLanguages(users), [users]);
   const filtered = useMemo(
-    () => filterAdminUsers(users, { query, projectFilter, roleFilter, joinedFilter }),
-    [users, query, projectFilter, roleFilter, joinedFilter],
+    () => filterAdminUsers(users, { query, projectFilter, roleFilter, joinedFilter, languageFilter }),
+    [users, query, projectFilter, roleFilter, joinedFilter, languageFilter],
   );
 
   // Selection is strictly scoped to the currently visible filtered list so users
@@ -164,7 +179,7 @@ export default function AdminUsers() {
     <div className="p-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-brand-near-black">{t('admin.allUsers')}</h1>
+          <h1 className="text-2xl font-bold text-brand-near-black dark:text-white">{t('admin.allUsers')}</h1>
           <p className="mt-1 text-sm text-brand-mid-grey">
             {summary.total} registered · {summary.withProjects} with projects · {summary.withoutProjects} without projects
           </p>
@@ -177,14 +192,14 @@ export default function AdminUsers() {
               placeholder={t('admin.searchUsers')}
               value={query}
               onChange={e => setQuery(e.target.value)}
-              className="pl-9 pr-4 py-2 text-sm border border-brand-border-grey rounded-xl outline-none focus:ring-2 focus:ring-brand-near-black/20 bg-white w-56"
+              className="w-56 rounded-xl border border-brand-border-grey bg-white py-2 pl-9 pr-4 text-sm text-brand-near-black outline-none focus:ring-2 focus:ring-brand-near-black/20 dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white dark:placeholder:text-brand-mid-grey"
             />
           </div>
           <button
             type="button"
             onClick={openMessageModal}
             disabled={loading || modalRecipients.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-green bg-white px-3.5 py-2 text-sm font-semibold text-brand-green transition-colors hover:bg-brand-green hover:text-white disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-green bg-white px-3.5 py-2 text-sm font-semibold text-brand-green transition-colors hover:bg-brand-green hover:text-white disabled:opacity-40 dark:bg-[#1e1e1e] dark:hover:bg-brand-green"
           >
             <Mail className="size-4" />
             {visibleSelectedUsers.length > 0
@@ -202,9 +217,9 @@ export default function AdminUsers() {
 
       {/* Filter & selection toolbar */}
       {!loading && !error && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-border-grey bg-white px-4 py-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-border-grey bg-white px-4 py-3 dark:border-[#2c2c2c] dark:bg-[#1e1e1e]">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl border border-brand-border-grey bg-brand-off-white p-0.5 text-xs font-semibold">
+            <div className="inline-flex rounded-xl border border-brand-border-grey bg-brand-off-white p-0.5 text-xs font-semibold dark:border-[#2c2c2c] dark:bg-[#141414]">
               {([
                 { id: 'all', label: `All (${summary.total})` },
                 { id: 'no_projects', label: `No projects (${summary.withoutProjects})` },
@@ -217,7 +232,7 @@ export default function AdminUsers() {
                   className={`rounded-lg px-3 py-1.5 transition-colors ${
                     projectFilter === tab.id
                       ? 'bg-brand-green text-white shadow-xs'
-                      : 'text-brand-mid-grey hover:text-brand-near-black'
+                      : 'text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -227,31 +242,59 @@ export default function AdminUsers() {
 
             <select
               aria-label="Filter by role"
+              data-filter="role"
               value={roleFilter}
               onChange={e => setRoleFilter(e.target.value as RoleFilter)}
-              className="rounded-xl border border-brand-border-grey bg-white px-3 py-1.5 text-xs font-semibold text-brand-near-black outline-none focus:ring-2 focus:ring-brand-near-black/20"
+              className="rounded-xl border border-brand-border-grey bg-white px-3 py-1.5 text-xs font-semibold text-brand-near-black outline-none focus:ring-2 focus:ring-brand-near-black/20 dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white"
             >
-              <option value="all">All roles</option>
-              <option value="client">Homeowners</option>
-              <option value="contractor">Contractors</option>
-              <option value="admin">Admins</option>
+              <option value="all">All roles ({roleSummary.total})</option>
+              <option value="client">Homeowners ({roleSummary.homeowners})</option>
+              <option value="contractor">Contractors ({roleSummary.contractors})</option>
+              <option value="admin">Admins ({roleSummary.admins})</option>
             </select>
 
             <select
               aria-label="Filter by join date"
               value={joinedFilter}
               onChange={e => setJoinedFilter(e.target.value as JoinedFilter)}
-              className="rounded-xl border border-brand-border-grey bg-white px-3 py-1.5 text-xs font-semibold text-brand-near-black outline-none focus:ring-2 focus:ring-brand-near-black/20"
+              className="rounded-xl border border-brand-border-grey bg-white px-3 py-1.5 text-xs font-semibold text-brand-near-black outline-none focus:ring-2 focus:ring-brand-near-black/20 dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white"
             >
               <option value="all">Any join date</option>
               <option value="older_than_7d">Joined &gt; 7 days ago</option>
               <option value="last_7d">Joined last 7 days</option>
             </select>
+
+            <div
+              role="group"
+              aria-label="Filter by language"
+              data-filter="language"
+              className="inline-flex rounded-xl border border-brand-border-grey bg-brand-off-white p-0.5 text-xs font-semibold dark:border-[#2c2c2c] dark:bg-[#141414]"
+            >
+              {([
+                { id: 'all', label: `All langs (${langSummary.total})` },
+                { id: 'en', label: `English (${langSummary.english})` },
+                { id: 'fr', label: `Français (${langSummary.french})` },
+              ] as const).map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={languageFilter === tab.id}
+                  onClick={() => setLanguageFilter(tab.id)}
+                  className={`rounded-lg px-2.5 py-1.5 transition-colors ${
+                    languageFilter === tab.id
+                      ? 'bg-brand-green text-white shadow-xs'
+                      : 'text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="text-brand-mid-grey">
-              Showing <strong className="text-brand-near-black">{filtered.length}</strong>
+              Showing <strong className="text-brand-near-black dark:text-white">{filtered.length}</strong>
               {visibleSelectedUsers.length > 0 && (
                 <> · <strong className="text-brand-green">{visibleSelectedUsers.length} selected</strong></>
               )}
@@ -260,7 +303,7 @@ export default function AdminUsers() {
               <button
                 type="button"
                 onClick={toggleAllFiltered}
-                className="rounded-lg border border-brand-border-grey px-2.5 py-1 font-semibold text-brand-near-black hover:bg-brand-off-white"
+                className="rounded-lg border border-brand-border-grey px-2.5 py-1 font-semibold text-brand-near-black hover:bg-brand-off-white dark:border-[#2c2c2c] dark:text-white dark:hover:bg-[#282828]"
               >
                 {allFilteredSelected ? 'Deselect shown' : `Select shown (${filtered.length})`}
               </button>
@@ -269,7 +312,7 @@ export default function AdminUsers() {
               <button
                 type="button"
                 onClick={() => setSelectedIds(new Set())}
-                className="rounded-lg px-2 py-1 font-medium text-brand-mid-grey hover:text-brand-near-black"
+                className="rounded-lg px-2 py-1 font-medium text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white"
               >
                 Clear
               </button>
@@ -289,13 +332,13 @@ export default function AdminUsers() {
           <Loader2 className="size-4 animate-spin" /> {t('common.loading')}
         </div>
       ) : error ? (
-        <p role="alert" className="mt-4 rounded-xl border border-brand-border-grey bg-brand-off-white px-4 py-3 text-sm text-brand-near-black">
+        <p role="alert" className="mt-4 rounded-xl border border-brand-border-grey bg-brand-off-white px-4 py-3 text-sm text-brand-near-black dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white">
           {error}
         </p>
       ) : (
-        <div className="mt-4 rounded-2xl border border-brand-border-grey overflow-hidden bg-white">
+        <div className="mt-4 overflow-hidden rounded-2xl border border-brand-border-grey bg-white dark:border-[#2c2c2c] dark:bg-[#1e1e1e]">
           <table className="w-full text-sm">
-            <thead className="border-b border-brand-border-grey bg-brand-off-white">
+            <thead className="border-b border-brand-border-grey bg-brand-off-white dark:border-[#2c2c2c] dark:bg-[#141414]">
               <tr>
                 <th className="w-10 px-4 py-3 text-left">
                   <input
@@ -309,20 +352,20 @@ export default function AdminUsers() {
                     className="size-4 rounded border-brand-border-grey accent-brand-green"
                   />
                 </th>
-                {['Name', 'Email', 'Role', 'Plan', 'Projects', 'Joined', '', ''].map((h, i) => (
+                {['Name', 'Email', 'Lang', 'Role', 'Plan', 'Projects', 'Joined', '', ''].map((h, i) => (
                   <th key={`${h}-${i}`} className="text-left px-4 py-3 text-xs font-semibold text-brand-mid-grey uppercase tracking-wide">
                     {h}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-brand-border-grey">
+            <tbody className="divide-y divide-brand-border-grey dark:divide-[#2c2c2c]">
               {filtered.map(u => {
                 const checked = selectedIds.has(u.id);
                 return (
                   <tr
                     key={u.id}
-                    className={`transition-colors hover:bg-brand-off-white ${checked ? 'bg-emerald-50/40' : ''}`}
+                    className={`transition-colors hover:bg-brand-off-white dark:hover:bg-[#252525] ${checked ? 'bg-emerald-50/40 dark:bg-emerald-950/30' : ''}`}
                   >
                     <td className="px-4 py-3">
                       <input
@@ -333,15 +376,25 @@ export default function AdminUsers() {
                         className="size-4 rounded border-brand-border-grey accent-brand-green"
                       />
                     </td>
-                    <td className="px-4 py-3 font-medium text-brand-near-black max-w-[200px]">
-                      <button
-                        type="button"
-                        onClick={() => person.open({ userId: u.id, email: u.email }, u.roles)}
-                        title={t('admin.person.view')}
-                        className="block max-w-full truncate text-left underline-offset-2 hover:underline"
-                      >
-                        {u.fullName || u.email}
-                      </button>
+                    <td className="max-w-[220px] px-4 py-3 font-medium text-brand-near-black dark:text-white">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => person.open({ userId: u.id, email: u.email }, u.roles)}
+                          title={t('admin.person.view')}
+                          className="min-w-0 truncate text-left underline-offset-2 hover:underline"
+                        >
+                          {u.fullName || u.email}
+                        </button>
+                        {(u.gender === 'male' || u.gender === 'female') && (
+                          <span
+                            data-user-gender={u.gender}
+                            className="shrink-0 rounded-full border border-brand-border-grey bg-brand-off-white px-1.5 py-0.5 text-[10px] font-semibold text-brand-mid-grey dark:border-[#333] dark:bg-[#282828] dark:text-zinc-300"
+                          >
+                            {u.gender === 'male' ? 'Mr · Male' : 'Ms · Female'}
+                          </span>
+                        )}
+                      </div>
                       {/* Set up by an admin and not yet used: the temporary password is still
                           the only way in, so this is the account to chase, not to trust. */}
                       {u.mustChangePassword && (
@@ -355,7 +408,18 @@ export default function AdminUsers() {
                     </td>
                     <td className="px-4 py-3 text-brand-mid-grey max-w-[200px] truncate">{u.email}</td>
                     <td className="px-4 py-3">
-                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${ROLE_STYLES[u.roles] ?? 'bg-brand-off-white text-brand-mid-grey'}`}>
+                      <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          userLanguageOf(u) === 'fr'
+                            ? 'border border-brand-green/25 bg-emerald-50 text-brand-green dark:border-emerald-700/50 dark:bg-emerald-950/50 dark:text-emerald-300'
+                            : 'bg-brand-off-white text-brand-mid-grey dark:bg-[#282828] dark:text-zinc-300'
+                        }`}
+                      >
+                        {userLanguageOf(u).toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${ROLE_STYLES[u.roles] ?? 'bg-brand-off-white text-brand-mid-grey dark:bg-[#282828] dark:text-zinc-300'}`}>
                         {u.roles || t('admin.roleClient')}
                       </span>
                       <button type="button" onClick={() => setTypeTarget(u)} className="mt-1 block text-xs text-brand-green underline">
@@ -377,7 +441,7 @@ export default function AdminUsers() {
                       <button
                         type="button" onClick={() => setTarget(u)}
                         aria-label={`${t('admin.del.confirm')} ${u.email}`}
-                        className="flex size-7 items-center justify-center rounded-lg text-brand-mid-grey transition-colors hover:bg-brand-off-white hover:text-state-alert"
+                        className="flex size-7 items-center justify-center rounded-lg text-brand-mid-grey transition-colors hover:bg-brand-off-white hover:text-state-alert dark:hover:bg-[#282828]"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -387,7 +451,7 @@ export default function AdminUsers() {
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-sm text-brand-mid-grey">
+                  <td colSpan={10} className="px-4 py-8 text-center text-sm text-brand-mid-grey">
                     {query
                       ? `No users match "${query}" under the current filters.`
                       : 'No users match the selected filters.'}

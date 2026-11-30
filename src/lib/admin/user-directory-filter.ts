@@ -3,12 +3,14 @@ import type { AdminUser } from '@/lib/supabase/admin-users';
 export type ProjectFilter = 'all' | 'no_projects' | 'has_projects';
 export type RoleFilter = 'all' | 'client' | 'contractor' | 'admin';
 export type JoinedFilter = 'all' | 'older_than_7d' | 'last_7d';
+export type LanguageFilter = 'all' | 'en' | 'fr';
 
 export interface UserDirectoryFilter {
   query: string;
   projectFilter: ProjectFilter;
   roleFilter: RoleFilter;
   joinedFilter?: JoinedFilter;
+  languageFilter?: LanguageFilter;
   nowMs?: number;
 }
 
@@ -63,16 +65,54 @@ export function matchesJoinedFilter(
   return joinedFilter === 'last_7d' ? recent : !recent;
 }
 
-export function filterAdminUsers<T extends Pick<AdminUser, 'email' | 'fullName' | 'roles' | 'country' | 'projectCount'> & Partial<Pick<AdminUser, 'createdAt'>>>(
+export function userLanguageOf(user: Partial<Pick<AdminUser, 'preferredLang'>>): 'en' | 'fr' {
+  return user.preferredLang === 'fr' ? 'fr' : 'en';
+}
+
+export function matchesLanguageFilter(
+  user: Partial<Pick<AdminUser, 'preferredLang'>>,
+  languageFilter: LanguageFilter = 'all',
+): boolean {
+  if (languageFilter === 'all') return true;
+  return userLanguageOf(user) === languageFilter;
+}
+
+export function summarizeUserRoles(
+  users: readonly Pick<AdminUser, 'roles'>[],
+): { total: number; homeowners: number; contractors: number; admins: number } {
+  let homeowners = 0;
+  let contractors = 0;
+  let admins = 0;
+  for (const u of users) {
+    if (matchesRoleFilter(u, 'admin')) admins++;
+    if (matchesRoleFilter(u, 'contractor')) contractors++;
+    if (matchesRoleFilter(u, 'client')) homeowners++;
+  }
+  return { total: users.length, homeowners, contractors, admins };
+}
+
+export function summarizeUserLanguages(
+  users: readonly Partial<Pick<AdminUser, 'preferredLang'>>[],
+): { total: number; english: number; french: number } {
+  let french = 0;
+  for (const u of users) {
+    if (userLanguageOf(u) === 'fr') french++;
+  }
+  return { total: users.length, english: users.length - french, french };
+}
+
+export function filterAdminUsers<T extends Pick<AdminUser, 'email' | 'fullName' | 'roles' | 'country' | 'projectCount'> & Partial<Pick<AdminUser, 'createdAt' | 'preferredLang'>>>(
   users: readonly T[],
   filter: UserDirectoryFilter,
 ): T[] {
   const q = filter.query.trim().toLowerCase();
   const joinedFilter = filter.joinedFilter ?? 'all';
+  const languageFilter = filter.languageFilter ?? 'all';
   const nowMs = filter.nowMs ?? Date.now();
   return users.filter(u => {
     if (!matchesProjectFilter(u, filter.projectFilter)) return false;
     if (!matchesRoleFilter(u, filter.roleFilter)) return false;
+    if (!matchesLanguageFilter(u, languageFilter)) return false;
     if (joinedFilter !== 'all' && !matchesJoinedFilter({ createdAt: u.createdAt ?? '' }, joinedFilter, nowMs)) {
       return false;
     }
