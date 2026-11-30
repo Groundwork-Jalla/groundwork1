@@ -1,27 +1,25 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
-import { Download, Eye, FolderArchive, LayoutGrid, List, Search } from 'lucide-react';
+import { CheckCircle2, Eye, FolderArchive, LayoutGrid, List, Lock, Search } from 'lucide-react';
 import type { ProjectDocumentRow } from '@/types/project';
 import type { LoadedWorkspace } from '@/lib/supabase/workspace';
 import { domainStateOf, workspaceHref } from '@/lib/admin/workspace-params';
-import { getSignedDocumentUrl } from '@/lib/supabase/documents';
 import { DomainNote } from './DomainNote';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FileIcon, formatFileSize } from '@/components/ui/FileIcon';
 import { useDomainLabels } from '@/lib/domain-labels';
 import { useStageLabels } from '@/lib/stage-labels';
 import { formatDate } from '@/lib/format';
-import { useT } from '@/lib/i18n';
+import { useLanguage, useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 // =========================================================
-// Documents tab (05 §6): `project_documents` grouped by category, read-only.
+// Documents tab (05 §6): `project_documents` grouped by category, privacy-protected.
 //
-// READ-ONLY BY DECISION (13 Sep 2026): no admin upload, no delete — the storage INSERT
-// and DELETE policies are the owner's, and widening them is a later design gate. What
-// staff gained in 092 is SELECT on the `documents` bucket, and that is exactly what this
-// tab uses: the existing `getSignedDocumentUrl`, fetched on demand. A file that cannot be
-// signed is listed and marked, never hidden — the record says it exists.
+// PRIVACY-PROTECTED METADATA VIEW (30 Nov 2026): staff see that documents (including
+// Floor Plans and Bills of Quantities) exist on the project — filename, category,
+// size, uploader, and date — to support project qualification without opening or
+// downloading private user files.
 //
 // Grouping is by the row's own `category`; a document tied to a stage links to it.
 // =========================================================
@@ -30,19 +28,15 @@ import { cn } from '@/lib/utils';
  * The categories shown, in the order they appear.
  *
  * A document whose category is NOT in this list is rendered nowhere — the groups are
- * built by walking this array, not the rows. That is how every bill of quantities
- * became invisible to staff: 096 added `boq` to the table's CHECK and to the wizard's
- * upload, and this line was never touched, so the one document a project is priced on
- * could be uploaded and then not exist as far as the admin was concerned.
- *
- * `boq` leads, because when there is one it is the most consequential paper on the
- * project — the figure every stage payment is derived from.
+ * built by walking this array, not the rows. Both `boq` (096) and `floor_plan` (179)
+ * lead, because they are the two qualification papers staff check first.
  */
 const ORDER: ProjectDocumentRow['category'][] =
-  ['boq', 'contract', 'permit', 'report', 'invoice', 'receipt', 'site_photo', 'other'];
+  ['boq', 'floor_plan', 'contract', 'permit', 'report', 'invoice', 'receipt', 'site_photo', 'other'];
 
 export function DocumentsTab({ loaded }: { loaded: LoadedWorkspace }) {
   const t = useT();
+  const { lang } = useLanguage();
   const labels = useDomainLabels();
   const { stageLabel } = useStageLabels();
   const ws = loaded.workspace;
@@ -62,6 +56,9 @@ export function DocumentsTab({ loaded }: { loaded: LoadedWorkspace }) {
       </div>
     );
   }
+
+  const floorPlanCount = ws.documents.filter(d => d.category === 'floor_plan').length;
+  const boqCount = ws.documents.filter(d => d.category === 'boq').length;
 
   const groups = ORDER
     .map(cat => ({ cat, docs: ws.documents.filter(d => d.category === cat) }))
@@ -97,6 +94,49 @@ export function DocumentsTab({ loaded }: { loaded: LoadedWorkspace }) {
 
   return (
     <div className="flex flex-col gap-4 p-4 sm:p-6 2xl:p-8">
+      {/* Qualification presence summary — verifies Floor Plan & BOQ without opening files */}
+      <div
+        data-qualification-docs-summary
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-border-grey bg-brand-off-white/70 px-4 py-3 dark:border-[#2c2c2c] dark:bg-[#141414]"
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span
+            data-qualification-status="floor_plan"
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold',
+              floorPlanCount > 0
+                ? 'border-state-complete/30 bg-state-complete/10 text-state-complete'
+                : 'border-brand-border-grey bg-white text-brand-mid-grey dark:border-[#2c2c2c] dark:bg-[#1e1e1e]',
+            )}
+          >
+            {floorPlanCount > 0 && <CheckCircle2 className="size-3.5" aria-hidden />}
+            {lang === 'fr'
+              ? (floorPlanCount > 0 ? `Plan d’étage · ${floorPlanCount} fichier${floorPlanCount > 1 ? 's' : ''}` : 'Plan d’étage · Non importé')
+              : (floorPlanCount > 0 ? `Floor Plan · ${floorPlanCount} uploaded` : 'Floor Plan · Not uploaded')}
+          </span>
+          <span
+            data-qualification-status="boq"
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold',
+              boqCount > 0
+                ? 'border-state-complete/30 bg-state-complete/10 text-state-complete'
+                : 'border-brand-border-grey bg-white text-brand-mid-grey dark:border-[#2c2c2c] dark:bg-[#1e1e1e]',
+            )}
+          >
+            {boqCount > 0 && <CheckCircle2 className="size-3.5" aria-hidden />}
+            {lang === 'fr'
+              ? (boqCount > 0 ? `Devis quantitatif (DQE) · ${boqCount} fichier${boqCount > 1 ? 's' : ''}` : 'Devis quantitatif (DQE) · Non importé')
+              : (boqCount > 0 ? `Bill of Quantities · ${boqCount} uploaded` : 'Bill of Quantities · Not uploaded')}
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-brand-mid-grey" data-privacy-notice>
+          <Lock className="size-3.5 shrink-0" aria-hidden />
+          {lang === 'fr'
+            ? 'Confidentialité protégée : métadonnées uniquement (fichiers non ouvrables).'
+            : 'Privacy protected: file records only (document contents are not exposed).'}
+        </span>
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-60">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-brand-mid-grey" />
@@ -142,13 +182,13 @@ export function DocumentsTab({ loaded }: { loaded: LoadedWorkspace }) {
               <ul className="flex flex-wrap gap-3">
                 {g.docs.map(d => (
                   <li key={d.id} className="flex w-full flex-col overflow-hidden sm:w-52 rounded-2xl border border-brand-border-grey bg-white dark:border-[#2c2c2c] dark:bg-[#1e1e1e]">
-                    <DocPreview path={d.file_path} mime={d.mime_type} name={d.file_name} />
+                    <DocTile mime={d.mime_type} name={d.file_name} />
                     <div className="flex items-start gap-2 p-3">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-brand-near-black dark:text-white" title={d.file_name}>{d.file_name}</span>
                         <span className="mt-0.5 block text-[11px] leading-snug text-brand-mid-grey">{meta(d)}</span>
                       </span>
-                      <DownloadLink path={d.file_path} name={d.file_name} />
+                      <PrivacyMarker lang={lang} />
                     </div>
                   </li>
                 ))}
@@ -166,10 +206,10 @@ export function DocumentsTab({ loaded }: { loaded: LoadedWorkspace }) {
               <li key={d.id} className="flex items-center gap-3 px-5 py-3">
                 <FileIcon mimeType={d.mime_type} fileName={d.file_name} className="size-5 shrink-0 text-brand-mid-grey" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-brand-near-black dark:text-white">{d.file_name}</span>
+                  <span className="block truncate text-sm font-medium text-brand-near-black dark:text-white" title={d.file_name}>{d.file_name}</span>
                   <span className="block truncate text-[11px] text-brand-mid-grey">{meta(d)}</span>
                 </span>
-                <DownloadLink path={d.file_path} name={d.file_name} />
+                <PrivacyMarker lang={lang} />
               </li>
             ))}
           </ul>
@@ -190,43 +230,28 @@ function Chip({ on, onClick, label, n }: { on: boolean; onClick: () => void; lab
   );
 }
 
-/** The file's face: the photo itself for an image that signs, otherwise a typed page tile. */
-function DocPreview({ path, mime, name }: { path: string; mime: string | null; name: string }) {
-  const [url, setUrl] = useState<string | null | undefined>(undefined);
-  const image = (mime ?? '').startsWith('image/');
-  useEffect(() => {
-    if (!image) return;
-    let alive = true;
-    getSignedDocumentUrl(path).then(u => { if (alive) setUrl(u); }).catch(() => { if (alive) setUrl(null); });
-    return () => { alive = false; };
-  }, [path, image]);
+/** Typed document tile without fetching private image/file contents. */
+function DocTile({ mime, name }: { mime: string | null; name: string }) {
   const ext = (name.split('.').pop() ?? '').toUpperCase().slice(0, 4);
   return (
-    <div className="relative grid h-32 place-items-center border-b border-brand-border-grey bg-brand-off-white dark:border-[#2c2c2c]">
-      {image && url
-        ? <img src={url} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-        : <FileIcon mimeType={mime} fileName={name} className="size-9 text-brand-muted-grey" />}
+    <div className="relative grid h-28 place-items-center border-b border-brand-border-grey bg-brand-off-white dark:border-[#2c2c2c] dark:bg-[#141414]">
+      <FileIcon mimeType={mime} fileName={name} className="size-9 text-brand-muted-grey" />
       {ext && <span className="absolute left-2 top-2 rounded-md border border-brand-border-grey bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-brand-mid-grey dark:border-[#2c2c2c] dark:bg-[#1e1e1e]">{ext}</span>}
     </div>
   );
 }
 
-/** Signed on demand through the existing reader; marked, not hidden, when signing fails. */
-function DownloadLink({ path, name }: { path: string; name: string }) {
-  const t = useT();
-  const [url, setUrl] = useState<string | null | undefined>(undefined);
-  useEffect(() => {
-    let alive = true;
-    getSignedDocumentUrl(path).then(u => { if (alive) setUrl(u); }).catch(() => { if (alive) setUrl(null); });
-    return () => { alive = false; };
-  }, [path]);
-  const cls = 'inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand-border-grey text-brand-mid-grey dark:border-[#2c2c2c]';
-  if (url === undefined) return <span className={cn(cls, 'opacity-50')} aria-hidden="true"><Download className="size-3.5" /></span>;
-  if (url === null) return <span className={cn(cls, 'opacity-50')} title={t('admin.workspace.documents.unsigned')} aria-label={t('admin.workspace.documents.unsigned')}><Download className="size-3.5" /></span>;
+/** Indicates the file exists on record while keeping contents private from staff. */
+function PrivacyMarker({ lang }: { lang: 'en' | 'fr' }) {
+  const label = lang === 'fr' ? 'Stocké de manière privée' : 'Stored privately';
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" title={t('admin.workspace.documents.open', { name })} aria-label={t('admin.workspace.documents.open', { name })}
-      className={cn(cls, 'transition-colors hover:border-brand-near-black hover:text-brand-near-black dark:hover:border-white dark:hover:text-white')}>
-      <Download className="size-3.5" />
-    </a>
+    <span
+      title={label}
+      aria-label={label}
+      data-doc-private
+      className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand-border-grey bg-brand-off-white/70 text-brand-mid-grey dark:border-[#2c2c2c] dark:bg-[#141414]"
+    >
+      <Lock className="size-3.5" aria-hidden />
+    </span>
   );
 }

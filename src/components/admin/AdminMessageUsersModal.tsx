@@ -345,11 +345,6 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
                   key={u.id}
                   className="inline-flex items-center gap-1 rounded-full border border-brand-border-grey bg-white px-2.5 py-0.5 text-[11px] font-medium text-brand-near-black dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
                 >
-                  {(u.gender === 'male' || u.gender === 'female') && (
-                    <span className="text-[10px] font-semibold text-brand-mid-grey">
-                      {u.gender === 'male' ? 'Mr' : 'Ms'}
-                    </span>
-                  )}
                   <span className="max-w-[160px] truncate">{u.fullName || u.email}</span>
                   <span className="text-[10px] font-bold uppercase text-brand-green dark:text-emerald-400">{userLanguageOf(u)}</span>
                   <span className="text-[10px] text-brand-mid-grey">({u.projectCount})</span>

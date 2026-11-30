@@ -24,10 +24,13 @@ vi.mock('react', async original => {
   };
 });
 vi.mock('react-router', () => ({ Link: 'a' }));
-vi.mock('@/lib/i18n', () => ({ useT: () => (key: string, values: Record<string, unknown> = {}) => {
-  const source = lookup(en as never, key);
-  return typeof source === 'string' ? source.replace(/\{(\w+)\}/g, (_m, name) => String(values[name] ?? '')) : key;
-} }));
+vi.mock('@/lib/i18n', () => ({
+  useLanguage: () => ({ lang: 'en' }),
+  useT: () => (key: string, values: Record<string, unknown> = {}) => {
+    const source = lookup(en as never, key);
+    return typeof source === 'string' ? source.replace(/\{(\w+)\}/g, (_m, name) => String(values[name] ?? '')) : key;
+  },
+}));
 vi.mock('@/lib/stage-labels', () => ({ useStageLabels: () => ({ stageLabel: (s: any) => s.name, substageLabel: (s: any) => s.name }) }));
 vi.mock('@/lib/domain-labels', () => ({ useDomainLabels: () => ({ docCategory: (c: string) => ({ boq: 'Bill of Quantities', receipt: 'Receipt', site_photo: 'Site Photo', contract: 'Contract' } as Record<string, string>)[c] ?? c, tier: (v: string) => v, country: (v: string) => v }) }));
 vi.mock('@/lib/supabase/approvals', () => ({ getSignedEvidenceUrl: h.signed }));
@@ -107,12 +110,12 @@ describe('Documents, redesigned', () => {
     expect(view.filter(n => n.type === 'li' && n.props.className?.includes('px-5'))).toHaveLength(6);
   });
 
-  it('each file opens in a new tab when it signs, is marked when it does not, and a stage link opens Overview', async () => {
+  it('keeps document contents private (no signed download links) while preserving stage links to Overview', async () => {
     let view = await settle(); for (const e of h.effects) e.run(); await flush(); view = render();
     const opens = view.filter(n => n.type === 'a' && n.props.href);
-    expect(opens.every(a => a.props.target === '_blank')).toBe(true);
-    expect(opens.map(a => a.props.href)).toContain('https://signed/p1/Contrat.pdf');
-    expect(view.some(n => n.props?.['aria-label'] === L('admin.workspace.documents.unsigned'))).toBe(true);
+    expect(opens).toHaveLength(0);
+    expect(h.doc).not.toHaveBeenCalled();
+    expect(view.some(n => n.props?.['data-doc-private'])).toBe(true);
     expect(view.filter(n => n.type === 'a' && n.props.to).map(n => n.props.to)).toContain('/admin/projects/p1?stage=s2');
   });
 

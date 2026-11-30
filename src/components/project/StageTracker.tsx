@@ -590,6 +590,7 @@ export interface StageTrackerProps {
   }) => React.ReactNode;
   workflowOrigin?: 'client' | 'contractor';
   isEstimate?: boolean;
+  revisedStageIds?: Set<string>;
   projectPaused?: boolean;
   projectArchived?: boolean;
 }
@@ -617,6 +618,7 @@ function shortLabel(label: string): string {
 export function StageTracker({
   clientPresentation = false,
   isEstimate = false,
+  revisedStageIds,
   hasPrimaryContractor = false,
   stages, workflowOrigin = 'client', projectPaused = false, projectArchived = false, canUploadEvidence = false,
   substages,
@@ -788,9 +790,15 @@ export function StageTracker({
       await onPaymentChanged();
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      setStartStageError(/starting_stage_locked/.test(msg)
-        ? t('wizard.joined.changeStartStageLocked')
-        : errorMessage(err, t('common.somethingWrong')));
+      setStartStageError(
+        /starting_stage_already_changed/.test(msg)
+          ? (lang === 'fr'
+              ? 'L’étape de départ de ce projet a déjà été modifiée une fois et ne peut plus être changée.'
+              : 'This project’s starting stage has already been changed once and cannot be edited again.')
+          : /starting_stage_locked/.test(msg)
+            ? t('wizard.joined.changeStartStageLocked')
+            : errorMessage(err, t('common.somethingWrong')),
+      );
     } finally {
       setSavingStartStage(false);
     }
@@ -815,7 +823,14 @@ export function StageTracker({
             ))}
           </select>
         </label>
-        <p className="text-[11px] leading-relaxed text-brand-mid-grey">{t('wizard.joined.changeStartStageHint')}</p>
+        <p className="text-[11px] leading-relaxed text-brand-mid-grey">
+          {t('wizard.joined.changeStartStageHint')}{' '}
+          <strong className="font-bold text-brand-near-black" data-starting-stage-once-warning>
+            {lang === 'fr'
+              ? 'Important : vous ne pouvez modifier l’étape de départ qu’une seule fois.'
+              : 'Important: you can only change the starting stage once.'}
+          </strong>
+        </p>
         {startStageError && <p role="alert" className="text-[11px] font-medium text-state-blocked">{startStageError}</p>}
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <button
@@ -851,14 +866,23 @@ export function StageTracker({
         error={startStageError}
         onCancel={() => { if (!savingStartStage) setConfirmStartStage(false); }}
         onConfirm={() => { void executeSaveStartingStage(); }}
-      />
+      >
+        <p
+          data-starting-stage-once-warning
+          className="mb-3 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-950"
+        >
+          {lang === 'fr'
+            ? 'Important : vous ne pouvez modifier l’étape de départ qu’une seule fois par projet.'
+            : 'Important: you can only change the starting stage once per project.'}
+        </p>
+      </ConfirmModal>
     </>
   ) : null;
 
   const detail = selectedStage ? (
     <StageDetail
                 clientPresentation={clientPresentation}
-                isEstimate={isEstimate}
+                isEstimate={isEstimate && !(revisedStageIds?.has(selectedStage.id) ?? false)}
                 projectName={projectName}
                 evidenceFirst={stageStartsWithEvidence(selectedStage, orderedStages, workflowOrigin)}
                 key={selectedStage.id}

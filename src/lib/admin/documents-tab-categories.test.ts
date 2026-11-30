@@ -18,11 +18,11 @@ const ROOT = resolve(__dirname, '..', '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 describe('the Documents tab can show every category that exists', () => {
-  /** The categories the database will accept, read from the migration that sets them. */
+  /** The categories the database will accept, read from the latest migration that sets them. */
   const allowed = (() => {
-    const sql = read('supabase/migrations/096_boq_uploads.sql');
+    const sql = read('supabase/migrations/179_a_floor_plan_is_a_floor_plan.sql');
     const m = /category IN \(([^)]+)\)/.exec(sql);
-    expect(m, 'could not read the category CHECK out of 096').toBeTruthy();
+    expect(m, 'could not read the category CHECK out of 179').toBeTruthy();
     return m![1].split(',').map(s => s.trim().replace(/'/g, ''));
   })();
 
@@ -36,6 +36,7 @@ describe('the Documents tab can show every category that exists', () => {
   it('reads both lists, so a pass means something', () => {
     expect(allowed.length).toBeGreaterThan(5);
     expect(rendered.length).toBeGreaterThan(5);
+    expect(allowed).toContain('floor_plan');
   });
 
   it.each(allowed)('%s is rendered', (category) => {
@@ -43,12 +44,20 @@ describe('the Documents tab can show every category that exists', () => {
       .toContain(category);
   });
 
-  it('a bill of quantities leads, being the paper the project is priced on', () => {
+  it('a bill of quantities and floor plan lead, being the qualification papers', () => {
     expect(rendered[0]).toBe('boq');
+    expect(rendered[1]).toBe('floor_plan');
   });
 
   it('and nothing is listed that the database would refuse', () => {
     for (const category of rendered) expect(allowed).toContain(category);
+  });
+
+  it('protects document privacy by listing records without signing or exposing file contents', () => {
+    const tab = read('src/components/admin/workspace/DocumentsTab.tsx');
+    expect(tab).not.toContain('getSignedDocumentUrl');
+    expect(tab).toContain('data-qualification-docs-summary');
+    expect(tab).toContain('data-privacy-notice');
   });
 });
 

@@ -53,3 +53,33 @@ export async function decideStagePrices(proposalId: string, decision: 'approved'
   const { error } = await supabase.rpc('decide_stage_prices', { p_proposal: proposalId, p_decision: decision });
   if (error) throw error;
 }
+
+/** Collect stage IDs that have already had an approved price revision. */
+export function approvedStageIdsFromHistory(history: readonly StagePriceProposal[]): Set<string> {
+  const ids = new Set<string>();
+  for (const proposal of history) {
+    if (proposal.status !== 'approved' || !Array.isArray(proposal.changes)) continue;
+    for (const change of proposal.changes) {
+      if (typeof change?.stage_id === 'string' && change.stage_id) ids.add(change.stage_id);
+    }
+  }
+  return ids;
+}
+
+/** Best-effort lookup of stage IDs whose price was explicitly revised & approved. */
+export async function fetchApprovedRevisedStageIds(projectId: string): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from('stage_price_amendments')
+    .select('changes')
+    .eq('project_id', projectId)
+    .eq('status', 'approved');
+  const ids = new Set<string>();
+  if (error || !Array.isArray(data)) return ids;
+  for (const row of data as { changes?: unknown }[]) {
+    if (!Array.isArray(row.changes)) continue;
+    for (const item of row.changes as { stage_id?: unknown }[]) {
+      if (typeof item?.stage_id === 'string' && item.stage_id) ids.add(item.stage_id);
+    }
+  }
+  return ids;
+}

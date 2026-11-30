@@ -391,7 +391,7 @@ export default function AdminUsers() {
                             data-user-gender={u.gender}
                             className="shrink-0 rounded-full border border-brand-border-grey bg-brand-off-white px-1.5 py-0.5 text-[10px] font-semibold text-brand-mid-grey dark:border-[#333] dark:bg-[#282828] dark:text-zinc-300"
                           >
-                            {u.gender === 'male' ? 'Mr · Male' : 'Ms · Female'}
+                            {u.gender === 'male' ? 'Male' : 'Female'}
                           </span>
                         )}
                       </div>

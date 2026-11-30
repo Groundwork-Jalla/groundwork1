@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('./client', () => ({ supabase: { rpc: h.rpc } }));
-import { stagePricePreview, proposeStagePrices, decideStagePrices, fetchStagePriceContext, type StagePriceContext } from './stage-pricing';
+import { approvedStageIdsFromHistory, stagePricePreview, proposeStagePrices, decideStagePrices, fetchStagePriceContext, type StagePriceContext } from './stage-pricing';
 import { accountType, setAccountType } from './admin-users';
 const context: StagePriceContext = { project_id: 'project', currency: 'XAF', fx_rate: '600', total: '141407337.524', base_hash: 'snapshot', can_propose: true, can_approve: false, history: [],
   stages: [{ id: 'stage', stage_number: 3, stage_key: null, name: 'Foundation', amount: '60000.125', editable: true },
@@ -52,6 +54,32 @@ describe('client-approved stage price requests', () => {
   it('rejects a context belonging to a different project', async () => {
     h.rpc.mockResolvedValue({ data: context });
     await expect(fetchStagePriceContext('other')).rejects.toThrow('stage_prices_unavailable');
+  });
+  it('tracks approved revised stage IDs individually so untouched stages remain estimates', () => {
+    const ids = approvedStageIdsFromHistory([
+      {
+        id: 'p1', status: 'approved', proposed_at: '2026-11-30T10:00:00Z', note: 'Revised stage 5',
+        currency: 'XAF', old_total: '100', new_total: '120', can_withdraw: false, stale: false,
+        changes: [{ stage_id: 's5', stage_number: 5, stage_key: null, name: 'Structure', before: '50', after: '70' }],
+      },
+      {
+        id: 'p2', status: 'pending', proposed_at: '2026-11-30T11:00:00Z', note: 'Pending stage 6',
+        currency: 'XAF', old_total: '120', new_total: '130', can_withdraw: true, stale: false,
+        changes: [{ stage_id: 's6', stage_number: 6, stage_key: null, name: 'Roofing', before: '20', after: '30' }],
+      },
+    ]);
+    expect([...ids]).toEqual(['s5']);
+  });
+  it('enforces single-edit starting stage rule in SQL and bolds the warning in UI', () => {
+    const root = resolve(__dirname, '..', '..', '..');
+    const sql = readFileSync(join(root, 'supabase/migrations/20261201000000_starting_stage_single_edit.sql'), 'utf8');
+    expect(sql).toContain("action = 'project.starting_stage_updated'");
+    expect(sql).toContain('starting_stage_already_changed');
+    for (const file of ['src/components/project/StageTracker.tsx', 'src/app/routes/work/projects.detail.tsx']) {
+      const src = readFileSync(join(root, file), 'utf8');
+      expect(src, file).toContain('data-starting-stage-once-warning');
+      expect(src, file).toContain('starting_stage_already_changed');
+    }
   });
 });
 describe('administrator account-type correction', () => {

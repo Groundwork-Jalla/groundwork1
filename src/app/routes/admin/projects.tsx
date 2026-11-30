@@ -16,7 +16,7 @@ import { RoleBadge } from '@/components/admin/RoleBadge';
 import { fetchBusinessStatuses, type BusinessStatus } from '@/lib/supabase/admin-project-status';
 import { workspaceHref } from '@/lib/admin/workspace-params';
 import { FilterBanner } from '@/components/admin/FilterBanner';
-import { useT, type TKey } from '@/lib/i18n';
+import { useLanguage, useT, type TKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { matchesCalendarRange,matchesProjectOrigin } from '@/lib/admin/communication-filters';
 
@@ -41,6 +41,9 @@ interface AdminProject {
    * only happens when a `health` filter asks for them.
    */
   health: HealthBand | null;
+  /** Lightweight privacy-safe presence flags from project_documents (no file contents exposed). */
+  hasFloorPlan: boolean;
+  hasBoq: boolean;
 }
 
 /** Filter labels, in the admin's own words. Health bands reuse the Overview's wording. */
@@ -80,6 +83,7 @@ const ICON_BTN = 'inline-flex size-8 items-center justify-center rounded-lg bord
 
 export default function AdminProjects() {
   const t = useT();
+  const { lang } = useLanguage();
   const labels = useDomainLabels();
   const [assignTarget, setAssignTarget] = useState<AdminProject | null>(null);
   const [assignEmail,  setAssignEmail]  = useState('');
@@ -210,7 +214,7 @@ export default function AdminProjects() {
         // only when `?health=` is present: the column is worth showing either way, and
         // two extra reads over a fleet this size cost less than a filter that is
         // sometimes available and sometimes not.
-        const [{ data,error }, owners, stagesRes, activityRes] = await Promise.all([
+        const [{ data,error }, owners, stagesRes, activityRes, docsRes] = await Promise.all([
           supabase
             .from('projects')
             .select('id, name, user_id, tier, status, current_stage, country, city, created_at, tracking_started_at, updated_at, workflow_origin')
@@ -219,9 +223,21 @@ export default function AdminProjects() {
           supabase.from('project_stages')
             .select('project_id, stage_number, name, stage_key, status, payment_status, planned_end, completed_at'),
           supabase.rpc('admin_project_activity'),
+          // Privacy-safe qualification presence check: only project_id + category, never file contents.
+          supabase.from('project_documents').select('project_id, category'),
         ]);
 
         if(error)throw error;
+        const docsBy = new Map<string, { hasFloorPlan: boolean; hasBoq: boolean }>();
+        if (!docsRes.error) {
+          for (const row of (docsRes.data ?? []) as { project_id: string | null; category: string | null }[]) {
+            if (!row.project_id) continue;
+            const entry = docsBy.get(row.project_id) ?? { hasFloorPlan: false, hasBoq: false };
+            if (row.category === 'floor_plan') entry.hasFloorPlan = true;
+            if (row.category === 'boq') entry.hasBoq = true;
+            docsBy.set(row.project_id, entry);
+          }
+        }
         const stagesBy = new Map<string, Record<string, unknown>[]>();
         for (const row of (stagesRes.data ?? []) as Record<string, unknown>[]) {
           const id = row.project_id as string;
@@ -263,6 +279,8 @@ export default function AdminProjects() {
               stampsBy.get(p.id as string) ?? {},
               now,
             ).band,
+            hasFloorPlan: docsBy.get(p.id as string)?.hasFloorPlan ?? false,
+            hasBoq: docsBy.get(p.id as string)?.hasBoq ?? false,
           };
         }));
       } catch {
@@ -457,6 +475,20 @@ export default function AdminProjects() {
                   <div className="min-w-0">
                     <Link to={workspaceHref(p.id)} className="block truncate font-bold text-brand-near-black underline-offset-2 hover:underline dark:text-white">{p.name}</Link>
                     <p className="mt-0.5 truncate text-xs text-brand-mid-grey">{[p.ownerName || p.ownerEmail, p.city].filter(Boolean).join(' · ')}</p>
+                    {(p.hasFloorPlan || p.hasBoq) && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {p.hasFloorPlan && (
+                          <span data-doc-badge="floor_plan" className="rounded-full border border-brand-green/25 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-green dark:border-emerald-700/50 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            {lang === 'fr' ? 'Plan ✓' : 'Floor Plan ✓'}
+                          </span>
+                        )}
+                        {p.hasBoq && (
+                          <span data-doc-badge="boq" className="rounded-full border border-brand-green/25 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-green dark:border-emerald-700/50 dark:bg-emerald-950/50 dark:text-emerald-300">
+                            {lang === 'fr' ? 'DQE ✓' : 'BOQ ✓'}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                   {statusPill(p)}
                 </div>
@@ -488,9 +520,23 @@ export default function AdminProjects() {
               <tbody className="divide-y divide-brand-border-grey dark:divide-[#2c2c2c]">
                 {filtered.map(p => (
                   <tr key={p.id} className="transition-colors hover:bg-brand-off-white dark:hover:bg-[#252525]">
-                    <td className="max-w-[220px] px-4 py-3">
+                    <td className="max-w-[240px] px-4 py-3">
                       <Link to={workspaceHref(p.id)} className="block truncate font-bold text-brand-near-black underline-offset-2 hover:underline dark:text-white">{p.name}</Link>
                       {p.city && <span className="block truncate text-xs text-brand-mid-grey">{p.city}</span>}
+                      {(p.hasFloorPlan || p.hasBoq) && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {p.hasFloorPlan && (
+                            <span data-doc-badge="floor_plan" className="rounded-full border border-brand-green/25 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-green dark:border-emerald-700/50 dark:bg-emerald-950/50 dark:text-emerald-300">
+                              {lang === 'fr' ? 'Plan ✓' : 'Floor Plan ✓'}
+                            </span>
+                          )}
+                          {p.hasBoq && (
+                            <span data-doc-badge="boq" className="rounded-full border border-brand-green/25 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-green dark:border-emerald-700/50 dark:bg-emerald-950/50 dark:text-emerald-300">
+                              {lang === 'fr' ? 'DQE ✓' : 'BOQ ✓'}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="max-w-[200px] px-4 py-3 text-brand-near-black dark:text-white">
                       <span className="inline-flex flex-wrap items-center gap-1.5">

@@ -87,10 +87,12 @@ describe('5a.2–4 — the tabs read the model and write nothing', () => {
     expect(c).not.toMatch(/<form|<textarea|<input/);
   });
 
-  it('Documents is ws.documents, grouped, opened through the documents reader, read-only', () => {
+  it('Documents is ws.documents, grouped including floor plans, privacy-protected metadata only', () => {
     const c = code(DOCS);
     expect(c).toContain('ws.documents.filter(d => d.category === cat)');
-    expect(c).toContain('getSignedDocumentUrl(path)');
+    expect(c).toContain("'floor_plan'");
+    expect(c).not.toContain('getSignedDocumentUrl');
+    expect(c).toContain('data-doc-private');
     expect(c).not.toMatch(/<form|<input type="file"/);
     expect(lookup(en, 'admin.workspace.documents.readOnly')).toMatch(/read-only/i);
   });
@@ -104,9 +106,9 @@ describe('5a.2–4 — the tabs read the model and write nothing', () => {
     }
   });
 
-  it('a file that cannot be signed is marked, never dropped', () => {
+  it('a file that cannot be signed is marked in evidence, and private documents stay locked in admin', () => {
     expect(code(EVIDENCE)).toContain("'opacity-50'");
-    expect(code(DOCS)).toContain('admin.workspace.documents.unsigned');
+    expect(code(DOCS)).toContain('data-doc-private');
   });
 
   it('never shows a raw id', () => {

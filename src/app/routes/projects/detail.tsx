@@ -35,6 +35,7 @@ import EvidenceUpload            from '@/components/project/EvidenceUpload';
 import { MoneyValue } from '@/components/project/MoneyValue';
 import BudgetView                from '@/components/project/BudgetView';
 import { StagePricingPanel } from '@/components/project/StagePricingPanel';
+import { fetchApprovedRevisedStageIds } from '@/lib/supabase/stage-pricing';
 import { ClientDocuments }       from '@/components/project/ClientDocuments';
 import { ProjectConversations }  from '@/components/project/ProjectConversations';
 import { ProjectTeam }           from '@/components/project/ProjectTeam';
@@ -183,6 +184,7 @@ export default function ProjectDetail() {
   // minus the stages — which is why it read as the project total (Philip, 9 Nov 2026).
   const [fees,      setFees]      = useState<ProjectFeeRow[]>([]);
   const [paymentRequests, setPaymentRequests] = useState<SubstagePaymentRequest[]>([]);
+  const [revisedStageIds, setRevisedStageIds] = useState<Set<string>>(() => new Set());
   const [loading,   setLoading]   = useState(true);
   useEffect(() => {
     if (id && project?.id === id && teamAccess?.primaryClient === true) {
@@ -228,13 +230,14 @@ export default function ProjectDetail() {
     const isCurrent = () => mounted.current && currentScope.current === scope && sequence === loadSequence.current;
     try {
       // The document count went with the delete confirmation it was counting for (053).
-      const [p, s, sub, pay, fee, cState] = await Promise.all([
+      const [p, s, sub, pay, fee, cState, revised] = await Promise.all([
         fetchProject(id),
         fetchProjectStages(id),
         fetchProjectSubstages(id),
         fetchStagePayments(id),
         fetchProjectFees(id),
         fetchProjectContractorPaymentState(id).catch(() => null),
+        fetchApprovedRevisedStageIds(id).catch(() => new Set<string>()),
       ]);
       if (!isCurrent()) return;
       if (!p) { setProject(null); setError(t('project.notFound')); return; }
@@ -245,6 +248,7 @@ export default function ProjectDetail() {
       setPayments(pay);
       setFees(fee);
       setPaymentRequests(cState?.requests ?? []);
+      setRevisedStageIds(revised);
       if (typeof window !== 'undefined') window.dispatchEvent?.(new Event('groundwork:project-action'));
       return;
     } catch {
@@ -631,7 +635,8 @@ export default function ProjectDetail() {
               <StageTracker
                 key={`stages:${project.id}`}
                 clientPresentation={!isContractor}
-                isEstimate={project.budget_source !== 'boq' && (project.pricing_revision ?? 0) === 0}
+                isEstimate={project.budget_source !== 'boq'}
+                revisedStageIds={revisedStageIds}
                 stages={stages}
                 substages={substages}
                 tier={project.tier}

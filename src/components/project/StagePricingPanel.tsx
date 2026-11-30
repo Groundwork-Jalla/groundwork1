@@ -5,7 +5,7 @@ import { useLanguage, useT, type TKey } from '@/lib/i18n';
 import { useStageLabels } from '@/lib/stage-labels';
 import { normaliseBudgetInput } from '@/lib/budget/bill-budget';
 import { supabase } from '@/lib/supabase/client';
-import { fetchStagePriceContext, stagePricePreview, proposeStagePrices, decideStagePrices, type StagePriceContext, type StagePriceProposal } from '@/lib/supabase/stage-pricing';
+import { approvedStageIdsFromHistory, fetchStagePriceContext, stagePricePreview, proposeStagePrices, decideStagePrices, type StagePriceContext, type StagePriceProposal } from '@/lib/supabase/stage-pricing';
 import type { StagePayment } from '@/lib/supabase/verifications';
 import { stageReceiptBalance } from '@/lib/payments/stage-receipt-balance';
 import type { ProjectRow } from '@/types/project';
@@ -77,11 +77,14 @@ export function StagePricingPanel({ project, onChanged, compact = false, onOpen,
     <button type="button" onClick={onOpen} className="text-xs font-semibold text-brand-green underline">{t('project.priceChanges.review')}</button>
   </section> : null;
   if (!context && !error) return null;
-  const isEstimate = project.budget_source !== 'boq' && (project.pricing_revision ?? 0) === 0;
+  const revisedStageIds = approvedStageIdsFromHistory(context?.history ?? []);
+  const stageIsEstimate = (stageId: string) => project.budget_source !== 'boq' && !revisedStageIds.has(stageId);
+  const hasAnyEstimate = project.budget_source !== 'boq'
+    && (context?.stages ?? []).some(stage => Number(stage.amount ?? 0) > 0 && !revisedStageIds.has(stage.id));
   return <section className="space-y-4 rounded-2xl border border-brand-border-grey bg-white p-5 dark:border-[#2c2c2c] dark:bg-[#1e1e1e]">
     <div className="flex flex-wrap items-center gap-2">
       <h3 className="text-sm font-semibold">{t('project.priceChanges.title')}</h3>
-      {isEstimate && (
+      {hasAnyEstimate && (
         <span data-estimate-badge className="rounded-full bg-brand-off-white px-2.5 py-0.5 text-[11px] font-semibold text-brand-mid-grey dark:bg-[#2c2c2c] dark:text-white">
           {lang === 'fr' ? 'Montants estimés · modifiables par étape' : 'Estimated figures · editable per stage'}
         </span>
@@ -102,8 +105,8 @@ export function StagePricingPanel({ project, onChanged, compact = false, onOpen,
         {editing.context.stages.map(stage => <div key={stage.id} className="grid grid-cols-3 items-center gap-3 border-b border-brand-border-grey pb-3 text-xs dark:border-[#2c2c2c]">
           <label htmlFor={`stage-price-${stage.id}`} className="min-w-36 flex-1">{stageLabel(stage)}{!stage.editable && <span className="mt-1 block text-brand-mid-grey">{t('project.priceChanges.held')}</span>}</label>
           <span className="font-mono break-all">
-            {isEstimate && Number(stage.amount ?? 0) > 0
-              ? (lang === 'fr' ? `Est. ${format(stage.amount ?? '0', editing.context.currency)}` : `Est. ${format(stage.amount ?? '0', editing.context.currency)}`)
+            {stageIsEstimate(stage.id) && Number(stage.amount ?? 0) > 0
+              ? `Est. ${format(stage.amount ?? '0', editing.context.currency)}`
               : format(stage.amount ?? '0', editing.context.currency)}
           </span>
           {stage.editable ? <input id={`stage-price-${stage.id}`} name={`stage-price-${stage.id}`} inputMode="decimal" value={editing.amounts[stage.id] ?? ''}

@@ -49,6 +49,7 @@ import type { StageBreakdownInlineState } from '@/components/project/StageBreakd
 import { addProjectSubstage } from '@/lib/supabase/stage-breakdown';
 import { updateProjectStartingStage } from '@/lib/supabase/tracking';
 import { StagePricingPanel } from '@/components/project/StagePricingPanel';
+import { fetchApprovedRevisedStageIds } from '@/lib/supabase/stage-pricing';
 import { fetchStagePayments, type StagePayment } from '@/lib/supabase/verifications';
 import { fetchStagePaymentPlan } from '@/lib/supabase/stage-payment-plans';
 import { currencyFractionDigits } from '@/lib/format';
@@ -123,6 +124,7 @@ export default function ContractorProjectDetail() {
   /** Incoming tranches per stage (175). Distinct from `payments` above, which is
    *  this contractor's own OUTGOING ledger — opposite direction, opposite person. */
   const [stagePayments, setStagePayments] = useState<Map<string, StagePayment>>(new Map());
+  const [revisedStageIds, setRevisedStageIds] = useState<Set<string>>(() => new Set());
   const [searchParams, setSearchParams] = useSearchParams();
   useProjectNotificationFocus(projectId, searchParams.toString());
   /**
@@ -159,12 +161,13 @@ export default function ContractorProjectDetail() {
     const a = await fetchAssignedProject(projectId).catch(() => null);
     if (!isCurrent()) return;
     if (!a) { setAssigned('denied'); return; }
-    const [subs, docs, rw, pay, stagePay] = await Promise.all([
+    const [subs, docs, rw, pay, stagePay, revised] = await Promise.all([
       fetchSubstages(projectId).catch(() => []),
       fetchProjectDocuments(projectId).catch(() => []),
       fetchRework([a]).catch(() => []),
       fetchMyPayments().catch(() => ({ rows: [], available: false })),
       fetchStagePayments(projectId).catch(() => new Map<string, StagePayment>()),
+      fetchApprovedRevisedStageIds(projectId).catch(() => new Set<string>()),
     ]);
     if (!isCurrent()) return;
     setAssigned(a);
@@ -173,6 +176,7 @@ export default function ContractorProjectDetail() {
     setRework(rw);
     setPayments({ ...pay, rows: pay.rows.filter(r => r.projectId === projectId) });
     setStagePayments(stagePay);
+    setRevisedStageIds(revised);
     if (typeof window !== 'undefined') window.dispatchEvent?.(new Event('groundwork:project-action'));
   }, [projectId]);
 
@@ -336,6 +340,7 @@ export default function ContractorProjectDetail() {
         <WorkTab
           key={`work:${project.id}`}
           hasBoq={hasBoq}
+          revisedStageIds={revisedStageIds}
           assigned={assigned} substages={substages} rework={rework}
           isOwner={user?.id === project.user_id}
           canConfirmPayments={teamAccess?.primaryContractor === true}
@@ -361,7 +366,7 @@ export default function ContractorProjectDetail() {
       {tab === 'money' && (
         <div className="space-y-4">
           <StagePricingPanel key={`pricing:${project.id}`} project={project} onChanged={load} />
-          <MoneyTab key={`money:${project.id}`} assigned={assigned} payments={payments} stagePayments={stagePayments} hasBoq={hasBoq} substages={substages}
+          <MoneyTab key={`money:${project.id}`} assigned={assigned} payments={payments} stagePayments={stagePayments} hasBoq={hasBoq} revisedStageIds={revisedStageIds} substages={substages}
             canDecide={canDecide} onReviewReceipt={(stageId, receiptId) => setReviewing({ stageId, receiptId })} onOpenStage={openStage} />
         </div>
       )}
@@ -602,8 +607,9 @@ function SubmitWork({ projectId, stage, substages, fixedSubstageId, substageLabe
  * provider holds and moves the money. There is no confirm, authorise or reconcile
  * here, and nothing on this tab says Groundwork is holding anything.
  */
-function MoneyTab({ assigned, payments, stagePayments, hasBoq, substages, canDecide, onReviewReceipt, onOpenStage }: {
+function MoneyTab({ assigned, payments, stagePayments, hasBoq, revisedStageIds, substages, canDecide, onReviewReceipt, onOpenStage }: {
   hasBoq: boolean;
+  revisedStageIds: Set<string>;
   substages: ProjectSubstageRow[];
   assigned: AssignedProject;
   payments: { rows: ContractorPayment[]; available: boolean } | null;
@@ -617,7 +623,8 @@ function MoneyTab({ assigned, payments, stagePayments, hasBoq, substages, canDec
   const { stageLabel, substageLabel } = useStageLabels();
   const money = useProjectMoney(assigned.project);
   const { stages } = assigned;
-  const isEstimate = !hasBoq && (assigned.project.pricing_revision ?? 0) === 0;
+  const basis = stageBasisFor(assigned.project, stages, hasBoq);
+  const isEstimate = !hasBoq && stages.some(row => !row.pre_existing && stagePayableUsd(row, basis) > 0 && !revisedStageIds.has(row.id));
   const estPrefix = (val: string | undefined) => !val ? '\u2014' : isEstimate ? (lang === 'fr' ? `Estimé · ${val}` : `Estimated ${val}`) : val;
 
   /**
@@ -634,7 +641,6 @@ function MoneyTab({ assigned, payments, stagePayments, hasBoq, substages, canDec
    * counted as money received. And `pre_existing` stages, finished before the build
    * joined Groundwork, are worth something and owed nothing.
    */
-  const basis = stageBasisFor(assigned.project, stages, hasBoq);
   // PAYABLE, not schedule: a pre-existing stage is worth something and is owed nothing.
   const sum = (list: typeof stages) => sumPayableUsd(list, basis);
 
@@ -988,9 +994,10 @@ function PeopleTab({ project, isOwner }: { project: ProjectRow; isOwner: boolean
  * against the item — `submit_site_update` does that server side. Nothing here
  * completes a stage or approves anything: that is not the contractor's to do.
  */
-function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, stagePayments, onSubmitted, hasBoq,
+function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, stagePayments, onSubmitted, hasBoq, revisedStageIds,
   selectedStageId, onSelectStage, canDecide, onReviewReceipt, onMessage, onOpenMoney, inviteHomeowner }: {
   hasBoq: boolean;
+  revisedStageIds: Set<string>;
   assigned: AssignedProject;
   substages: ProjectSubstageRow[];
   rework: ReworkItem[];
@@ -1017,7 +1024,7 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
   const activeStage = current && (current.status === 'active' || current.status === 'pending_review') ? current : undefined;
   const activeParts = useSubstagePayments(activeStage?.id, !!activeStage?.paid_by_part, activeStage ? stagePayments.get(activeStage.id) : undefined);
   const basis = stageBasisFor(project, stages, hasBoq);
-  const isEstimate = !hasBoq && (project.pricing_revision ?? 0) === 0;
+  const stageIsEstimate = (stageId: string) => !hasBoq && !revisedStageIds.has(stageId);
   /** The item whose Upload was pressed; null means no form is open. */
   const [uploadFor, setUploadFor] = useState<string | null>(null);
   /** Per-substage "Request payment" inline dropdown state (19 Nov). */
@@ -1391,9 +1398,15 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
       if (targetRow) onSelectStage(targetRow.id);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      setStartStageError(/starting_stage_locked/.test(msg)
-        ? t('wizard.joined.changeStartStageLocked')
-        : errorMessage(err, t('common.somethingWrong')));
+      setStartStageError(
+        /starting_stage_already_changed/.test(msg)
+          ? (lang === 'fr'
+              ? 'L’étape de départ de ce projet a déjà été modifiée une fois et ne peut plus être changée.'
+              : 'This project’s starting stage has already been changed once and cannot be edited again.')
+          : /starting_stage_locked/.test(msg)
+            ? t('wizard.joined.changeStartStageLocked')
+            : errorMessage(err, t('common.somethingWrong')),
+      );
     } finally {
       setSavingStartStage(false);
     }
@@ -1446,7 +1459,14 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
                       ))}
                     </select>
                   </label>
-                  <p className="text-[11px] leading-relaxed text-brand-mid-grey">{t('wizard.joined.changeStartStageHint')}</p>
+                  <p className="text-[11px] leading-relaxed text-brand-mid-grey">
+                    {t('wizard.joined.changeStartStageHint')}{' '}
+                    <strong className="font-bold text-brand-near-black dark:text-white" data-starting-stage-once-warning>
+                      {lang === 'fr'
+                        ? 'Important : vous ne pouvez modifier l’étape de départ qu’une seule fois.'
+                        : 'Important: you can only change the starting stage once.'}
+                    </strong>
+                  </p>
                   {startStageError && <p role="alert" className="text-[11px] font-medium text-state-blocked">{startStageError}</p>}
                   <div className="flex items-center gap-2 pt-0.5">
                     <button
@@ -1484,7 +1504,16 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
                   error={startStageError}
                   onCancel={() => { if (!savingStartStage) setConfirmStartStage(false); }}
                   onConfirm={() => { void executeSaveStartingStage(); }}
-                />
+                >
+                  <p
+                    data-starting-stage-once-warning
+                    className="mb-3 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-950"
+                  >
+                    {lang === 'fr'
+                      ? 'Important : vous ne pouvez modifier l’étape de départ qu’une seule fois par projet.'
+                      : 'Important: you can only change the starting stage once per project.'}
+                  </p>
+                </ConfirmModal>
               )}
             </div>
             <ul>
@@ -1513,7 +1542,7 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
                       <span className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
                         <span className="font-mono text-[11.5px] tabular-nums text-brand-mid-grey">
                           {rowDue?.local
-                            ? (isEstimate && stagePayableUsd(row, basis) > 0 ? `Est. ${rowDue.local}` : rowDue.local)
+                            ? (stageIsEstimate(row.id) && stagePayableUsd(row, basis) > 0 ? `Est. ${rowDue.local}` : rowDue.local)
                             : '—'}
                         </span>
                         {held && <span className="rounded-full bg-state-held/15 px-2 py-0.5 text-[10px] font-bold text-state-held">{t('contractorView.receiptToConfirm')}</span>}
@@ -1602,7 +1631,7 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
                 {due && <div className="w-full rounded-xl bg-brand-off-white px-4 py-3 text-right sm:w-auto dark:bg-[#141414]">
                   <p className="text-[11.5px] text-brand-mid-grey">
                     {t(stage.paid_by_part ? 'contractorView.stagePriceByPart' : 'contractorView.stagePrice')}
-                    {isEstimate && stageTotalLocal > 0 && (
+                    {stageIsEstimate(stage.id) && stageTotalLocal > 0 && (
                       <span className="ml-1.5 rounded-full bg-brand-border-grey/60 px-1.5 py-0.5 text-[10px] font-semibold text-brand-near-black dark:bg-[#2c2c2c] dark:text-white">
                         {lang === 'fr' ? 'Estimé' : 'Estimate'}
                       </span>
@@ -1611,7 +1640,7 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
                   <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-brand-near-black dark:text-white">
                     {stageTotalLocal <= 0 && verifiedEntry?.stageTotal != null && verifiedEntry.stageTotal > 0
                       ? `${verifiedEntry.stageTotal.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US', { maximumFractionDigits: currencyFractionDigits(verifiedEntry.currency ?? money.code) })} ${verifiedEntry.currency ?? money.code}`
-                      : isEstimate && stageTotalLocal > 0
+                      : stageIsEstimate(stage.id) && stageTotalLocal > 0
                         ? (lang === 'fr' ? `Estimé · ${due.local}` : `Estimated ${due.local}`)
                         : due.local}
                   </p>

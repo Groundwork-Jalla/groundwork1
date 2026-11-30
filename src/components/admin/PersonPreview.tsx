@@ -81,8 +81,8 @@ export function usePersonPreview(): {
 }
 
 function formatGenderLabel(gender: SignupGender | null | undefined, lang: 'en' | 'fr'): string | null {
-  if (gender === 'male') return lang === 'fr' ? 'Homme (M.)' : 'Male (Mr)';
-  if (gender === 'female') return lang === 'fr' ? 'Femme (Mme)' : 'Female (Ms)';
+  if (gender === 'male') return lang === 'fr' ? 'Homme' : 'Male';
+  if (gender === 'female') return lang === 'fr' ? 'Femme' : 'Female';
   if (gender === 'prefer_not_to_say') return lang === 'fr' ? 'Non précisé' : 'Prefer not to say';
   return null;
 }
