@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Eye, Loader2, Mail, Send, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, Eye, Loader2, Mail, RotateCcw, Send, X } from 'lucide-react';
 import type { AdminUser } from '@/lib/supabase/admin-users';
 import type { Lang } from '@/lib/i18n/types';
 import {
@@ -9,8 +9,10 @@ import {
 } from '@/lib/supabase/admin-message-users';
 import { adminBroadcastHtml } from '@/lib/email/admin-broadcast-html';
 import {
+  isEmailedWithinHours,
   isJoinedWithinDays,
   matchesRoleFilter,
+  parseEmailExclusionList,
   userLanguageOf,
   type LanguageFilter,
   type RoleFilter,
@@ -78,6 +80,12 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
   const [showPreview, setShowPreview] = useState(false);
   const [excludeWithProjects, setExcludeWithProjects] = useState(false);
   const [excludeRecent7d, setExcludeRecent7d] = useState(false);
+  const [excludeEmailed24h, setExcludeEmailed24h] = useState(false);
+  const [showExcludeEmailsBox, setShowExcludeEmailsBox] = useState(false);
+  const [excludeEmailsText, setExcludeEmailsText] = useState('');
+  const [onlyUserIds, setOnlyUserIds] = useState<Set<string> | null>(null);
+  const [resultTab, setResultTab] = useState<'failed' | 'sent'>('failed');
+  const [copiedKind, setCopiedKind] = useState<'sent' | 'failed' | null>(null);
   const [recipientLangFilter, setRecipientLangFilter] = useState<LanguageFilter>('all');
   const [recipientRoleFilter, setRecipientRoleFilter] = useState<Extract<RoleFilter, 'all' | 'client' | 'contractor'>>('all');
   const [busy, setBusy] = useState(false);
@@ -91,6 +99,12 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
     setShowPreview(false);
     setExcludeWithProjects(false);
     setExcludeRecent7d(false);
+    setExcludeEmailed24h(false);
+    setShowExcludeEmailsBox(false);
+    setExcludeEmailsText('');
+    setOnlyUserIds(null);
+    setResultTab('failed');
+    setCopiedKind(null);
     setRecipientLangFilter('all');
     setRecipientRoleFilter('all');
     if (recipients.length > 0) {
@@ -106,13 +120,21 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
     }
   }, [open, recipients]);
 
+  const excludedEmailsSet = useMemo(
+    () => parseEmailExclusionList(excludeEmailsText),
+    [excludeEmailsText],
+  );
+
   const baseRecipients = useMemo(() => {
     return recipients.filter(u => {
+      if (onlyUserIds && !onlyUserIds.has(u.id)) return false;
       if (excludeWithProjects && u.projectCount > 0) return false;
       if (excludeRecent7d && isJoinedWithinDays(u.createdAt, 7)) return false;
+      if (excludeEmailed24h && isEmailedWithinHours(u.lastEmailedAt, 24)) return false;
+      if (excludedEmailsSet.size > 0 && excludedEmailsSet.has(u.email.trim().toLowerCase())) return false;
       return true;
     });
-  }, [recipients, excludeWithProjects, excludeRecent7d]);
+  }, [recipients, onlyUserIds, excludeWithProjects, excludeRecent7d, excludeEmailed24h, excludedEmailsSet]);
 
   const roleCountsInModal = useMemo(() => ({
     all: baseRecipients.filter(u => recipientLangFilter === 'all' || userLanguageOf(u) === recipientLangFilter).length,
@@ -150,6 +172,14 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
     () => scopedBeforeExcludes.filter(u => isJoinedWithinDays(u.createdAt, 7)).length,
     [scopedBeforeExcludes],
   );
+  const scopedEmailed24hCount = useMemo(
+    () => scopedBeforeExcludes.filter(u => isEmailedWithinHours(u.lastEmailedAt, 24)).length,
+    [scopedBeforeExcludes],
+  );
+  const excludedByEmailListCount = useMemo(() => {
+    if (excludedEmailsSet.size === 0) return 0;
+    return scopedBeforeExcludes.filter(u => excludedEmailsSet.has(u.email.trim().toLowerCase())).length;
+  }, [scopedBeforeExcludes, excludedEmailsSet]);
 
   const withProjectsCount = useMemo(
     () => activeRecipients.filter(u => u.projectCount > 0).length,
@@ -240,6 +270,7 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
         actionPath: includeActionLink ? actionPath.trim() : undefined,
       });
       setResult(res);
+      setResultTab(res.failed > 0 ? 'failed' : 'sent');
       onSent(res);
     } catch (err) {
       setError(friendlyError(err));
@@ -362,10 +393,22 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
               )}
             </div>
 
-            {(scopedWithProjectsCount > 0 || scopedRecent7dCount > 0 || mismatchedLangCount > 0 || excludeWithProjects || excludeRecent7d || recipientLangFilter !== 'all') && (
+            {(scopedWithProjectsCount > 0 || scopedRecent7dCount > 0 || scopedEmailed24hCount > 0 || mismatchedLangCount > 0 || excludeWithProjects || excludeRecent7d || excludeEmailed24h || recipientLangFilter !== 'all' || onlyUserIds !== null || excludedEmailsSet.size > 0 || showExcludeEmailsBox) && (
               <div className="mt-2.5 space-y-2 border-t border-brand-border-grey/70 pt-2.5 dark:border-[#2c2c2c]">
-                {(mismatchedLangCount > 0 || withProjectsCount > 0) && (
+                {(mismatchedLangCount > 0 || withProjectsCount > 0 || onlyUserIds !== null) && (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {onlyUserIds !== null && (
+                      <p className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-green dark:text-emerald-300" data-retry-failed-banner>
+                        Narrowed to {activeRecipients.length} previously failed recipient{activeRecipients.length === 1 ? '' : 's'}.{' '}
+                        <button
+                          type="button"
+                          onClick={() => setOnlyUserIds(null)}
+                          className="underline hover:opacity-80"
+                        >
+                          Reset
+                        </button>
+                      </p>
+                    )}
                     {mismatchedLangCount > 0 && (
                       <p className="flex items-center gap-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300" data-language-mismatch-warning>
                         <AlertTriangle className="size-3.5 shrink-0" />
@@ -451,9 +494,75 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
                       )}
                     </label>
                   )}
+                  {(scopedEmailed24hCount > 0 || excludeEmailed24h) && (
+                    <label
+                      data-exclude-emailed-toggle
+                      className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        excludeEmailed24h
+                          ? 'border-brand-green bg-emerald-50 text-brand-green dark:border-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300'
+                          : 'border-brand-border-grey bg-white text-brand-near-black hover:bg-brand-off-white dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white dark:hover:bg-[#262626]'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={excludeEmailed24h}
+                        onChange={e => setExcludeEmailed24h(e.target.checked)}
+                        className="size-3.5 rounded border-brand-border-grey accent-brand-green"
+                      />
+                      <span>Exclude emailed last 24h ({scopedEmailed24hCount})</span>
+                      {excludeEmailed24h && (
+                        <span className="rounded bg-brand-green px-1 py-0.5 text-[9px] font-bold uppercase text-white">
+                          ON
+                        </span>
+                      )}
+                    </label>
+                  )}
                 </div>
               </div>
             )}
+
+            {/* Optional paste-to-exclude emails box (handy for skipping already-delivered addresses) */}
+            <div className="mt-2 border-t border-brand-border-grey/60 pt-2 dark:border-[#2c2c2c]">
+              <button
+                type="button"
+                onClick={() => setShowExcludeEmailsBox(v => !v)}
+                className="text-[11px] font-semibold text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white"
+              >
+                {showExcludeEmailsBox ? 'Hide exclude-by-email list' : 'Exclude specific emails (paste already-sent list)'}
+                {excludedByEmailListCount > 0 && (
+                  <span className="ml-1.5 rounded bg-brand-green px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    {excludedByEmailListCount} excluded
+                  </span>
+                )}
+              </button>
+              {showExcludeEmailsBox && (
+                <div className="mt-1.5 space-y-1">
+                  <textarea
+                    rows={2}
+                    data-exclude-emails-input
+                    value={excludeEmailsText}
+                    onChange={e => setExcludeEmailsText(e.target.value)}
+                    placeholder="Paste emails to skip (one per line, comma-separated, or pasted from Resend logs)…"
+                    className="w-full rounded-lg border border-brand-border-grey bg-white px-2.5 py-1.5 font-mono text-[11px] text-brand-near-black outline-none focus:ring-2 focus:ring-brand-green/25 dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
+                  />
+                  {excludedEmailsSet.size > 0 && (
+                    <div className="flex items-center justify-between text-[11px] text-brand-mid-grey">
+                      <span>
+                        Detected {excludedEmailsSet.size} email{excludedEmailsSet.size === 1 ? '' : 's'} · skipping{' '}
+                        <strong className="text-brand-near-black dark:text-white">{excludedByEmailListCount}</strong> in this list
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setExcludeEmailsText('')}
+                        className="font-semibold underline hover:text-brand-near-black dark:hover:text-white"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Starter templates + Language */}
@@ -644,26 +753,120 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
           {result && (
             <div
               role="status"
-              className={`rounded-xl border px-3.5 py-3 text-xs ${
+              data-broadcast-result
+              className={`space-y-2.5 rounded-xl border px-3.5 py-3 text-xs ${
                 result.failed === 0
                   ? 'border-state-complete/30 bg-emerald-50/70 text-emerald-900 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200'
                   : 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200'
               }`}
             >
-              <p className="flex items-center gap-1.5 font-semibold">
-                <CheckCircle2 className="size-4 shrink-0" />
-                Sent to {result.sent} user{result.sent === 1 ? '' : 's'}
-                {result.failed > 0 ? ` · ${result.failed} failed` : ''}
-                {result.skipped > 0 ? ` · ${result.skipped} skipped` : ''}
-              </p>
-              {result.failures.length > 0 && (
-                <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[11px]">
-                  {result.failures.map((f, i) => (
-                    <li key={`${f.email}-${i}`}>
-                      <span className="font-mono">{f.email}</span> — {f.error}
-                    </li>
-                  ))}
-                </ul>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 font-semibold">
+                  <CheckCircle2 className="size-4 shrink-0" />
+                  Sent to {result.sent} user{result.sent === 1 ? '' : 's'}
+                  {result.failed > 0 ? ` · ${result.failed} failed` : ''}
+                  {result.skipped > 0 ? ` · ${result.skipped} skipped` : ''}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {result.sentRecipients.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(result.sentRecipients.map(r => r.email).join('\n'));
+                        setCopiedKind('sent');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md border border-current/25 px-2 py-0.5 text-[11px] font-semibold hover:bg-black/5 dark:hover:bg-white/10"
+                    >
+                      <Copy className="size-3" />
+                      {copiedKind === 'sent' ? 'Copied sent!' : `Copy sent (${result.sentRecipients.length})`}
+                    </button>
+                  )}
+                  {result.failedRecipients.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(result.failedRecipients.map(r => r.email).join('\n'));
+                          setCopiedKind('failed');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md border border-current/25 px-2 py-0.5 text-[11px] font-semibold hover:bg-black/5 dark:hover:bg-white/10"
+                      >
+                        <Copy className="size-3" />
+                        {copiedKind === 'failed' ? 'Copied failed!' : `Copy failed (${result.failedRecipients.length})`}
+                      </button>
+                      <button
+                        type="button"
+                        data-action="keep-failed-only"
+                        onClick={() => {
+                          setOnlyUserIds(new Set(result.failedRecipients.map(r => r.id)));
+                          setResult(null);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md bg-brand-green px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-brand-green/90"
+                      >
+                        <RotateCcw className="size-3" />
+                        Keep failed only ({result.failedRecipients.length})
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {result.quotaExceeded && (
+                <p className="rounded-lg border border-amber-400/50 bg-amber-100/70 px-2.5 py-2 text-[11px] font-medium dark:border-amber-700/60 dark:bg-amber-950/70">
+                  <strong>Resend daily email quota reached.</strong> Upgrade your Resend plan (or wait for the daily reset), then click <strong>Keep failed only</strong> to send strictly to the {result.failed} remaining users.
+                </p>
+              )}
+
+              {(result.sentRecipients.length > 0 || result.failedRecipients.length > 0 || result.failures.length > 0) && (
+                <div className="space-y-1.5">
+                  <div className="flex gap-1.5 text-[11px] font-semibold">
+                    {result.failed > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setResultTab('failed')}
+                        className={`rounded-md px-2 py-0.5 ${
+                          resultTab === 'failed'
+                            ? 'bg-amber-900/15 dark:bg-amber-200/20'
+                            : 'opacity-70 hover:opacity-100'
+                        }`}
+                      >
+                        Failed ({result.failedRecipients.length || result.failures.length})
+                      </button>
+                    )}
+                    {result.sentRecipients.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setResultTab('sent')}
+                        className={`rounded-md px-2 py-0.5 ${
+                          resultTab === 'sent'
+                            ? 'bg-emerald-900/15 dark:bg-emerald-200/20'
+                            : 'opacity-70 hover:opacity-100'
+                        }`}
+                      >
+                        Delivered ({result.sentRecipients.length})
+                      </button>
+                    )}
+                  </div>
+
+                  {resultTab === 'sent' && result.sentRecipients.length > 0 ? (
+                    <ul className="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5 text-[11px]">
+                      {result.sentRecipients.map((r, i) => (
+                        <li key={`${r.id}-${i}`}>
+                          <span className="font-mono">{r.email}</span>
+                          {r.fullName ? ` (${r.fullName})` : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <ul className="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5 text-[11px]">
+                      {(result.failedRecipients.length > 0 ? result.failedRecipients : result.failures).map((f, i) => (
+                        <li key={`${f.email}-${i}`}>
+                          <span className="font-mono">{f.email}</span> — {f.error}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               )}
             </div>
           )}

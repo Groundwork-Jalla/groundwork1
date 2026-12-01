@@ -1460,8 +1460,8 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
                     </select>
                   </label>
                   <p className="text-[11px] leading-relaxed text-brand-mid-grey">
-                    {t('wizard.joined.changeStartStageHint')}{' '}
-                    <strong className="font-bold text-brand-near-black dark:text-white" data-starting-stage-once-warning>
+                    {t('wizard.joined.changeStartStageHint')}
+                    <strong className="mt-1.5 block font-bold text-red-600 dark:text-red-400" data-starting-stage-once-warning>
                       {lang === 'fr'
                         ? 'Important : vous ne pouvez modifier l’étape de départ qu’une seule fois.'
                         : 'Important: you can only change the starting stage once.'}
@@ -1507,7 +1507,7 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
                 >
                   <p
                     data-starting-stage-once-warning
-                    className="mb-3 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-950"
+                    className="mb-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300"
                   >
                     {lang === 'fr'
                       ? 'Important : vous ne pouvez modifier l’étape de départ qu’une seule fois par projet.'

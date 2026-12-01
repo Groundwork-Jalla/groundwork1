@@ -53,6 +53,31 @@ export function isJoinedWithinDays(createdAt: string, days = 7, nowMs = Date.now
   return nowMs - ts < days * 24 * 60 * 60 * 1000;
 }
 
+export function isEmailedWithinHours(
+  lastEmailedAt: string | null | undefined,
+  hours = 24,
+  nowMs = Date.now(),
+): boolean {
+  if (!lastEmailedAt) return false;
+  const ts = Date.parse(lastEmailedAt);
+  if (!Number.isFinite(ts)) return false;
+  return nowMs - ts < hours * 60 * 60 * 1000;
+}
+
+const EXTRACT_EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
+
+/**
+ * Extract normalized lowercase emails from any pasted list (plain emails, CSV, Resend
+ * export lines, or "email — error" bullets) so admins can exclude already-sent users.
+ */
+export function parseEmailExclusionList(raw: string): Set<string> {
+  const out = new Set<string>();
+  const matches = raw.match(EXTRACT_EMAIL_RE);
+  if (!matches) return out;
+  for (const m of matches) out.add(m.trim().toLowerCase());
+  return out;
+}
+
 export function matchesJoinedFilter(
   user: Pick<AdminUser, 'createdAt'>,
   joinedFilter: JoinedFilter = 'all',

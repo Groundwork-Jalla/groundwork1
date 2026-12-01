@@ -11,12 +11,25 @@ export interface AdminMessageUsersInput {
   actionPath?: string;
 }
 
+export interface BroadcastRecipientOutcome {
+  id: string;
+  email: string;
+  fullName: string;
+}
+
+export interface BroadcastFailedRecipient extends BroadcastRecipientOutcome {
+  error: string;
+}
+
 export interface AdminMessageUsersResult {
   ok: boolean;
   batchId: string;
   sent: number;
   failed: number;
   skipped: number;
+  quotaExceeded: boolean;
+  sentRecipients: BroadcastRecipientOutcome[];
+  failedRecipients: BroadcastFailedRecipient[];
   failures: { email: string; error: string }[];
 }
 
@@ -78,6 +91,9 @@ export async function sendAdminUsersMessage(
     sent: Number(body.sent ?? 0),
     failed: Number(body.failed ?? 0),
     skipped: Number(body.skipped ?? 0),
+    quotaExceeded: Boolean(body.quotaExceeded),
+    sentRecipients: Array.isArray(body.sentRecipients) ? body.sentRecipients : [],
+    failedRecipients: Array.isArray(body.failedRecipients) ? body.failedRecipients : [],
     failures: Array.isArray(body.failures) ? body.failures : [],
   };
 }

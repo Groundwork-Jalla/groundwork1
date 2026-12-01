@@ -406,7 +406,18 @@ export default function AdminUsers() {
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-brand-mid-grey max-w-[200px] truncate">{u.email}</td>
+                    <td className="max-w-[200px] px-4 py-3 text-brand-mid-grey">
+                      <span className="block truncate">{u.email}</span>
+                      {u.lastEmailedAt && (
+                        <span
+                          data-user-last-emailed
+                          title={u.lastEmailedSubject ? `Last broadcast: ${u.lastEmailedSubject}` : 'Received broadcast email'}
+                          className="mt-0.5 inline-block rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-green dark:bg-emerald-950/50 dark:text-emerald-300"
+                        >
+                          Emailed {new Date(u.lastEmailedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <span
                         className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
@@ -473,6 +484,11 @@ export default function AdminUsers() {
         recipients={modalRecipients}
         onClose={() => setMessageOpen(false)}
         onSent={res => {
+          if (res.sentRecipients.length > 0) {
+            const sentIds = new Set(res.sentRecipients.map(r => r.id));
+            const nowIso = new Date().toISOString();
+            setUsers(prev => prev.map(u => (sentIds.has(u.id) ? { ...u, lastEmailedAt: nowIso } : u)));
+          }
           setNotice(
             `Email sent to ${res.sent} user${res.sent === 1 ? '' : 's'}${res.failed > 0 ? ` (${res.failed} failed)` : ''}.`,
           );

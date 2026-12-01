@@ -26,8 +26,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_RECIPIENTS = 500;
 const PROFILE_CHUNK = 100;
-const SEND_CONCURRENCY = 2;
-const BATCH_PAUSE_MS = 250;
+// Stay safely under Resend's 2 requests/second rate limit so larger broadcasts never
+// trigger burst 429 errors.
+const SEND_CONCURRENCY = 1;
+const BATCH_PAUSE_MS = 550;
 
 interface RequestBody {
   userIds?: unknown;
@@ -195,9 +197,22 @@ export async function handler(req: any, res: any): Promise<void> {
   const batchId = randomUUID();
   let sent = 0;
   let failed = 0;
+  let quotaExceeded = false;
+  const sentRecipients: { id: string; email: string; fullName: string }[] = [];
+  const failedRecipients: { id: string; email: string; fullName: string; error: string }[] = [];
   const failures: { email: string; error: string }[] = [];
 
   for (let i = 0; i < recipients.length; i += SEND_CONCURRENCY) {
+    if (quotaExceeded) {
+      for (const recipient of recipients.slice(i)) {
+        failed++;
+        const err = 'resend_429: daily_quota_exceeded';
+        failedRecipients.push({ id: recipient.id, email: recipient.email, fullName: recipient.fullName, error: err });
+        failures.push({ email: recipient.email, error: err });
+      }
+      break;
+    }
+
     const wave = recipients.slice(i, i + SEND_CONCURRENCY);
     const results = await Promise.all(wave.map(async recipient => {
       const html = adminBroadcastHtml({
@@ -229,28 +244,62 @@ export async function handler(req: any, res: any): Promise<void> {
     for (const { recipient, result } of results) {
       if (result.ok) {
         sent++;
+        sentRecipients.push({ id: recipient.id, email: recipient.email, fullName: recipient.fullName });
       } else {
         failed++;
-        if (failures.length < 25) {
-          failures.push({ email: recipient.email, error: result.error ?? 'send_failed' });
-        }
+        const err = result.error ?? 'send_failed';
+        if (/quota_exceeded/i.test(err)) quotaExceeded = true;
+        failedRecipients.push({ id: recipient.id, email: recipient.email, fullName: recipient.fullName, error: err });
+        failures.push({ email: recipient.email, error: err });
       }
     }
 
-    if (i + SEND_CONCURRENCY < recipients.length) {
+    if (!quotaExceeded && i + SEND_CONCURRENCY < recipients.length) {
       await sleep(BATCH_PAUSE_MS);
     }
+  }
+
+  // Best-effort per-recipient ledger so /admin/users can distinguish who already received
+  // a broadcast from who still needs a resend (even after closing the modal or refreshing).
+  try {
+    const ledgerRows = [
+      ...sentRecipients.map(r => ({
+        batch_id: batchId,
+        user_id: r.id,
+        email: r.email,
+        subject,
+        lang,
+        status: 'sent',
+        error: null,
+        sent_by: caller.id,
+      })),
+      ...failedRecipients.map(r => ({
+        batch_id: batchId,
+        user_id: r.id,
+        email: r.email,
+        subject,
+        lang,
+        status: 'failed',
+        error: r.error.slice(0, 500),
+        sent_by: caller.id,
+      })),
+    ];
+    if (ledgerRows.length > 0) {
+      await admin.from('admin_broadcast_deliveries').insert(ledgerRows);
+    }
+  } catch {
+    // Non-blocking if migration 20261201000100_admin_broadcast_deliveries.sql is not yet applied.
   }
 
   // Best-effort audit record — never hide a completed send if activity logging is unavailable.
   try {
     await admin.rpc('log_activity', {
-      p_project_id: null,
+      p_project: null,
       p_action: 'admin.users_messaged',
-      p_entity_type: 'user_broadcast',
+      p_entity_type: null,
       p_entity_id: null,
-      p_actor_id: caller.id,
-      p_metadata: {
+      p_person: caller.id,
+      p_details: {
         batch_id: batchId,
         subject,
         lang,
@@ -258,6 +307,7 @@ export async function handler(req: any, res: any): Promise<void> {
         sent,
         failed,
         skipped,
+        quota_exceeded: quotaExceeded,
       },
     });
   } catch {
@@ -270,6 +320,9 @@ export async function handler(req: any, res: any): Promise<void> {
     sent,
     failed,
     skipped,
+    quotaExceeded,
+    sentRecipients,
+    failedRecipients,
     failures,
   });
 }

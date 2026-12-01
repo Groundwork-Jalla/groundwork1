@@ -38,6 +38,9 @@ export interface AdminUser {
   preferredLang?: 'en' | 'fr';
   /** Optional gender chosen at signup (profiles.gender). Null/undefined if not recorded. */
   gender?: SignupGender | null;
+  /** Latest successful admin broadcast timestamp & subject (admin_broadcast_deliveries). */
+  lastEmailedAt?: string | null;
+  lastEmailedSubject?: string | null;
 }
 
 type Row = Record<string, unknown>;
@@ -153,8 +156,26 @@ export function mergeUserGenders(
   });
 }
 
+export function mergeUserBroadcastDeliveries(
+  users: AdminUser[],
+  deliveries: { user_id: string | null; subject: string | null; created_at: string | null }[],
+): AdminUser[] {
+  const latest = new Map<string, { at: string; subject: string | null }>();
+  for (const row of deliveries) {
+    if (!row.user_id || !row.created_at) continue;
+    const prev = latest.get(row.user_id);
+    if (!prev || Date.parse(row.created_at) > Date.parse(prev.at)) {
+      latest.set(row.user_id, { at: row.created_at, subject: row.subject ?? null });
+    }
+  }
+  return users.map(u => {
+    const hit = latest.get(u.id);
+    return hit ? { ...u, lastEmailedAt: hit.at, lastEmailedSubject: hit.subject } : u;
+  });
+}
+
 export async function listAdminUsers(): Promise<AdminUser[]> {
-  const [rpcRes, ownedRes, invitesRes, viewersRes, profilesRes, gendersRes, appsRes] = await Promise.all([
+  const [rpcRes, ownedRes, invitesRes, viewersRes, profilesRes, gendersRes, appsRes, deliveriesRes] = await Promise.all([
     supabase.rpc('admin_list_users'),
     // Include owned projects plus accepted contractor invites & project viewers so
     // contractors or invited Homeowners on a live build are not misclassified as
@@ -167,6 +188,13 @@ export async function listAdminUsers(): Promise<AdminUser[]> {
     // profiles.gender migration (20261130000000_profile_gender.sql) is applied.
     supabase.from('profiles').select('id, gender'),
     supabase.from('contractor_applications').select('email, lang'),
+    // Separate best-effort read of recent broadcast deliveries (20261201000100).
+    supabase
+      .from('admin_broadcast_deliveries')
+      .select('user_id, subject, created_at')
+      .eq('status', 'sent')
+      .order('created_at', { ascending: false })
+      .limit(2000),
   ]);
   if (rpcRes.error) throw rpcRes.error;
 
@@ -195,9 +223,16 @@ export async function listAdminUsers(): Promise<AdminUser[]> {
     contractorApps: appsRes.error ? [] : ((appsRes.data ?? []) as { email: string | null; lang: string | null }[]),
   });
 
-  return mergeUserGenders(
+  const withGenders = mergeUserGenders(
     withLangs,
     gendersRes.error ? [] : ((gendersRes.data ?? []) as { id: string; gender: string | null }[]),
+  );
+
+  return mergeUserBroadcastDeliveries(
+    withGenders,
+    deliveriesRes.error
+      ? []
+      : ((deliveriesRes.data ?? []) as { user_id: string | null; subject: string | null; created_at: string | null }[]),
   );
 }
 

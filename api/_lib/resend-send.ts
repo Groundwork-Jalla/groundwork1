@@ -56,8 +56,9 @@ const BACKOFF_MS = [400, 1200];
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-/** 429 and 5xx are "ask again"; every other 4xx is an answer. */
-function retryableStatus(status: number): boolean {
+/** 429 rate-limits (not daily/monthly quota caps) and 5xx are "ask again"; every other 4xx is an answer. */
+function retryableStatus(status: number, body = ''): boolean {
+  if (status === 429 && /quota_exceeded/i.test(body)) return false;
   return status === 429 || status >= 500;
 }
 
@@ -103,7 +104,7 @@ export async function sendViaResend(input: SendInput): Promise<SendResult> {
       // `to`" — which is the only thing that makes a stored error actionable.
       const body = await res.text().catch(() => '');
       last = `resend_${res.status}${body ? `: ${body.slice(0, 200)}` : ''}`;
-      retryable = retryableStatus(res.status);
+      retryable = retryableStatus(res.status, body);
       if (!retryable) break;
     } catch (err) {
       // No response at all: DNS, a dropped socket, a timeout. Always worth another go.

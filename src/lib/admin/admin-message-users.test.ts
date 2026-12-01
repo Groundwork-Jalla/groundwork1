@@ -3,11 +3,19 @@ import { join, resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   filterAdminUsers,
+  isEmailedWithinHours,
+  parseEmailExclusionList,
   summarizeUserLanguages,
   summarizeUserProjects,
   summarizeUserRoles,
 } from './user-directory-filter';
-import { mergeUserGenders, mergeUserLanguages, mergeUserProjectCounts, type AdminUser } from '@/lib/supabase/admin-users';
+import {
+  mergeUserBroadcastDeliveries,
+  mergeUserGenders,
+  mergeUserLanguages,
+  mergeUserProjectCounts,
+  type AdminUser,
+} from '@/lib/supabase/admin-users';
 import {
   adminBroadcastHtml,
   adminBroadcastText,
@@ -201,7 +209,33 @@ describe('admin user directory filters', () => {
     expect(modal).toContain('data-modal-lang-filter');
     expect(modal).toContain('data-exclude-projects-toggle');
     expect(modal).toContain('data-exclude-recent-toggle');
+    expect(modal).toContain('data-exclude-emailed-toggle');
+    expect(modal).toContain('data-exclude-emails-input');
+    expect(modal).toContain('data-action="keep-failed-only"');
     expect(preview).toContain('formatGenderLabel(a.gender, lang)');
+  });
+
+  it('parses pasted email exclusion lists and merges broadcast delivery timestamps', () => {
+    const excluded = parseEmailExclusionList(
+      '• TERRABRICK@gmail.com — resend_429\nnguimfack@gmail.com, diana@yahoo.com',
+    );
+    expect([...excluded].sort()).toEqual(['diana@yahoo.com', 'nguimfack@gmail.com', 'terrabrick@gmail.com']);
+
+    const base: AdminUser[] = SAMPLE_USERS.map(u => ({
+      ...u,
+      tier: null,
+      provisionedBy: null,
+      mustChangePassword: false,
+      lastSignInAt: null,
+    }));
+    const merged = mergeUserBroadcastDeliveries(base, [
+      { user_id: '11111111-1111-4111-8111-111111111111', subject: 'Old', created_at: '2026-11-29T10:00:00Z' },
+      { user_id: '11111111-1111-4111-8111-111111111111', subject: 'Dec 1 FR', created_at: '2026-12-01T02:00:00Z' },
+    ]);
+    const kenno = merged.find(u => u.email === 'kenno@example.cm');
+    expect(kenno?.lastEmailedSubject).toBe('Dec 1 FR');
+    expect(isEmailedWithinHours(kenno?.lastEmailedAt, 24, Date.parse('2026-12-01T10:00:00Z'))).toBe(true);
+    expect(isEmailedWithinHours(kenno?.lastEmailedAt, 24, Date.parse('2026-12-03T10:00:00Z'))).toBe(false);
   });
 });
 
@@ -374,10 +408,85 @@ describe('api/_handlers/admin-message-users', () => {
       sent: 1,
       failed: 1,
       skipped: 0,
+      quotaExceeded: false,
+      sentRecipients: [{ id: '11111111-1111-4111-8111-111111111111', email: 'kenno@example.cm', fullName: 'Kenno Jean' }],
+      failedRecipients: [{ id: '22222222-2222-4222-8222-222222222222', email: 'amara@example.com', fullName: 'Amara Builder', error: 'resend_422: invalid' }],
       failures: [{ email: 'amara@example.com', error: 'resend_422: invalid' }],
     });
     expect(sendViaResendMock).toHaveBeenCalledTimes(2);
     expect(sendViaResendMock.mock.calls[0][0].to).toBe('kenno@example.cm');
     expect(sendViaResendMock.mock.calls[0][0].html).toContain('Bonjour Kenno,');
+  });
+
+  it('stops sending immediately when Resend daily_quota_exceeded is hit and separates sent vs failed recipients', async () => {
+    const { handler } = await import('../../../api/_handlers/admin-message-users');
+
+    requireUserMock.mockResolvedValueOnce({ id: '44444444-4444-4444-8444-444444444444' });
+    getSupabaseAdminMock.mockReturnValueOnce({
+      from: (table: string) => {
+        if (table === 'user_roles') {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  maybeSingle: async () => ({ data: { role: 'admin' } }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'admin_broadcast_deliveries') {
+          return { insert: vi.fn().mockResolvedValue({ error: null }) };
+        }
+        return {
+          select: () => ({
+            in: async () => ({
+              data: [
+                { id: '11111111-1111-4111-8111-111111111111', email: 'one@example.cm', full_name: 'One' },
+                { id: '22222222-2222-4222-8222-222222222222', email: 'two@example.cm', full_name: 'Two' },
+                { id: '33333333-3333-4333-8333-333333333333', email: 'three@example.cm', full_name: 'Three' },
+              ],
+            }),
+          }),
+        };
+      },
+      auth: { admin: { getUserById: vi.fn() } },
+      rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
+    });
+
+    sendViaResendMock
+      .mockResolvedValueOnce({ ok: true, attempts: 1, messageId: 're_1' })
+      .mockResolvedValueOnce({ ok: false, attempts: 1, error: 'resend_429: {"name":"daily_quota_exceeded"}' });
+
+    const res = makeRes();
+    await handler({
+      method: 'POST',
+      headers: {},
+      body: {
+        userIds: [
+          '11111111-1111-4111-8111-111111111111',
+          '22222222-2222-4222-8222-222222222222',
+          '33333333-3333-4333-8333-333333333333',
+        ],
+        subject: 'Activez votre projet',
+        message: 'Bonjour!',
+        lang: 'fr',
+      },
+    }, res);
+
+    expect(res.out.statusCode).toBe(200);
+    // Must stop calling Resend after user #2 hits daily_quota_exceeded (user #3 is marked failed without calling Resend)
+    expect(sendViaResendMock).toHaveBeenCalledTimes(2);
+    expect(res.out.body).toMatchObject({
+      ok: false,
+      sent: 1,
+      failed: 2,
+      quotaExceeded: true,
+      sentRecipients: [{ id: '11111111-1111-4111-8111-111111111111', email: 'one@example.cm', fullName: 'One' }],
+      failedRecipients: [
+        { id: '22222222-2222-4222-8222-222222222222', email: 'two@example.cm' },
+        { id: '33333333-3333-4333-8333-333333333333', email: 'three@example.cm', error: 'resend_429: daily_quota_exceeded' },
+      ],
+    });
   });
 });
