@@ -1516,21 +1516,44 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
                 </ConfirmModal>
               )}
             </div>
-            <ul>
-              {ordered.map(row => {
+            <ul data-stage-stepper>
+              {ordered.map((row, idx) => {
                 const on = row.id === stage.id;
                 const rowDue = money.pair(stagePayableUsd(row, basis), row.milestone_amount);
                 const live = row.id === activeStage?.id || (row.status === 'active' && isRowPaidUpfront(row));
                 const held = waitingOn(row).length > 0;
+                const prevComplete = idx > 0 && ordered[idx - 1].status === 'complete';
+                const hasTop = idx > 0;
+                const hasBottom = idx < ordered.length - 1;
                 return (
-                  <li key={row.id} id={`work-stage-${row.id}`} className="border-t border-brand-border-grey dark:border-[#2c2c2c]">
+                  <li key={row.id} id={`work-stage-${row.id}`} className="relative border-t border-brand-border-grey dark:border-[#2c2c2c]">
+                    {hasTop && (
+                      <span
+                        aria-hidden
+                        data-stepper-line="top"
+                        className={cn(
+                          'pointer-events-none absolute left-[27px] -top-px z-[1] h-[24px] w-0.5 -translate-x-1/2',
+                          prevComplete ? 'bg-state-complete' : 'bg-brand-border-grey dark:bg-[#2c2c2c]',
+                        )}
+                      />
+                    )}
+                    {hasBottom && (
+                      <span
+                        aria-hidden
+                        data-stepper-line="bottom"
+                        className={cn(
+                          'pointer-events-none absolute bottom-0 left-[27px] top-[23px] z-[1] w-0.5 -translate-x-1/2',
+                          row.status === 'complete' ? 'bg-state-complete' : 'bg-brand-border-grey dark:bg-[#2c2c2c]',
+                        )}
+                      />
+                    )}
                     <button type="button" onClick={() => onSelectStage(row.id)} aria-current={on ? 'true' : undefined} data-stage-row={row.stage_number}
-                      className={cn('flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-brand-off-white dark:hover:bg-[#242424]',
+                      className={cn('relative flex w-full items-start gap-3 px-4 py-2.5 text-left transition-colors hover:bg-brand-off-white dark:hover:bg-[#242424]',
                         on && 'bg-brand-green/[0.06] shadow-[inset_3px_0_0_var(--color-brand-green)]')}>
-                      <span className={cn('mt-0.5 flex size-[22px] shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-semibold',
-                        row.status === 'complete' ? 'bg-brand-green text-white'
-                          : live ? 'border-2 border-brand-green text-brand-green dark:border-state-complete dark:text-state-complete'
-                          : 'border border-brand-border-grey text-brand-mid-grey dark:border-[#3a3a3a]')}>
+                      <span className={cn('relative z-[2] mt-0.5 flex size-[22px] shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-semibold',
+                        row.status === 'complete' ? 'bg-state-complete text-white'
+                          : live ? 'border-2 border-state-complete bg-white text-state-complete ring-[3px] ring-state-complete/15 dark:bg-[#1e1e1e]'
+                          : 'border border-brand-border-grey bg-white text-brand-mid-grey dark:border-[#3a3a3a] dark:bg-[#1e1e1e]')}>
                         {row.status === 'complete' ? <Check className="size-2.5 stroke-[3]" aria-hidden /> : row.status === 'locked' && !live ? <Lock className="size-2.5" aria-hidden /> : row.stage_number}
                       </span>
                       <span className="min-w-0 flex-1">
@@ -1780,9 +1803,12 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
           )}
 
           {items.length > 0 && (
-            <ul className="mt-4 overflow-hidden rounded-xl border border-brand-border-grey dark:border-[#2c2c2c]">
+            <ul data-substage-stepper className="mt-4 overflow-hidden rounded-xl border border-brand-border-grey dark:border-[#2c2c2c]">
               {items.map((item, itemIndex) => {
                 const complete = item.status === 'complete';
+                const prevComplete = itemIndex > 0 && items[itemIndex - 1].status === 'complete';
+                const hasTop = itemIndex > 0;
+                const hasBottom = itemIndex < items.length - 1;
                 const count = item.evidence_urls?.length ?? 0;
                 const part = split ? parts?.parts?.find(row => row.id === item.id) : undefined;
                 const partWaiting = part ? waiting.find(receipt => receipt.substageId === item.id) : undefined;
@@ -1803,11 +1829,34 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
                   : -1;
                 const draftRow = draftRowIndex >= 0 && activeBreakdown ? activeBreakdown.rows[draftRowIndex] : null;
                 const pendingLine = pendingProposal?.lines.find(l => l.substage_id === item.id) ?? null;
+                const activeNode = !complete && isOpen && (ready || carriedCovered || stageFullyPaid);
                 return (
-                  <li key={item.id} id={`substage-${item.id}`} className={cn('border-t border-brand-border-grey px-3.5 py-3 first:border-t-0 dark:border-[#2c2c2c]', rowWaiting && 'bg-state-held/[0.05]')}>
+                  <li key={item.id} id={`substage-${item.id}`} className={cn('relative border-t border-brand-border-grey px-3.5 py-3 first:border-t-0 dark:border-[#2c2c2c]', rowWaiting && 'bg-state-held/[0.05]')}>
+                    {hasTop && (
+                      <span
+                        aria-hidden
+                        data-stepper-line="top"
+                        className={cn(
+                          'pointer-events-none absolute left-[25px] -top-px z-[1] h-[26px] w-0.5 -translate-x-1/2',
+                          prevComplete ? 'bg-state-complete' : 'bg-brand-border-grey dark:bg-[#2c2c2c]',
+                        )}
+                      />
+                    )}
+                    {hasBottom && (
+                      <span
+                        aria-hidden
+                        data-stepper-line="bottom"
+                        className={cn(
+                          'pointer-events-none absolute bottom-0 left-[25px] top-[25px] z-[1] w-0.5 -translate-x-1/2',
+                          complete ? 'bg-state-complete' : 'bg-brand-border-grey dark:bg-[#2c2c2c]',
+                        )}
+                      />
+                    )}
                     <div className="grid grid-cols-[22px_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 md:grid-cols-[22px_minmax(0,1fr)_auto_auto]">
-                      <span aria-hidden className={cn('mt-0.5 flex size-[22px] shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-semibold',
-                        complete ? 'bg-brand-green text-white' : isOpen && (ready || carriedCovered) ? 'border-2 border-brand-green text-brand-green dark:border-state-complete dark:text-state-complete' : 'border border-brand-border-grey text-brand-mid-grey dark:border-[#3a3a3a]')}>
+                      <span aria-hidden className={cn('relative z-[2] mt-0.5 flex size-[22px] shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-semibold',
+                        complete ? 'bg-state-complete text-white'
+                          : activeNode ? 'border-2 border-state-complete bg-white text-state-complete ring-[3px] ring-state-complete/15 dark:bg-[#1e1e1e]'
+                          : 'border border-brand-border-grey bg-white text-brand-mid-grey dark:border-[#3a3a3a] dark:bg-[#1e1e1e]')}>
                         {complete ? <Check className="size-2.5 stroke-[3]" /> : item.substage_number}
                       </span>
                       <span className="min-w-0">

@@ -102,6 +102,8 @@ interface SubstageRowProps {
   /** Inline per-substage receipt upload action for Homeowners (mirrors contractor's right-side buttons). */
   receiptAction?: SubstageReceiptAction;
   compactEvidence?: boolean;
+  /** Hide the leading StatusIcon when an outer vertical stepper rail renders the step circle. */
+  hideStatusIcon?: boolean;
   onMarkComplete?: (substageId: string) => Promise<void>;
   onEvidenceUploaded: (substageId: string, urls: string[]) => void;
   /** Render the EvidenceUpload component lazily — passed as a render prop to avoid circular deps */
@@ -123,6 +125,7 @@ export function SubstageRow({
   priceBadge,
   receiptAction,
   compactEvidence = false,
+  hideStatusIcon = false,
   onMarkComplete,
   onEvidenceUploaded,
   renderEvidenceUpload,
@@ -163,9 +166,11 @@ export function SubstageRow({
       clientPresentation ? compactEvidence ? 'group flex min-w-0 items-start gap-3 rounded-lg border border-brand-border-grey bg-white p-3' : 'group flex min-w-0 items-start gap-3 rounded-xl border border-brand-border-grey bg-white p-4 sm:p-5' : 'flex items-start gap-3 py-2.5 group',
       isLocked && 'opacity-50',
     )}>
-      <div className="mt-0.5 shrink-0">
-        <StatusIcon status={substage.status} hasEvidence={hasEvidence} />
-      </div>
+      {!hideStatusIcon && (
+        <div className="mt-0.5 shrink-0">
+          <StatusIcon status={substage.status} hasEvidence={hasEvidence} />
+        </div>
+      )}
 
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">

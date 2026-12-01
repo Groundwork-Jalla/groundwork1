@@ -415,8 +415,8 @@ function StageDetail({
 
           {clientPresentation && <h3 className="mb-4 text-sm font-semibold text-brand-near-black">{t('project.clientUi.contractorUpdates')}</h3>}
           {clientPresentation && allSubstagesReady && <div className="mb-4"><EvidenceThumbs paths={[...new Set(substages.flatMap(sub => sub.evidence_urls))]} size="review" /></div>}
-          <div className={clientPresentation ? 'space-y-3' : 'divide-y divide-brand-border-grey/60'}>
-            {substages.map(sub => {
+          <div data-substage-stepper className={clientPresentation ? '' : 'divide-y divide-brand-border-grey/60'}>
+            {substages.map((sub, idx) => {
               const subPart = paidByPart ? parts?.parts?.find(p => p.id === sub.id) : undefined;
               const pendingLine = pendingProposal?.lines.find(l => l.substage_id === sub.id) ?? null;
               const subRequest = openStageRequests.find(r => r.substage_id === sub.id);
@@ -425,6 +425,14 @@ function StageDetail({
                 ? Math.max(0, Math.round((paymentSummary.balance.remaining - (paymentSummary.balance.pending ?? 0)) * 1e6) / 1e6)
                 : null;
               const requestedAmt = subRequest ? formatRequestAmount(subRequest.amount, subRequest.currency) : '';
+              const prevSub = idx > 0 ? substages[idx - 1] : null;
+              const hasPrev = idx > 0;
+              const hasNext = idx < substages.length - 1;
+              const subComplete = sub.status === 'complete';
+              const subLocked = sub.status === 'locked';
+              const subCurrent = !subComplete && !subLocked && (stage.status === 'active' || stage.status === 'pending_review' || sub.status === 'pending_review');
+              const topLineComplete = prevSub?.status === 'complete';
+              const bottomLineComplete = subComplete;
               const priceBadge = pendingLine && activeBreakdown
                 ? {
                     label: pendingLine.before != null && pendingLine.before !== pendingLine.amount
@@ -441,36 +449,84 @@ function StageDetail({
                     }
                   : undefined;
               return (
-                <SubstageRow
+                <div
                   key={sub.id}
-                  substage={sub}
-                  tier={tier}
-                  userId={userId}
-                  isStageActive={canAct && (stage.status === 'active' || stage.status === 'pending_review')}
-                  stagePaid={stagePaid}
-                  compactEvidence={clientPresentation && allSubstagesReady}
-                  canUploadEvidence={canUploadEvidence && canAct && (workAllowed || (paidByPart && !!parts?.parts?.some(part => part.work_ready && part.status !== 'complete')))
-                    && partWorkReady(parts, paidByPart, sub.id)}
-                  approvalContext={clientPresentation ? {
-                    projectName, stageName: `${t('project.stages.stageN', { n: stage.stage_number })} · ${stageLabel(stage)}`,
-                    lastUpdate: approvalsRemaining === 1,
-                    description: t(approvalsRemaining === 1 ? evidenceFirst && (stage.payment_milestone_usd ?? 0) > 0 ? 'project.clientUi.reviewedStageNext' : 'project.clientUi.fundedStageNext' : 'project.clientUi.approveUpdateBody'),
-                  } : undefined}
-                  priceBadge={priceBadge}
-                  receiptAction={subCanUploadReceipt ? {
-                    projectId,
-                    stageId: stage.id,
-                    splitByPart: paidByPart,
-                    initialAmount: subRequest?.amount != null ? String(subRequest.amount) : subPart?.remaining ? String(subPart.remaining) : '',
-                    initialCurrency: subRequest?.currency ?? (paidByPart ? (parts?.currency ?? code) : code),
-                    remainingDue: subPart ? Number(subPart.remaining) : remainingAfterPending,
-                    requestedLabel: requestedAmt && !paymentSummary?.fullyPaid && !subPart?.paid ? t('project.clientUi.paymentRequestedAmount', { amount: requestedAmt }) : null,
-                    onUploaded: onPaymentChanged,
-                  } : undefined}
-                  onMarkComplete={canApprove ? onMarkSubstageComplete : undefined}
-                  onEvidenceUploaded={onEvidenceUploaded}
-                  renderEvidenceUpload={renderEvidenceUpload}
-                />
+                  className={cn(
+                    'relative flex items-stretch',
+                    clientPresentation ? 'gap-3 pb-3 last:pb-0' : 'gap-2.5',
+                  )}
+                >
+                  <div className={cn('relative flex shrink-0 justify-center', clientPresentation ? 'w-6' : 'w-5')}>
+                    {hasPrev && (
+                      <span
+                        aria-hidden="true"
+                        data-stepper-line="top"
+                        className={cn(
+                          'pointer-events-none absolute left-1/2 top-0 w-0.5 -translate-x-1/2',
+                          clientPresentation ? 'h-[28px] sm:h-[32px]' : 'h-[22px]',
+                          topLineComplete ? 'bg-state-complete' : 'bg-brand-border-grey dark:bg-[#2c2c2c]',
+                        )}
+                      />
+                    )}
+                    {hasNext && (
+                      <span
+                        aria-hidden="true"
+                        data-stepper-line="bottom"
+                        className={cn(
+                          'pointer-events-none absolute bottom-0 left-1/2 w-0.5 -translate-x-1/2',
+                          clientPresentation ? 'top-[28px] sm:top-[32px]' : 'top-[22px]',
+                          bottomLineComplete ? 'bg-state-complete' : 'bg-brand-border-grey dark:bg-[#2c2c2c]',
+                        )}
+                      />
+                    )}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'relative z-10 inline-flex items-center justify-center rounded-full border-[1.5px] font-mono font-semibold',
+                        clientPresentation ? 'mt-4 sm:mt-5 size-6 text-[11px]' : 'mt-3 size-5 text-[10px]',
+                        subComplete
+                          ? 'border-state-complete bg-state-complete text-white'
+                          : subCurrent
+                            ? 'border-state-complete bg-white text-state-complete ring-[3px] ring-state-complete/15 dark:bg-[#1e1e1e]'
+                            : 'border-brand-border-grey bg-white text-brand-mid-grey dark:border-[#2c2c2c] dark:bg-[#1e1e1e]',
+                      )}
+                    >
+                      {subComplete ? <Check className={clientPresentation ? 'size-3' : 'size-2.5'} strokeWidth={2.75} /> : idx + 1}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <SubstageRow
+                      substage={sub}
+                      tier={tier}
+                      userId={userId}
+                      isStageActive={canAct && (stage.status === 'active' || stage.status === 'pending_review')}
+                      stagePaid={stagePaid}
+                      hideStatusIcon
+                      compactEvidence={clientPresentation && allSubstagesReady}
+                      canUploadEvidence={canUploadEvidence && canAct && (workAllowed || (paidByPart && !!parts?.parts?.some(part => part.work_ready && part.status !== 'complete')))
+                        && partWorkReady(parts, paidByPart, sub.id)}
+                      approvalContext={clientPresentation ? {
+                        projectName, stageName: `${t('project.stages.stageN', { n: stage.stage_number })} · ${stageLabel(stage)}`,
+                        lastUpdate: approvalsRemaining === 1,
+                        description: t(approvalsRemaining === 1 ? evidenceFirst && (stage.payment_milestone_usd ?? 0) > 0 ? 'project.clientUi.reviewedStageNext' : 'project.clientUi.fundedStageNext' : 'project.clientUi.approveUpdateBody'),
+                      } : undefined}
+                      priceBadge={priceBadge}
+                      receiptAction={subCanUploadReceipt ? {
+                        projectId,
+                        stageId: stage.id,
+                        splitByPart: paidByPart,
+                        initialAmount: subRequest?.amount != null ? String(subRequest.amount) : subPart?.remaining ? String(subPart.remaining) : '',
+                        initialCurrency: subRequest?.currency ?? (paidByPart ? (parts?.currency ?? code) : code),
+                        remainingDue: subPart ? Number(subPart.remaining) : remainingAfterPending,
+                        requestedLabel: requestedAmt && !paymentSummary?.fullyPaid && !subPart?.paid ? t('project.clientUi.paymentRequestedAmount', { amount: requestedAmt }) : null,
+                        onUploaded: onPaymentChanged,
+                      } : undefined}
+                      onMarkComplete={canApprove ? onMarkSubstageComplete : undefined}
+                      onEvidenceUploaded={onEvidenceUploaded}
+                      renderEvidenceUpload={renderEvidenceUpload}
+                    />
+                  </div>
+                </div>
               );
             })}
             {/* Newly proposed substages shown inline for Homeowner review before approval. */}
@@ -480,7 +536,7 @@ function StageDetail({
                 data-client-pending-new-substage
                 className={cn(
                   'flex flex-wrap items-center justify-between gap-2 border-state-held/40 bg-state-held/[0.05]',
-                  clientPresentation ? 'rounded-xl border p-4 sm:p-5' : 'rounded-lg border px-3 py-2.5 mt-2',
+                  clientPresentation ? 'mt-3 rounded-xl border p-4 sm:p-5' : 'mt-2 rounded-lg border px-3 py-2.5',
                 )}
               >
                 <div className="flex items-center gap-2.5">
@@ -943,16 +999,39 @@ export function StageTracker({
           )}
           {startStageForm}
         </div>
-        <nav ref={clientStageNav} aria-label={t('project.clientUi.stagesTitle')} className="flex gap-1 overflow-x-auto p-2 xl:block xl:space-y-1 xl:overflow-visible">
-          {orderedStages.map(stage => {
+        <nav ref={clientStageNav} data-stage-stepper aria-label={t('project.clientUi.stagesTitle')} className="flex gap-1 overflow-x-auto p-2 xl:block xl:space-y-0 xl:overflow-visible">
+          {orderedStages.map((stage, idx) => {
             const stagePay = payments?.get(stage.id);
             const railSummary = !isContractor ? summarizeStagePayment(stage, stagePay, code, fxRate) : null;
+            const prevComplete = idx > 0 && orderedStages[idx - 1].status === 'complete';
+            const hasTop = idx > 0;
+            const hasBottom = idx < orderedStages.length - 1;
             return (
-              <div key={stage.id} className="min-w-52 shrink-0 xl:min-w-0">
+              <div key={stage.id} className="relative min-w-52 shrink-0 xl:min-w-0">
+                {hasTop && (
+                  <span
+                    aria-hidden
+                    data-stepper-line="top"
+                    className={cn(
+                      'pointer-events-none absolute left-[30px] top-0 z-[1] hidden h-[32px] w-0.5 -translate-x-1/2 xl:block',
+                      prevComplete ? 'bg-state-complete' : 'bg-brand-border-grey dark:bg-[#2c2c2c]',
+                    )}
+                  />
+                )}
+                {hasBottom && (
+                  <span
+                    aria-hidden
+                    data-stepper-line="bottom"
+                    className={cn(
+                      'pointer-events-none absolute bottom-0 left-[30px] top-[32px] z-[1] hidden w-0.5 -translate-x-1/2 xl:block',
+                      stage.status === 'complete' ? 'bg-state-complete' : 'bg-brand-border-grey dark:bg-[#2c2c2c]',
+                    )}
+                  />
+                )}
                 <button type="button" aria-current={selectedStage?.id === stage.id ? 'step' : undefined}
                   onClick={() => { navigation.current.version++; setSelection({ projectId, stageId: stage.id, follow: stage.id === currentStage?.id }); }}
-                  className={cn('flex min-h-20 w-full items-start gap-3 rounded-lg px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-green', selectedStage?.id === stage.id ? 'bg-brand-green/8' : 'hover:bg-brand-off-white')}>
-                  <span className="mt-0.5 shrink-0">{stage.status === 'locked' ? <span className="flex size-9 items-center justify-center rounded-full bg-brand-off-white"><Lock className="size-4 text-brand-mid-grey" aria-hidden /></span> : <StageCircle status={stage.status} current={stage.id === currentStage?.id} number={stage.stage_number} selected={selectedStage?.id === stage.id} />}</span>
+                  className={cn('relative flex min-h-20 w-full items-start gap-3 rounded-lg px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-green', selectedStage?.id === stage.id ? 'bg-brand-green/8' : 'hover:bg-brand-off-white')}>
+                  <span className="relative z-[2] mt-0.5 flex size-9 shrink-0 items-center justify-center">{stage.status === 'locked' ? <span className="flex size-8 items-center justify-center rounded-full border-2 border-brand-border-grey bg-white dark:border-[#2c2c2c] dark:bg-[#1e1e1e]"><Lock className="size-3.5 text-brand-mid-grey" aria-hidden /></span> : <StageCircle status={stage.status} current={stage.id === currentStage?.id} number={stage.stage_number} selected={selectedStage?.id === stage.id} />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs font-semibold leading-relaxed text-brand-near-black">{stage.stage_number}. {stageLabel(stage)}</span>
                     <span className="mt-0.5 block text-[10px] leading-relaxed text-brand-mid-grey">
@@ -1042,7 +1121,14 @@ export function StageTracker({
                 {/* Connector line */}
                 {i > 0 && (
                   <div className="flex items-center shrink-0 w-5 mt-4">
-                    <div className="h-px w-full bg-brand-border-grey" />
+                    <div
+                      className={cn(
+                        'h-0.5 w-full',
+                        orderedStages[i - 1].status === 'complete'
+                          ? 'bg-state-complete'
+                          : 'bg-brand-border-grey dark:bg-[#2c2c2c]',
+                      )}
+                    />
                   </div>
                 )}
 
