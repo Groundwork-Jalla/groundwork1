@@ -11,7 +11,6 @@ interface Props {
 const OPTIONS: readonly { value: SignupGender; en: string; fr: string }[] = [
   { value: 'male', en: 'Male', fr: 'Homme' },
   { value: 'female', en: 'Female', fr: 'Femme' },
-  { value: 'prefer_not_to_say', en: 'Prefer not to say', fr: 'Non précisé' },
 ];
 
 export function GenderField({ value, onChange, id = 'signup-gender' }: Props) {
@@ -25,7 +24,7 @@ export function GenderField({ value, onChange, id = 'signup-gender' }: Props) {
         id={id}
         role="radiogroup"
         aria-label={lang === 'fr' ? 'Genre' : 'Gender'}
-        className="grid grid-cols-3 gap-2"
+        className="grid grid-cols-2 gap-2"
       >
         {OPTIONS.map(opt => {
           const selected = value === opt.value;

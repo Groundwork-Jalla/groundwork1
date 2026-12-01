@@ -77,6 +77,7 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
   const [includeActionLink, setIncludeActionLink] = useState(true);
   const [actionLabel, setActionLabel] = useState('Activate your project');
   const [actionPath, setActionPath] = useState('/projects/new');
+  const [enrollLifecycleFlow, setEnrollLifecycleFlow] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [excludeWithProjects, setExcludeWithProjects] = useState(false);
   const [excludeRecent7d, setExcludeRecent7d] = useState(false);
@@ -100,6 +101,7 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
     setExcludeWithProjects(false);
     setExcludeRecent7d(false);
     setExcludeEmailed24h(false);
+    setEnrollLifecycleFlow(false);
     setShowExcludeEmailsBox(false);
     setExcludeEmailsText('');
     setOnlyUserIds(null);
@@ -268,6 +270,7 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
         includeActionLink,
         actionLabel: includeActionLink ? actionLabel.trim() : undefined,
         actionPath: includeActionLink ? actionPath.trim() : undefined,
+        enrollLifecycleFlow,
       });
       setResult(res);
       setResultTab(res.failed > 0 ? 'failed' : 'sent');
@@ -721,6 +724,27 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
             )}
           </div>
 
+          {/* Optional 7-day automated follow-up enrollment for pre-launch / inactive users */}
+          <div className="rounded-xl border border-brand-border-grey bg-brand-off-white/40 p-3.5 dark:border-[#2c2c2c] dark:bg-[#141414]" data-lifecycle-enroll-box>
+            <label className="flex cursor-pointer items-start gap-2.5 text-xs text-brand-near-black dark:text-white">
+              <input
+                type="checkbox"
+                checked={enrollLifecycleFlow}
+                onChange={e => setEnrollLifecycleFlow(e.target.checked)}
+                data-action="toggle-enroll-lifecycle"
+                className="mt-0.5 size-4 shrink-0 rounded border-brand-border-grey accent-brand-green"
+              />
+              <span>
+                <span className="font-semibold">
+                  Start 7-day follow-up flow for eligible recipients
+                </span>
+                <span className="mt-0.5 block text-[11px] text-brand-mid-grey">
+                  Enrolls pre-launch or inactive users who receive this email into their stage-matched 7-day sequence starting in 24h (no duplicate Day-0 email; skips already-connected users and staff).
+                </span>
+              </span>
+            </label>
+          </div>
+
           {/* Preview toggle */}
           <div>
             <button
@@ -766,6 +790,7 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
                   Sent to {result.sent} user{result.sent === 1 ? '' : 's'}
                   {result.failed > 0 ? ` · ${result.failed} failed` : ''}
                   {result.skipped > 0 ? ` · ${result.skipped} skipped` : ''}
+                  {result.lifecycleEnrolled > 0 ? ` · ${result.lifecycleEnrolled} enrolled in 7-day flow` : ''}
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {result.sentRecipients.length > 0 && (

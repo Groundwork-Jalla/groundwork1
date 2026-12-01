@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { getSupabaseAdmin, requireUser } from '../_lib/stripe.js';
 import { sendViaResend } from '../_lib/resend-send.js';
+import { enrollBroadcastRecipientsIntoLifecycle } from '../_lib/broadcast-lifecycle-enroll.js';
 import {
   adminBroadcastHtml,
   adminBroadcastText,
@@ -39,12 +40,15 @@ interface RequestBody {
   includeActionLink?: unknown;
   actionLabel?: unknown;
   actionPath?: unknown;
+  enrollLifecycleFlow?: unknown;
 }
 
 interface Recipient {
   id: string;
   email: string;
   fullName: string;
+  lang: 'en' | 'fr';
+  phone: string | null;
 }
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -78,10 +82,10 @@ async function resolveRecipients(
     const slice = userIds.slice(i, i + PROFILE_CHUNK);
     const { data } = await admin
       .from('profiles')
-      .select('id, email, full_name')
+      .select('id, email, full_name, preferred_lang, phone')
       .in('id', slice);
 
-    for (const row of (data ?? []) as { id?: string; email?: string; full_name?: string }[]) {
+    for (const row of (data ?? []) as { id?: string; email?: string; full_name?: string; preferred_lang?: string | null; phone?: string | null }[]) {
       const id = typeof row.id === 'string' ? row.id : '';
       const email = typeof row.email === 'string' ? row.email.trim().toLowerCase() : '';
       if (!id || !EMAIL_RE.test(email)) continue;
@@ -89,6 +93,8 @@ async function resolveRecipients(
         id,
         email,
         fullName: typeof row.full_name === 'string' ? row.full_name.trim() : '',
+        lang: row.preferred_lang === 'fr' ? 'fr' : 'en',
+        phone: typeof row.phone === 'string' && row.phone.trim() ? row.phone.trim() : null,
       });
     }
   }
@@ -103,7 +109,8 @@ async function resolveRecipients(
       if (!EMAIL_RE.test(email)) continue;
       const meta = (u?.user_metadata ?? {}) as Record<string, unknown>;
       const fullName = typeof meta.full_name === 'string' ? meta.full_name.trim() : '';
-      byId.set(id, { id, email, fullName });
+      const phone = typeof meta.phone === 'string' && meta.phone.trim() ? meta.phone.trim() : null;
+      byId.set(id, { id, email, fullName, lang: 'en', phone });
     } catch {
       // Unresolvable id — counted as skipped below.
     }
@@ -177,6 +184,7 @@ export async function handler(req: any, res: any): Promise<void> {
   }
 
   const lang: 'en' | 'fr' = body.lang === 'fr' ? 'fr' : 'en';
+  const enrollLifecycleFlow = body.enrollLifecycleFlow === true;
   const includeActionLink = body.includeActionLink !== false;
   const rawActionPath = includeActionLink
     ? (cleanText(body.actionPath, 300) || '/projects/new')
@@ -199,6 +207,7 @@ export async function handler(req: any, res: any): Promise<void> {
   let failed = 0;
   let quotaExceeded = false;
   const sentRecipients: { id: string; email: string; fullName: string }[] = [];
+  const sentFullRecipients: Recipient[] = [];
   const failedRecipients: { id: string; email: string; fullName: string; error: string }[] = [];
   const failures: { email: string; error: string }[] = [];
 
@@ -245,6 +254,7 @@ export async function handler(req: any, res: any): Promise<void> {
       if (result.ok) {
         sent++;
         sentRecipients.push({ id: recipient.id, email: recipient.email, fullName: recipient.fullName });
+        sentFullRecipients.push(recipient);
       } else {
         failed++;
         const err = result.error ?? 'send_failed';
@@ -291,6 +301,19 @@ export async function handler(req: any, res: any): Promise<void> {
     // Non-blocking if migration 20261201000100_admin_broadcast_deliveries.sql is not yet applied.
   }
 
+  // Optional reactivation hook: enroll successfully-emailed pre-launch/inactive users
+  // into the 7-day automated follow-up sequence matching their current stage (starting
+  // at Step 2 in 24h so they never receive a duplicate Day-0 email).
+  let lifecycleEnrolled = 0;
+  if (enrollLifecycleFlow && sentFullRecipients.length > 0) {
+    try {
+      const outcome = await enrollBroadcastRecipientsIntoLifecycle(admin, sentFullRecipients, subject);
+      lifecycleEnrolled = outcome.enrolled;
+    } catch {
+      // Non-blocking: broadcast delivery already succeeded.
+    }
+  }
+
   // Best-effort audit record — never hide a completed send if activity logging is unavailable.
   try {
     await admin.rpc('log_activity', {
@@ -308,6 +331,8 @@ export async function handler(req: any, res: any): Promise<void> {
         failed,
         skipped,
         quota_exceeded: quotaExceeded,
+        enroll_lifecycle_flow: enrollLifecycleFlow,
+        lifecycle_enrolled: lifecycleEnrolled,
       },
     });
   } catch {
@@ -321,6 +346,7 @@ export async function handler(req: any, res: any): Promise<void> {
     failed,
     skipped,
     quotaExceeded,
+    lifecycleEnrolled,
     sentRecipients,
     failedRecipients,
     failures,

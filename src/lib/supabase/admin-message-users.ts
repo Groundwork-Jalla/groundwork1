@@ -9,6 +9,7 @@ export interface AdminMessageUsersInput {
   includeActionLink: boolean;
   actionLabel?: string;
   actionPath?: string;
+  enrollLifecycleFlow?: boolean;
 }
 
 export interface BroadcastRecipientOutcome {
@@ -28,6 +29,7 @@ export interface AdminMessageUsersResult {
   failed: number;
   skipped: number;
   quotaExceeded: boolean;
+  lifecycleEnrolled: number;
   sentRecipients: BroadcastRecipientOutcome[];
   failedRecipients: BroadcastFailedRecipient[];
   failures: { email: string; error: string }[];
@@ -92,6 +94,7 @@ export async function sendAdminUsersMessage(
     failed: Number(body.failed ?? 0),
     skipped: Number(body.skipped ?? 0),
     quotaExceeded: Boolean(body.quotaExceeded),
+    lifecycleEnrolled: Number(body.lifecycleEnrolled ?? 0),
     sentRecipients: Array.isArray(body.sentRecipients) ? body.sentRecipients : [],
     failedRecipients: Array.isArray(body.failedRecipients) ? body.failedRecipients : [],
     failures: Array.isArray(body.failures) ? body.failures : [],

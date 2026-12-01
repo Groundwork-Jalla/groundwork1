@@ -772,7 +772,7 @@ export function StageTracker({
   const appliedLink=useRef('');
   const observedStage=useRef<{projectId:string;id:string|null}>({projectId,id:null});
   useEffect(()=>{if(!requestedStage){appliedLink.current='';return;}const key=projectId+':'+requestedStage;if(appliedLink.current===key)return;const target=orderedStages.find(stage=>stage.id===requestedStage||String(stage.stage_number)===requestedStage);if(target){appliedLink.current=key;navigation.current.version++;setSelection({projectId,stageId:target.id,follow:false});}},[projectId,requestedStage,stages]);
-  useEffect(()=>{const old=observedStage.current;if(old.projectId===projectId&&old.id&&currentStage?.id&&old.id!==currentStage.id&&selection.follow){setSelection({projectId,stageId:old.id,follow:false});setNextAction({projectId,id:currentStage.id,number:currentStage.stage_number});}observedStage.current={projectId,id:currentStage?.id??null};},[projectId,currentStage?.id,selection.follow]);
+  useEffect(()=>{const old=observedStage.current;if(old.projectId===projectId&&old.id&&currentStage?.id&&old.id!==currentStage.id&&(selection.follow||selection.stageId===old.id)){setSelection({projectId,stageId:old.id,follow:false});setNextAction({projectId,id:currentStage.id,number:currentStage.stage_number});}observedStage.current={projectId,id:currentStage?.id??null};},[projectId,currentStage?.id,selection.follow,selection.stageId]);
   const completedCount = orderedStages.filter(s => s.status === 'complete').length;
 
   function captureNavigation() {
@@ -968,12 +968,60 @@ export function StageTracker({
               />
   ) : null;
 
-  const nextStageNotice = nextAction?.projectId === projectId && (
-    <div role="status" className="rounded-xl border border-brand-green p-4 text-sm">
-      <p>{t('project.receiptFlow.nextStageReady')}</p>
-      <button type="button" onClick={() => { navigation.current.version++; setSelection({ projectId, stageId: nextAction.id, follow: true }); setNextAction(null); }} className="mt-3 min-h-11 rounded-lg bg-brand-green px-4 py-2.5 font-semibold text-white">
-        {t('project.receiptFlow.openStage', { n: nextAction.number })}
-      </button>
+  const nextActionStage = nextAction?.projectId === projectId
+    ? orderedStages.find(s => s.id === nextAction.id) ?? null
+    : null;
+  const openUnlockedNextStage = () => {
+    if (!nextAction) return;
+    navigation.current.version++;
+    setSelection({ projectId, stageId: nextAction.id, follow: true });
+    setNextAction(null);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+  const nextStageModal = nextAction?.projectId === projectId && (
+    <div
+      role="dialog"
+      aria-modal="true"
+      data-next-stage-modal
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+    >
+      <div className="w-full max-w-md rounded-2xl border border-brand-border-grey bg-white p-6 shadow-2xl dark:border-[#2c2c2c] dark:bg-[#1a1a1a]">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-state-complete/15 text-state-complete">
+            <Check className="size-5 stroke-[2.75]" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-base font-bold text-brand-near-black dark:text-white">
+              {nextActionStage
+                ? `${t('project.stages.stageN', { n: nextAction.number })} · ${stageLabel(nextActionStage)}`
+                : t('project.stages.stageN', { n: nextAction.number })}
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-brand-mid-grey">
+              {t('project.receiptFlow.nextStageReady')}
+            </p>
+          </div>
+        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            data-action="dismiss-next-stage-modal"
+            onClick={() => setNextAction(null)}
+            className="min-h-10 rounded-lg border border-brand-border-grey px-4 py-2 text-sm font-semibold text-brand-near-black transition-colors hover:bg-brand-off-white dark:border-[#2c2c2c] dark:text-white dark:hover:bg-[#242424]"
+          >
+            {t('common.close')}
+          </button>
+          <button
+            type="button"
+            data-action="open-next-stage"
+            onClick={openUnlockedNextStage}
+            className="min-h-10 rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-green-hover"
+          >
+            {t('project.receiptFlow.openStage', { n: nextAction.number })}
+          </button>
+        </div>
+      </div>
     </div>
   );
 
@@ -1072,11 +1120,11 @@ export function StageTracker({
         </nav>
       </aside>
       <div className="min-w-0 space-y-4">
-        {nextStageNotice}
         <div className="min-w-0 rounded-xl border border-brand-border-grey bg-white p-4 sm:p-6">
           <AnimatePresence mode="wait" initial={false}>{detail}</AnimatePresence>
         </div>
       </div>
+      {nextStageModal}
       {certificate?.projectId === projectId && <DocumentViewer name={certificate.name} url={certificate.url} onClose={() => setCertificate(null)} />}
     </div>
   );
@@ -1179,7 +1227,6 @@ export function StageTracker({
           </div>
         </div>
 
-        {nextAction?.projectId===projectId&&<div role="status" className="mx-5 mt-4 rounded-xl border border-brand-green p-4 text-sm"><p>{t('project.receiptFlow.nextStageReady')}</p><button type="button" onClick={()=>{navigation.current.version++;setSelection({projectId,stageId:nextAction.id,follow:true});setNextAction(null);}} className="mt-3 rounded-xl bg-brand-green px-4 py-2 font-semibold text-white">{t('project.receiptFlow.openStage',{n:nextAction.number})}</button></div>}
         {/* Selected stage detail */}
         <div className="px-5 py-5">
           <AnimatePresence mode="wait" initial={false}>
@@ -1188,6 +1235,7 @@ export function StageTracker({
         </div>
       </div>
 
+      {nextStageModal}
       {certificate?.projectId === projectId && <DocumentViewer name={certificate.name} url={certificate.url} onClose={() => setCertificate(null)} />}
 
     </div>

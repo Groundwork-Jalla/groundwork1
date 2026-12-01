@@ -1083,6 +1083,27 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
   const [addSubstageError, setAddSubstageError] = useState<string | null>(null);
   const [openBreakdownAddSignal, setOpenBreakdownAddSignal] = useState(0);
   const [breakdownCtrl, setBreakdownCtrl] = useState<StageBreakdownInlineState | null>(null);
+  const [dismissedDeclinedIds, setDismissedDeclinedIds] = useState<Set<string>>(() => new Set());
+  const isDeclinedBannerSeen = (proposalId: string): boolean => {
+    if (dismissedDeclinedIds.has(proposalId)) return true;
+    try {
+      return typeof window !== 'undefined' && window.localStorage?.getItem(`gw:seenDeclinedBreakdown:${proposalId}`) === '1';
+    } catch {
+      return false;
+    }
+  };
+  const dismissDeclinedBanner = (proposalId: string) => {
+    setDismissedDeclinedIds(prev => {
+      const next = new Set(prev);
+      next.add(proposalId);
+      return next;
+    });
+    try {
+      if (typeof window !== 'undefined') window.localStorage?.setItem(`gw:seenDeclinedBreakdown:${proposalId}`, '1');
+    } catch {
+      // Private mode / storage unavailable — in-memory dismissal still clears the banner.
+    }
+  };
   const [editingStartStage, setEditingStartStage] = useState(false);
   const [nextStartStage, setNextStartStage] = useState(1);
   const [confirmStartStage, setConfirmStartStage] = useState(false);
@@ -1690,7 +1711,7 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
             )}
           </div>
 
-          {activeBreakdown?.lastDeclined && !isEditingPrices && !pendingProposal && (
+          {activeBreakdown?.lastDeclined && !isEditingPrices && !pendingProposal && !isDeclinedBannerSeen(activeBreakdown.lastDeclined.id) && (
             <div
               role="status"
               data-breakdown-declined-banner
@@ -1704,15 +1725,29 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
                   {t('project.breakdown.declinedBannerHint')}
                 </p>
               </div>
-              <button
-                type="button"
-                data-action="see-decline-reason"
-                onClick={onMessage}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-green-hover"
-              >
-                <MessageSquare className="size-3.5 shrink-0" aria-hidden />
-                {t('project.breakdown.seeReason')}
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  data-action="see-decline-reason"
+                  onClick={() => {
+                    dismissDeclinedBanner(activeBreakdown.lastDeclined!.id);
+                    onMessage();
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-green-hover"
+                >
+                  <MessageSquare className="size-3.5 shrink-0" aria-hidden />
+                  {t('project.breakdown.seeReason')}
+                </button>
+                <button
+                  type="button"
+                  data-action="dismiss-declined-banner"
+                  aria-label={t('common.close')}
+                  onClick={() => dismissDeclinedBanner(activeBreakdown.lastDeclined!.id)}
+                  className="inline-flex size-7 items-center justify-center rounded-lg text-brand-mid-grey transition-colors hover:bg-brand-off-white hover:text-brand-near-black dark:hover:bg-[#262626] dark:hover:text-white"
+                >
+                  <X className="size-3.5" aria-hidden />
+                </button>
+              </div>
             </div>
           )}
 

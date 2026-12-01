@@ -69,6 +69,7 @@ export async function enrollForEvent(
   person: Person,
   fields: Record<string, unknown> = {},
   now = new Date(),
+  opts: { skipImmediateRun?: boolean } = {},
 ): Promise<{ exited: number; enrolled: number }> {
   const out = { exited: 0, enrolled: 0 };
   try {
@@ -174,7 +175,7 @@ export async function enrollForEvent(
       }
 
       const deliveredInvitation = !toInviter && fields.invitation_email_sent === true && ['CI01', 'IV01'].includes(first[0].code ?? '');
-      const deliveredDirect = !toInviter && fields.initial_email_sent === true && ['CS01', 'CL01', 'CS09', 'CL05'].includes(first[0].code ?? '');
+      const deliveredDirect = !toInviter && fields.initial_email_sent === true && ['CS01', 'CS05', 'CL01', 'CS09', 'CL05'].includes(first[0].code ?? '');
       const deliveredInitial = deliveredInvitation || deliveredDirect;
       const alreadyDeliveredNext = deliveredInitial ? nextDue(reminderSteps ?? [], first[0].position, now, s.followup_after_days, now) : null;
       const nextPosition = deliveredInitial ? (alreadyDeliveredNext && 'position' in alreadyDeliveredNext ? alreadyDeliveredNext.position : first[0].position + 1) : first[0].position;
@@ -205,7 +206,7 @@ export async function enrollForEvent(
     }
 
     // Immediate messages can go out now; Vercel's five-minute worker handles retries.
-    if (out.enrolled) await runDue(svc, now, 20).catch(() => undefined);
+    if (out.enrolled && !opts.skipImmediateRun) await runDue(svc, now, 20).catch(() => undefined);
   } catch (e) {
     console.error('[lifecycle] enroll failed:', e instanceof Error ? e.message : e);
   }

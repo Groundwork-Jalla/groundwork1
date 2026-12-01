@@ -61,6 +61,10 @@ describe('signup metadata carries contact details and nothing privileged', () =>
       .toEqual({ full_name: 'Ada Njoku', phone: '+237670000000', gender: 'female' });
     expect(signupMetadata('Ada Njoku', '+237670000000', null, null))
       .toEqual({ full_name: 'Ada Njoku', phone: '+237670000000' });
+    const genderField = code('src/components/auth/GenderField.tsx');
+    expect(genderField).toContain("value: 'male'");
+    expect(genderField).toContain("value: 'female'");
+    expect(genderField).not.toContain('prefer_not_to_say');
   });
 
   it('the page sends exactly that to signUp', () => {

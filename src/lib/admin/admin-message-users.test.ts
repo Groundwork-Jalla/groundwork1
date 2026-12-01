@@ -22,6 +22,7 @@ import {
   firstNameOf,
   resolveBroadcastActionUrl,
 } from '@/lib/email/admin-broadcast-html';
+import { enrollBroadcastRecipientsIntoLifecycle } from '../../../api/_lib/broadcast-lifecycle-enroll';
 
 const ROOT = resolve(__dirname, '..', '..', '..');
 
@@ -488,5 +489,116 @@ describe('api/_handlers/admin-message-users', () => {
         { id: '33333333-3333-4333-8333-333333333333', email: 'three@example.cm', error: 'resend_429: daily_quota_exceeded' },
       ],
     });
+  });
+});
+
+describe('enrollBroadcastRecipientsIntoLifecycle (7-day reactivation handoff)', () => {
+  it('enrolls eligible pre-launch users into their stage-matched 7-day sequence starting at Step 2 (+24h) and skips staff / connected / no_client users', async () => {
+    const enrolledRows: any[] = [];
+    const sends: any[] = [];
+
+    const tables: Record<string, any[]> = {
+      user_roles: [
+        { user_id: 'u-contractor-new', role: 'contractor' },
+        { user_id: 'u-contractor-onb', role: 'contractor' },
+        { user_id: 'u-contractor-noclient', role: 'contractor' },
+        { user_id: 'u-admin', role: 'admin' },
+      ],
+      contractor_onboarding: [
+        { user_id: 'u-contractor-onb', client_intent: 'existing_project' },
+        { user_id: 'u-contractor-noclient', client_intent: 'no_client' },
+      ],
+      projects: [
+        { id: 'proj-1', user_id: 'u-homeowner-proj', name: 'Douala Villa', status: 'active' },
+        { id: 'proj-2', user_id: 'u-homeowner-connected', name: 'Yaoundé Home', status: 'active' },
+      ],
+      project_viewers: [],
+      contractor_invites: [
+        { project_id: 'proj-2', contractor_user_id: 'someone-else', status: 'accepted', is_primary: true },
+      ],
+      lifecycle_sequences: [
+        { key: 'cl_signup', enabled: true, trigger_event: 'user_signup', exit_events: ['project_created'], audience: 'client', recipient: 'self', match: { entry_source: 'independent_signup' }, followup_after_days: 7, skip_if_active_in: [] },
+        { key: 'cl_project', enabled: true, trigger_event: 'project_created', exit_events: ['contractor_invited'], audience: 'client', recipient: 'self', match: {}, followup_after_days: 7, skip_if_active_in: [] },
+        { key: 'cs_signup', enabled: true, trigger_event: 'user_signup', exit_events: ['contractor_onboarding_completed'], audience: 'contractor', recipient: 'self', match: { entry_source: 'independent_signup' }, followup_after_days: 7, skip_if_active_in: [] },
+        { key: 'cs_onboarded', enabled: true, trigger_event: 'contractor_onboarding_completed', exit_events: ['project_created'], audience: 'contractor', recipient: 'self', match: { entry_source: 'independent_signup' }, followup_after_days: 7, skip_if_active_in: [] },
+      ],
+      lifecycle_sequence_steps: [
+        { sequence_key: 'cl_signup', position: 1, delay_hours: 0, channel: 'email', code: 'CL01', subject_en: 'Welcome', body_en: 'Hi' },
+        { sequence_key: 'cl_signup', position: 2, delay_hours: 24, channel: 'email', code: 'CL02', subject_en: 'Create project', body_en: 'Hi' },
+        { sequence_key: 'cl_project', position: 1, delay_hours: 0, channel: 'email', code: 'CL05', subject_en: 'Project created', body_en: 'Hi' },
+        { sequence_key: 'cl_project', position: 2, delay_hours: 24, channel: 'email', code: 'CL06', subject_en: 'Connect contractor', body_en: 'Hi' },
+        { sequence_key: 'cs_signup', position: 1, delay_hours: 0, channel: 'email', code: 'CS01', subject_en: 'Welcome', body_en: 'Hi' },
+        { sequence_key: 'cs_signup', position: 2, delay_hours: 24, channel: 'email', code: 'CS02', subject_en: 'Finish onboarding', body_en: 'Hi' },
+        { sequence_key: 'cs_onboarded', position: 1, delay_hours: 0, channel: 'email', code: 'CS05', subject_en: 'Onboarded', body_en: 'Hi' },
+        { sequence_key: 'cs_onboarded', position: 2, delay_hours: 24, channel: 'email', code: 'CS06', subject_en: 'Add project', body_en: 'Hi' },
+      ],
+      lifecycle_enrollments: enrolledRows,
+      lifecycle_sends: sends,
+      followup_queue: [],
+    };
+
+    const queryFor = (table: string) => {
+      const filters: ((r: any) => boolean)[] = [];
+      const chain: any = {
+        select: () => chain,
+        eq: (col: string, val: unknown) => { filters.push(r => r[col] === val); return chain; },
+        in: (col: string, vals: unknown[]) => { filters.push(r => vals.includes(r[col])); return chain; },
+        is: (col: string, val: unknown) => { filters.push(r => (r[col] ?? null) === val); return chain; },
+        order: () => chain,
+        limit: () => chain,
+        update: () => chain,
+        insert: (row: any) => {
+          sends.push(row);
+          return Promise.resolve({ data: [row], error: null });
+        },
+        upsert: (row: any) => {
+          const exists = enrolledRows.some(e => e.sequence_key === row.sequence_key && e.email === row.email && e.ref === row.ref);
+          const inserted = exists ? [] : [{ id: `enr-${enrolledRows.length + 1}`, ...row }];
+          if (!exists) enrolledRows.push(inserted[0]);
+          return { select: () => Promise.resolve({ data: inserted, error: null }) };
+        },
+        then: (resolve: any, reject: any) => {
+          const rows = (tables[table] ?? []).filter(r => filters.every(fn => fn(r)));
+          return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
+        },
+      };
+      return chain;
+    };
+
+    const svc = {
+      from: (table: string) => queryFor(table),
+      rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
+    };
+
+    const now = new Date('2026-12-01T12:00:00Z');
+    const out = await enrollBroadcastRecipientsIntoLifecycle(
+      svc,
+      [
+        { id: 'u-homeowner-new', email: 'ho-new@example.cm', fullName: 'Grace', lang: 'en' },
+        { id: 'u-homeowner-proj', email: 'ho-proj@example.cm', fullName: 'Jean', lang: 'fr' },
+        { id: 'u-homeowner-connected', email: 'ho-conn@example.cm', fullName: 'Marie', lang: 'fr' },
+        { id: 'u-contractor-new', email: 'con-new@example.cm', fullName: 'Paul', lang: 'en' },
+        { id: 'u-contractor-onb', email: 'con-onb@example.cm', fullName: 'Marc', lang: 'fr' },
+        { id: 'u-contractor-noclient', email: 'con-no@example.cm', fullName: 'Eric', lang: 'en' },
+        { id: 'u-admin', email: 'admin@tryjalla.com', fullName: 'Ruth', lang: 'en' },
+      ],
+      'Dec 1 Reactivation',
+      now,
+    );
+
+    expect(out).toEqual({ enrolled: 4, skipped: 3 });
+    expect(enrolledRows.map(r => [r.email, r.sequence_key, r.next_position, r.next_send_at])).toEqual([
+      ['ho-new@example.cm', 'cl_signup', 2, '2026-12-02T12:00:00.000Z'],
+      ['ho-proj@example.cm', 'cl_project', 2, '2026-12-02T12:00:00.000Z'],
+      ['con-new@example.cm', 'cs_signup', 2, '2026-12-02T12:00:00.000Z'],
+      ['con-onb@example.cm', 'cs_onboarded', 2, '2026-12-02T12:00:00.000Z'],
+    ]);
+    // Every enrollment records the broadcast subject as Step 1 so no duplicate Day-0 email fires.
+    expect(sends.map(s => [s.email, s.subject])).toEqual([
+      ['ho-new@example.cm', 'Dec 1 Reactivation'],
+      ['ho-proj@example.cm', 'Dec 1 Reactivation'],
+      ['con-new@example.cm', 'Dec 1 Reactivation'],
+      ['con-onb@example.cm', 'Dec 1 Reactivation'],
+    ]);
   });
 });
