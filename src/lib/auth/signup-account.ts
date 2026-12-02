@@ -26,6 +26,19 @@ export function signupAccountType(params: URLSearchParams): SignupAccountType {
 }
 
 /**
+ * Whether the visitor has already explicitly chosen Homeowner or Contractor
+ * (via `?role=homeowner`, `?role=contractor`, or a project invitation link).
+ * When false, `/auth/signup` presents Step 1 ("Homeowner or Contractor?")
+ * before revealing any form fields so contractors stop accidentally creating
+ * Homeowner accounts.
+ */
+export function signupRoleExplicitlyChosen(params: URLSearchParams): boolean {
+  if (params.get('invite') || params.get('share')) return true;
+  const role = params.get('role');
+  return role === 'homeowner' || role === 'contractor';
+}
+
+/**
  * Everything stored on the new account.
  *
  * A name, and a phone number when one was given. Deliberately nothing else: any

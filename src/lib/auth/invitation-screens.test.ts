@@ -65,6 +65,21 @@ describe('new or existing accounts keep the same invitation through signup and l
     const link=render(Signup).find(node=>node.type==='link'&&text(node)==='auth.signup.logIn');
     expect(new URL(link.props.to,'https://test.invalid').searchParams.get('redirect')).toBe('/projects/p?tab=team');
   });
+  it('shows Step 1 role selection on bare /auth/signup and skips straight to Step 2 when ?role= is given',()=>{
+    h.search='';
+    const step1=render(Signup);
+    expect(step1.some(node=>node.props?.['data-signup-step']==='role-select')).toBe(true);
+    expect(step1.some(node=>node.type==='form')).toBe(false);
+    expect(step1.find(node=>node.props?.['data-action']==='signup-step1-continue')?.props.disabled).toBe(true);
+    step1.find(node=>node.props?.['data-step1-role']==='contractor')!.props.onClick();
+    const chosen=render(Signup);
+    expect(chosen.find(node=>node.props?.['data-action']==='signup-step1-continue')?.props.disabled).toBe(false);
+
+    h.search='?role=contractor';
+    const directContractor=render(Signup);
+    expect(directContractor.some(node=>node.props?.['data-signup-step']==='details')).toBe(true);
+    expect(directContractor.some(node=>node.type==='role-signup')).toBe(true);
+  });
   it.each([true,false])('client=%s: unsigned invitees get signup/login links with the original token',async isClient=>{
     h.viewerPreview.mockResolvedValue({...clientPreview,isClient});render(ShareInvite);await flush();
     const links=render(ShareInvite).filter(node=>node.type==='link');

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   signupAccountType, signupMetadata, signupGoesToPartnerDoor, CONTRACTOR_SIGNUP_PATH,
-  isExistingAccount, signupGenderOf,
+  signupRoleExplicitlyChosen, isExistingAccount, signupGenderOf,
 } from './signup-account';
 import { lookup } from '@/lib/i18n/translate';
 import { en } from '@/lib/i18n/en';
@@ -89,6 +89,19 @@ describe('what the account-type choice actually does', () => {
   it('defaults to a client', () => {
     expect(signupAccountType(new URLSearchParams())).toBe('homeowner');
     expect(signupGoesToPartnerDoor(new URLSearchParams())).toBe(false);
+  });
+
+  it('requires an explicit Step 1 role pick on bare /auth/signup while preserving direct deep-links', () => {
+    expect(signupRoleExplicitlyChosen(new URLSearchParams())).toBe(false);
+    expect(signupRoleExplicitlyChosen(new URLSearchParams('redirect=/dashboard'))).toBe(false);
+    expect(signupRoleExplicitlyChosen(new URLSearchParams('role=admin'))).toBe(false);
+    expect(signupRoleExplicitlyChosen(new URLSearchParams('role=homeowner'))).toBe(true);
+    expect(signupRoleExplicitlyChosen(new URLSearchParams('role=contractor'))).toBe(true);
+    expect(signupRoleExplicitlyChosen(new URLSearchParams('invite=abc'))).toBe(true);
+    expect(signupRoleExplicitlyChosen(new URLSearchParams('share=xyz'))).toBe(true);
+    expect(page).toContain('data-signup-step="role-select"');
+    expect(page).toContain('data-action="signup-step1-continue"');
+    expect(page).toContain('disabled={!pendingRole}');
   });
 
   it('the contractor radio leads to the contractor door, which creates a real account', () => {

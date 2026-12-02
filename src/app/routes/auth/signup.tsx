@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { motion } from "framer-motion";
-import { Mail, Lock } from "lucide-react";
+import { ArrowRight, Check, HardHat, Home, Lock, Mail } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,8 @@ import { DEFAULT_COUNTRY_CODE } from "@/lib/countries";
 import { rememberEmailRequest } from "@/lib/auth/last-email-request";
 import { PENDING_REDIRECT } from "@/lib/auth/post-auth-path";
 import { signupAccountType, signupMetadata, signupGoesToPartnerDoor,
-         isExistingAccount, type SignupGender } from "@/lib/auth/signup-account";
+         signupRoleExplicitlyChosen, isExistingAccount,
+         type SignupAccountType, type SignupGender } from "@/lib/auth/signup-account";
 import RoleSignup from "@/components/auth/RoleSignup";
 import AccountTypeSelect from "@/components/auth/AccountTypeSelect";
 import { GenderField } from "@/components/auth/GenderField";
@@ -44,6 +45,7 @@ export default function Signup() {
   const { lang }       = useLanguage();
 
   const [fullName,        setFullName]        = useState("");
+  const [pendingRole,     setPendingRole]     = useState<SignupAccountType | null>(null);
   const [gender,          setGender]          = useState<SignupGender | "">("");
   const [phone,           setPhone]           = useState("");
   const [email,           setEmail]           = useState(inviteEmail);
@@ -226,10 +228,146 @@ export default function Signup() {
     );
   }
 
+  const needsRoleStep = !isInviteFlow && !signupRoleExplicitlyChosen(searchParams);
+
+  if (needsRoleStep) {
+    const roleOptions: readonly {
+      value: SignupAccountType;
+      icon: typeof Home;
+      title: string;
+      description: string;
+    }[] = [
+      {
+        value: 'homeowner',
+        icon: Home,
+        title: t('auth.signup.homeowner'),
+        description: lang === 'fr'
+          ? 'Je construis ou rénove un bien et je veux suivre les étapes, photos et paiements.'
+          : 'I am building or renovating a property and want to track stages, photos, and payments.',
+      },
+      {
+        value: 'contractor',
+        icon: HardHat,
+        title: t('auth.signup.contractor'),
+        description: lang === 'fr'
+          ? 'Je gère des chantiers et je veux partager des mises à jour, fixer les prix et collaborer avec mes clients.'
+          : 'I manage construction sites and want to share updates, set stage prices, and collaborate with clients.',
+      },
+    ];
+
+    const continueToForm = () => {
+      if (!pendingRole) return;
+      const next = new URLSearchParams(searchParams);
+      next.set('role', pendingRole);
+      setSearchParams(next);
+      setError(null);
+    };
+
+    return (
+      <div data-signup-step="role-select">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand-green">
+          {lang === 'fr' ? 'Étape 1 sur 2' : 'Step 1 of 2'}
+        </p>
+        <h1 className="mt-1.5 font-sans text-3xl font-bold text-brand-near-black dark:text-white">
+          {lang === 'fr' ? 'Comment allez-vous utiliser Groundwork ?' : 'How will you use Groundwork?'}
+        </h1>
+        <p className="mt-2 text-sm text-brand-mid-grey">
+          {lang === 'fr'
+            ? 'Sélectionnez votre profil avant de créer votre compte.'
+            : 'Choose your account type before filling in your details.'}
+        </p>
+
+        <div
+          role="radiogroup"
+          aria-label={t('auth.signup.accountType')}
+          className="mt-6 space-y-3"
+        >
+          {roleOptions.map(opt => {
+            const Icon = opt.icon;
+            const selected = pendingRole === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                data-step1-role={opt.value}
+                onClick={() => setPendingRole(opt.value)}
+                className={`flex w-full items-start gap-3.5 rounded-xl border-2 p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green ${
+                  selected
+                    ? 'border-brand-green bg-brand-green/[0.06] dark:bg-brand-green/15'
+                    : 'border-brand-border-grey bg-white hover:border-brand-green/60 dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:hover:border-[#4e9e78]'
+                }`}
+              >
+                <span
+                  className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg ${
+                    selected
+                      ? 'bg-brand-green text-white'
+                      : 'bg-brand-off-white text-brand-near-black dark:bg-[#2a2a2a] dark:text-white'
+                  }`}
+                >
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-brand-near-black dark:text-white">
+                    {opt.title}
+                  </span>
+                  <span className="mt-1 block text-xs leading-relaxed text-brand-mid-grey">
+                    {opt.description}
+                  </span>
+                </span>
+                <span
+                  aria-hidden
+                  className={`mt-1 flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                    selected
+                      ? 'border-brand-green bg-brand-green text-white'
+                      : 'border-brand-border-grey dark:border-[#444]'
+                  }`}
+                >
+                  {selected && <Check className="size-3 stroke-[3]" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <Button
+          type="button"
+          data-action="signup-step1-continue"
+          disabled={!pendingRole}
+          onClick={continueToForm}
+          className="mt-6 w-full gap-2"
+        >
+          {pendingRole
+            ? (lang === 'fr'
+                ? `Continuer comme ${pendingRole === 'contractor' ? t('auth.signup.contractor') : t('auth.signup.homeowner')}`
+                : `Continue as ${pendingRole === 'contractor' ? t('auth.signup.contractor') : t('auth.signup.homeowner')}`)
+            : (lang === 'fr' ? 'Continuer' : 'Continue')}
+          <ArrowRight className="size-4" aria-hidden />
+        </Button>
+
+        <p className="mt-8 text-center text-sm text-brand-mid-grey">
+          {t('auth.signup.haveAccount')}{" "}
+          <Link
+            to={loginPath}
+            className="text-brand-near-black underline underline-offset-4"
+          >
+            {t('auth.signup.logIn')}
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div>
+    <div data-signup-step="details">
       {!roleFormSent && (
         <>
+          {!isInviteFlow && (
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-brand-green">
+              {lang === 'fr' ? 'Étape 2 sur 2' : 'Step 2 of 2'}
+            </p>
+          )}
           <h1 className="font-sans text-3xl font-bold text-brand-near-black">
             {isInviteFlow ? t(invitationRole.role === 'client' ? 'projectLinks.clientSignup' : invitationRole.role === 'observer' ? 'projectLinks.observerSignup' : 'auth.signup.titleInvite') : isContractorSignup ? t('auth.signup.titleContractor') : t('auth.signup.title')}
           </h1>
