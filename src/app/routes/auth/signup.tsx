@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, HardHat, Home, Lock, Mail } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, HardHat, Home, Lock, Mail } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,6 @@ import { signupAccountType, signupMetadata, signupGoesToPartnerDoor,
          signupRoleExplicitlyChosen, isExistingAccount,
          type SignupAccountType, type SignupGender } from "@/lib/auth/signup-account";
 import RoleSignup from "@/components/auth/RoleSignup";
-import AccountTypeSelect from "@/components/auth/AccountTypeSelect";
 import { GenderField } from "@/components/auth/GenderField";
 import { PasswordField } from '@/components/ui/PasswordField';
 import { projectAuthCallbackUrl, readProjectInvitation, rememberProjectInvitation, safeAuthReturn, withProjectInvitation } from '@/lib/auth/project-invitation';
@@ -363,10 +362,28 @@ export default function Signup() {
     <div data-signup-step="details">
       {!roleFormSent && (
         <>
-          {!isInviteFlow && (
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-brand-green">
-              {lang === 'fr' ? 'Étape 2 sur 2' : 'Step 2 of 2'}
-            </p>
+          {!isInviteFlow && !roleFormSent && (
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-green">
+                {lang === 'fr' ? 'Étape 2 sur 2' : 'Step 2 of 2'}
+              </p>
+              <button
+                type="button"
+                data-action="change-account-type"
+                disabled={submitting}
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete('role');
+                  setPendingRole(null);
+                  setSearchParams(next, { replace: true });
+                  setError(null);
+                }}
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand-mid-grey underline underline-offset-4 hover:text-brand-near-black disabled:opacity-40 dark:hover:text-white"
+              >
+                <ArrowLeft className="size-3" aria-hidden />
+                {lang === 'fr' ? 'Changer de profil' : 'Change account type'}
+              </button>
+            </div>
           )}
           <h1 className="font-sans text-3xl font-bold text-brand-near-black">
             {isInviteFlow ? t(invitationRole.role === 'client' ? 'projectLinks.clientSignup' : invitationRole.role === 'observer' ? 'projectLinks.observerSignup' : 'auth.signup.titleInvite') : isContractorSignup ? t('auth.signup.titleContractor') : t('auth.signup.title')}
@@ -379,22 +396,6 @@ export default function Signup() {
 
       {isInviteFlow && (invitationRole.loading || invitationRole.failed) && <p role={invitationRole.failed ? 'alert' : 'status'} className="mt-3 text-sm text-brand-mid-grey">{t(invitationRole.failed ? 'invite.loadFailed' : 'common.loading')}
         {invitationRole.failed && <button type="button" onClick={invitationRole.retry} className="ml-2 underline">{t('common.retry')}</button>}</p>}
-
-      {/* Outside the form on purpose. It submits nothing — it rewrites the URL — and
-          keeping it here lets the two branches below be two separate forms rather than
-          one wrapping the other. */}
-      {!isInviteFlow && !roleFormSent && (
-        <AccountTypeSelect
-          value={accountType}
-          disabled={submitting}
-          onChange={type => {
-            const next = new URLSearchParams(searchParams);
-            next.set('role', type);
-            setSearchParams(next, { replace: true });
-            setError(null);
-          }}
-        />
-      )}
 
       {sendToPartnerDoor ? (
           /*

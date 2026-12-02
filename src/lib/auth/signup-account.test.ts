@@ -183,13 +183,14 @@ describe('what the account-type choice actually does', () => {
     expect(role === -1 || role < open || role > close, 'RoleSignup is inside the form').toBe(true);
   });
 
-  it('and the account-type buttons sit outside the form, since they only rewrite the URL', () => {
-    // Two coloured buttons since 16 Nov (AccountTypeSelect); they were radios before,
-    // and the invariant is the same: the choice is not a field of the form below.
-    const choice = page.indexOf('<AccountTypeSelect');
+  it('and the Step 1 role gate sits outside the form without a redundant Step 2 switcher', () => {
+    // Dedicated Step 1 screen (2 Dec) replaces the inline AccountTypeSelect toggle on
+    // Step 2 so users cannot accidentally switch roles mid-form while filling details.
+    const step1 = page.indexOf('data-signup-step="role-select"');
     const open = page.indexOf('<form onSubmit={handleSubmit}');
-    expect(choice).toBeGreaterThan(-1);
-    expect(choice).toBeLessThan(open);
+    expect(step1).toBeGreaterThan(-1);
+    expect(step1).toBeLessThan(open);
+    expect(page).not.toContain('<AccountTypeSelect');
     expect(page).not.toContain('type="radio"');
     expect(page).not.toContain('type="checkbox"');
   });

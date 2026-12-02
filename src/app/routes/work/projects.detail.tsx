@@ -1127,10 +1127,35 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
     setUnlockedStageModal(null);
   }, [project.id]);
   useEffect(() => {
-    const old = observedActiveStage.current;
+    const storageKey = `gw:contractorSeenActiveStage:${project.id}`;
+    const readStored = (): { id: string; number: number } | null => {
+      try {
+        if (typeof window === 'undefined') return null;
+        const raw = window.localStorage?.getItem(storageKey);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as { id?: unknown; number?: unknown };
+        if (typeof parsed.id === 'string' && typeof parsed.number === 'number') {
+          return { id: parsed.id, number: parsed.number };
+        }
+      } catch {
+        // Storage unavailable / private mode
+      }
+      return null;
+    };
+    const writeStored = (entry: { id: string; number: number }) => {
+      try {
+        if (typeof window !== 'undefined') window.localStorage?.setItem(storageKey, JSON.stringify(entry));
+      } catch {
+        // Storage unavailable / private mode
+      }
+    };
+
+    const old = observedActiveStage.current.projectId === project.id && observedActiveStage.current.id
+      ? observedActiveStage.current
+      : readStored();
+
     if (
-      old.projectId === project.id
-      && old.id
+      old?.id
       && activeStage?.id
       && old.id !== activeStage.id
       && activeStage.stage_number > old.number
@@ -1141,6 +1166,9 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
         number: activeStage.stage_number,
         label: stageLabel(activeStage),
       });
+    }
+    if (activeStage?.id) {
+      writeStored({ id: activeStage.id, number: activeStage.stage_number });
     }
     observedActiveStage.current = {
       projectId: project.id,
