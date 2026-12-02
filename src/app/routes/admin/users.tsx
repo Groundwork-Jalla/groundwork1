@@ -5,11 +5,13 @@ import { listAdminUsers, deleteUser, type AdminUser } from '@/lib/supabase/admin
 import {
   filterAdminUsers,
   summarizeUserLanguages,
+  summarizeUserLifecycle,
   summarizeUserProjects,
   summarizeUserRoles,
   userLanguageOf,
   type JoinedFilter,
   type LanguageFilter,
+  type LifecycleFlowFilter,
   type ProjectFilter,
   type RoleFilter,
 } from '@/lib/admin/user-directory-filter';
@@ -57,6 +59,9 @@ export default function AdminUsers() {
     return raw && VALID_ROLE_FILTERS.includes(raw) ? raw : 'all';
   });
   const [joinedFilter, setJoinedFilterState] = useState<JoinedFilter>('all');
+  const [joinedFrom, setJoinedFromState] = useState('');
+  const [joinedTo, setJoinedToState] = useState('');
+  const [lifecycleFilter, setLifecycleFilterState] = useState<LifecycleFlowFilter>('all');
   const [languageFilter, setLanguageFilterState] = useState<LanguageFilter>(() => {
     const raw = params.get('lang') as LanguageFilter | null;
     return raw && VALID_LANGUAGE_FILTERS.includes(raw) ? raw : 'all';
@@ -74,6 +79,24 @@ export default function AdminUsers() {
   };
   const setJoinedFilter = (next: JoinedFilter) => {
     setJoinedFilterState(next);
+    if (next !== 'custom_range') {
+      setJoinedFromState('');
+      setJoinedToState('');
+    }
+    setSelectedIds(new Set());
+  };
+  const setJoinedFrom = (next: string) => {
+    setJoinedFromState(next);
+    setJoinedFilterState('custom_range');
+    setSelectedIds(new Set());
+  };
+  const setJoinedTo = (next: string) => {
+    setJoinedToState(next);
+    setJoinedFilterState('custom_range');
+    setSelectedIds(new Set());
+  };
+  const setLifecycleFilter = (next: LifecycleFlowFilter) => {
+    setLifecycleFilterState(next);
     setSelectedIds(new Set());
   };
   const setLanguageFilter = (next: LanguageFilter) => {
@@ -136,9 +159,19 @@ export default function AdminUsers() {
   const summary = useMemo(() => summarizeUserProjects(users), [users]);
   const roleSummary = useMemo(() => summarizeUserRoles(users), [users]);
   const langSummary = useMemo(() => summarizeUserLanguages(users), [users]);
+  const lifecycleSummary = useMemo(() => summarizeUserLifecycle(users), [users]);
   const filtered = useMemo(
-    () => filterAdminUsers(users, { query, projectFilter, roleFilter, joinedFilter, languageFilter }),
-    [users, query, projectFilter, roleFilter, joinedFilter, languageFilter],
+    () => filterAdminUsers(users, {
+      query,
+      projectFilter,
+      roleFilter,
+      joinedFilter,
+      joinedFrom,
+      joinedTo,
+      languageFilter,
+      lifecycleFilter,
+    }),
+    [users, query, projectFilter, roleFilter, joinedFilter, joinedFrom, joinedTo, languageFilter, lifecycleFilter],
   );
 
   // Selection is strictly scoped to the currently visible filtered list so users
@@ -255,6 +288,7 @@ export default function AdminUsers() {
 
             <select
               aria-label="Filter by join date"
+              data-filter="joined"
               value={joinedFilter}
               onChange={e => setJoinedFilter(e.target.value as JoinedFilter)}
               className="rounded-xl border border-brand-border-grey bg-white px-3 py-1.5 text-xs font-semibold text-brand-near-black outline-none focus:ring-2 focus:ring-brand-near-black/20 dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white"
@@ -262,6 +296,55 @@ export default function AdminUsers() {
               <option value="all">Any join date</option>
               <option value="older_than_7d">Joined &gt; 7 days ago</option>
               <option value="last_7d">Joined last 7 days</option>
+              <option value="custom_range">Custom date range…</option>
+            </select>
+
+            {joinedFilter === 'custom_range' && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs" data-filter="joined-range">
+                <label className="inline-flex items-center gap-1 text-brand-mid-grey">
+                  <span>From</span>
+                  <input
+                    type="date"
+                    aria-label="Joined from date"
+                    value={joinedFrom}
+                    max={joinedTo || undefined}
+                    onChange={e => setJoinedFrom(e.target.value)}
+                    className="rounded-lg border border-brand-border-grey bg-white px-2 py-1 text-xs font-medium text-brand-near-black outline-none focus:ring-2 focus:ring-brand-green/25 dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white"
+                  />
+                </label>
+                <label className="inline-flex items-center gap-1 text-brand-mid-grey">
+                  <span>to</span>
+                  <input
+                    type="date"
+                    aria-label="Joined to date"
+                    value={joinedTo}
+                    min={joinedFrom || undefined}
+                    onChange={e => setJoinedTo(e.target.value)}
+                    className="rounded-lg border border-brand-border-grey bg-white px-2 py-1 text-xs font-medium text-brand-near-black outline-none focus:ring-2 focus:ring-brand-green/25 dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white"
+                  />
+                </label>
+                {(joinedFrom || joinedTo) && (
+                  <button
+                    type="button"
+                    onClick={() => setJoinedFilter('all')}
+                    className="rounded-lg px-2 py-1 text-[11px] font-medium text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            )}
+
+            <select
+              aria-label="Filter by 7-day flow"
+              data-filter="lifecycle-flow"
+              value={lifecycleFilter}
+              onChange={e => setLifecycleFilter(e.target.value as LifecycleFlowFilter)}
+              className="rounded-xl border border-brand-border-grey bg-white px-3 py-1.5 text-xs font-semibold text-brand-near-black outline-none focus:ring-2 focus:ring-brand-near-black/20 dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white"
+            >
+              <option value="all">All 7-day flow ({lifecycleSummary.total})</option>
+              <option value="not_enrolled">Not in 7-day flow ({lifecycleSummary.notEnrolled})</option>
+              <option value="enrolled">In 7-day flow ({lifecycleSummary.enrolled})</option>
             </select>
 
             <div
@@ -443,7 +526,18 @@ export default function AdminUsers() {
                     <td className="px-4 py-3 text-brand-mid-grey">{u.tier ? labels.tier(u.tier) : '—'}</td>
                     <td className="px-4 py-3 text-brand-mid-grey tabular-nums">{u.projectCount}</td>
                     <td className="px-4 py-3 text-brand-mid-grey text-xs">
-                      {new Date(u.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      <span className="block">
+                        {new Date(u.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </span>
+                      {u.inLifecycleFlow && (
+                        <span
+                          data-user-in-lifecycle
+                          title={`7-day flow status: ${u.lifecycleFlowStatus ?? 'enrolled'}`}
+                          className="mt-0.5 inline-block rounded bg-brand-off-white px-1.5 py-0.5 text-[10px] font-medium text-brand-mid-grey dark:bg-[#282828] dark:text-zinc-300"
+                        >
+                          7d flow
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span className="text-[10px] font-mono text-brand-mid-grey">{u.id.slice(0, 8)}…</span>
@@ -489,8 +583,11 @@ export default function AdminUsers() {
             const nowIso = new Date().toISOString();
             setUsers(prev => prev.map(u => (sentIds.has(u.id) ? { ...u, lastEmailedAt: nowIso } : u)));
           }
+          if (res.lifecycleEnrolled > 0) {
+            void listAdminUsers().then(rows => setUsers(rows)).catch(() => undefined);
+          }
           setNotice(
-            `Email sent to ${res.sent} user${res.sent === 1 ? '' : 's'}${res.failed > 0 ? ` (${res.failed} failed)` : ''}.`,
+            `Email sent to ${res.sent} user${res.sent === 1 ? '' : 's'}${res.failed > 0 ? ` (${res.failed} failed)` : ''}${res.lifecycleEnrolled > 0 ? ` · ${res.lifecycleEnrolled} enrolled in 7-day flow` : ''}.`,
           );
         }}
       />

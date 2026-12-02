@@ -1109,11 +1109,45 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
   const [confirmStartStage, setConfirmStartStage] = useState(false);
   const [savingStartStage, setSavingStartStage] = useState(false);
   const [startStageError, setStartStageError] = useState<string | null>(null);
+  const observedActiveStage = useRef<{ projectId: string; id: string | null; number: number }>({
+    projectId: project.id,
+    id: null,
+    number: 0,
+  });
+  const [unlockedStageModal, setUnlockedStageModal] = useState<{
+    projectId: string;
+    id: string;
+    number: number;
+    label: string;
+  } | null>(null);
   useEffect(() => {
     setEditingStartStage(false);
     setConfirmStartStage(false);
     setStartStageError(null);
+    setUnlockedStageModal(null);
   }, [project.id]);
+  useEffect(() => {
+    const old = observedActiveStage.current;
+    if (
+      old.projectId === project.id
+      && old.id
+      && activeStage?.id
+      && old.id !== activeStage.id
+      && activeStage.stage_number > old.number
+    ) {
+      setUnlockedStageModal({
+        projectId: project.id,
+        id: activeStage.id,
+        number: activeStage.stage_number,
+        label: stageLabel(activeStage),
+      });
+    }
+    observedActiveStage.current = {
+      projectId: project.id,
+      id: activeStage?.id ?? null,
+      number: activeStage?.stage_number ?? 0,
+    };
+  }, [project.id, activeStage?.id, activeStage?.stage_number]);
   const selectedIdForPlan = selected?.id ?? '';
   useEffect(() => {
     setAddingSubstage(false);
@@ -2153,6 +2187,54 @@ function WorkTab({ assigned, substages, rework, isOwner, canConfirmPayments, sta
           )}
         </section>
       </div>
+      {unlockedStageModal?.projectId === project.id && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-contractor-next-stage-modal
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-brand-border-grey bg-white p-6 shadow-2xl dark:border-[#2c2c2c] dark:bg-[#1a1a1a]">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-state-complete/15 text-state-complete">
+                <Check className="size-5 stroke-[2.75]" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-bold text-brand-near-black dark:text-white">
+                  {t('project.stages.stageN', { n: unlockedStageModal.number })} · {unlockedStageModal.label}
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-brand-mid-grey">
+                  {t('project.receiptFlow.nextStageReady')}
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                data-action="dismiss-contractor-next-stage-modal"
+                onClick={() => setUnlockedStageModal(null)}
+                className="min-h-10 rounded-lg border border-brand-border-grey px-4 py-2 text-sm font-semibold text-brand-near-black transition-colors hover:bg-brand-off-white dark:border-[#2c2c2c] dark:text-white dark:hover:bg-[#242424]"
+              >
+                {t('common.close')}
+              </button>
+              <button
+                type="button"
+                data-action="open-contractor-next-stage"
+                onClick={() => {
+                  onSelectStage(unlockedStageModal.id);
+                  setUnlockedStageModal(null);
+                  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
+                className="min-h-10 rounded-lg bg-brand-green px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-green-hover"
+              >
+                {t('project.receiptFlow.openStage', { n: unlockedStageModal.number })}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

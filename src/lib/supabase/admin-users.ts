@@ -41,6 +41,9 @@ export interface AdminUser {
   /** Latest successful admin broadcast timestamp & subject (admin_broadcast_deliveries). */
   lastEmailedAt?: string | null;
   lastEmailedSubject?: string | null;
+  /** Whether this user has ever been enrolled in Groundwork's 7-day lifecycle flow. */
+  inLifecycleFlow?: boolean;
+  lifecycleFlowStatus?: 'active' | 'completed' | 'exited' | 'suppressed' | null;
 }
 
 type Row = Record<string, unknown>;
@@ -174,8 +177,40 @@ export function mergeUserBroadcastDeliveries(
   });
 }
 
+const LIFECYCLE_STATUS_RANK: Record<string, number> = {
+  active: 4,
+  completed: 3,
+  exited: 2,
+  suppressed: 1,
+};
+
+export function mergeUserLifecycleStatus(
+  users: AdminUser[],
+  enrollments: { email: string | null; status: string | null }[],
+): AdminUser[] {
+  const bestByEmail = new Map<string, 'active' | 'completed' | 'exited' | 'suppressed'>();
+  for (const row of enrollments) {
+    const email = (row.email ?? '').trim().toLowerCase();
+    const status = (row.status ?? '').trim().toLowerCase();
+    if (!email || !(status in LIFECYCLE_STATUS_RANK)) continue;
+    const prev = bestByEmail.get(email);
+    if (!prev || LIFECYCLE_STATUS_RANK[status] > LIFECYCLE_STATUS_RANK[prev]) {
+      bestByEmail.set(email, status as 'active' | 'completed' | 'exited' | 'suppressed');
+    }
+  }
+  return users.map(u => {
+    const emailKey = u.email.trim().toLowerCase();
+    const status = emailKey ? (bestByEmail.get(emailKey) ?? null) : null;
+    return {
+      ...u,
+      inLifecycleFlow: status !== null,
+      lifecycleFlowStatus: status,
+    };
+  });
+}
+
 export async function listAdminUsers(): Promise<AdminUser[]> {
-  const [rpcRes, ownedRes, invitesRes, viewersRes, profilesRes, gendersRes, appsRes, deliveriesRes] = await Promise.all([
+  const [rpcRes, ownedRes, invitesRes, viewersRes, profilesRes, gendersRes, appsRes, deliveriesRes, lifecycleRes] = await Promise.all([
     supabase.rpc('admin_list_users'),
     // Include owned projects plus accepted contractor invites & project viewers so
     // contractors or invited Homeowners on a live build are not misclassified as
@@ -195,6 +230,12 @@ export async function listAdminUsers(): Promise<AdminUser[]> {
       .eq('status', 'sent')
       .order('created_at', { ascending: false })
       .limit(2000),
+    // Separate best-effort read of 7-day lifecycle enrollments so admins can see and filter
+    // who is already in (or missing from) the automated communication workflow.
+    supabase
+      .from('lifecycle_enrollments')
+      .select('email, status')
+      .limit(5000),
   ]);
   if (rpcRes.error) throw rpcRes.error;
 
@@ -228,11 +269,18 @@ export async function listAdminUsers(): Promise<AdminUser[]> {
     gendersRes.error ? [] : ((gendersRes.data ?? []) as { id: string; gender: string | null }[]),
   );
 
-  return mergeUserBroadcastDeliveries(
+  const withDeliveries = mergeUserBroadcastDeliveries(
     withGenders,
     deliveriesRes.error
       ? []
       : ((deliveriesRes.data ?? []) as { user_id: string | null; subject: string | null; created_at: string | null }[]),
+  );
+
+  return mergeUserLifecycleStatus(
+    withDeliveries,
+    lifecycleRes.error
+      ? []
+      : ((lifecycleRes.data ?? []) as { email: string | null; status: string | null }[]),
   );
 }
 

@@ -2,15 +2,20 @@ import type { AdminUser } from '@/lib/supabase/admin-users';
 
 export type ProjectFilter = 'all' | 'no_projects' | 'has_projects';
 export type RoleFilter = 'all' | 'client' | 'contractor' | 'admin';
-export type JoinedFilter = 'all' | 'older_than_7d' | 'last_7d';
+export type JoinedFilter = 'all' | 'older_than_7d' | 'last_7d' | 'custom_range';
 export type LanguageFilter = 'all' | 'en' | 'fr';
+export type LifecycleFlowFilter = 'all' | 'not_enrolled' | 'enrolled';
 
 export interface UserDirectoryFilter {
   query: string;
   projectFilter: ProjectFilter;
   roleFilter: RoleFilter;
   joinedFilter?: JoinedFilter;
+  /** Optional inclusive calendar bounds (YYYY-MM-DD) used when joinedFilter === 'custom_range'. */
+  joinedFrom?: string;
+  joinedTo?: string;
   languageFilter?: LanguageFilter;
+  lifecycleFilter?: LifecycleFlowFilter;
   nowMs?: number;
 }
 
@@ -78,16 +83,64 @@ export function parseEmailExclusionList(raw: string): Set<string> {
   return out;
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Inclusive UTC calendar date-range check (e.g. 2026-08-01 through 2026-08-31). */
+export function matchesJoinedDateRange(
+  createdAt: string,
+  fromDate?: string,
+  toDate?: string,
+): boolean {
+  const from = (fromDate ?? '').trim();
+  const to = (toDate ?? '').trim();
+  if (!from && !to) return true;
+  const ts = Date.parse(createdAt);
+  if (!Number.isFinite(ts)) return false;
+  if (from && ISO_DATE_RE.test(from)) {
+    const startMs = Date.parse(`${from}T00:00:00.000Z`);
+    if (Number.isFinite(startMs) && ts < startMs) return false;
+  }
+  if (to && ISO_DATE_RE.test(to)) {
+    const endMs = Date.parse(`${to}T23:59:59.999Z`);
+    if (Number.isFinite(endMs) && ts > endMs) return false;
+  }
+  return true;
+}
+
 export function matchesJoinedFilter(
   user: Pick<AdminUser, 'createdAt'>,
   joinedFilter: JoinedFilter = 'all',
   nowMs = Date.now(),
+  joinedFrom?: string,
+  joinedTo?: string,
 ): boolean {
   if (joinedFilter === 'all') return true;
+  if (joinedFilter === 'custom_range') {
+    return matchesJoinedDateRange(user.createdAt, joinedFrom, joinedTo);
+  }
   const ts = Date.parse(user.createdAt);
   if (!Number.isFinite(ts)) return joinedFilter === 'older_than_7d';
   const recent = nowMs - ts < SEVEN_DAYS_MS;
   return joinedFilter === 'last_7d' ? recent : !recent;
+}
+
+export function matchesLifecycleFilter(
+  user: Partial<Pick<AdminUser, 'inLifecycleFlow'>>,
+  lifecycleFilter: LifecycleFlowFilter = 'all',
+): boolean {
+  if (lifecycleFilter === 'all') return true;
+  const enrolled = user.inLifecycleFlow === true;
+  return lifecycleFilter === 'enrolled' ? enrolled : !enrolled;
+}
+
+export function summarizeUserLifecycle(
+  users: readonly Partial<Pick<AdminUser, 'inLifecycleFlow'>>[],
+): { total: number; enrolled: number; notEnrolled: number } {
+  let enrolled = 0;
+  for (const u of users) {
+    if (u.inLifecycleFlow === true) enrolled++;
+  }
+  return { total: users.length, enrolled, notEnrolled: users.length - enrolled };
 }
 
 export function userLanguageOf(user: Partial<Pick<AdminUser, 'preferredLang'>>): 'en' | 'fr' {
@@ -126,19 +179,21 @@ export function summarizeUserLanguages(
   return { total: users.length, english: users.length - french, french };
 }
 
-export function filterAdminUsers<T extends Pick<AdminUser, 'email' | 'fullName' | 'roles' | 'country' | 'projectCount'> & Partial<Pick<AdminUser, 'createdAt' | 'preferredLang'>>>(
+export function filterAdminUsers<T extends Pick<AdminUser, 'email' | 'fullName' | 'roles' | 'country' | 'projectCount'> & Partial<Pick<AdminUser, 'createdAt' | 'preferredLang' | 'inLifecycleFlow'>>>(
   users: readonly T[],
   filter: UserDirectoryFilter,
 ): T[] {
   const q = filter.query.trim().toLowerCase();
   const joinedFilter = filter.joinedFilter ?? 'all';
   const languageFilter = filter.languageFilter ?? 'all';
+  const lifecycleFilter = filter.lifecycleFilter ?? 'all';
   const nowMs = filter.nowMs ?? Date.now();
   return users.filter(u => {
     if (!matchesProjectFilter(u, filter.projectFilter)) return false;
     if (!matchesRoleFilter(u, filter.roleFilter)) return false;
     if (!matchesLanguageFilter(u, languageFilter)) return false;
-    if (joinedFilter !== 'all' && !matchesJoinedFilter({ createdAt: u.createdAt ?? '' }, joinedFilter, nowMs)) {
+    if (!matchesLifecycleFilter(u, lifecycleFilter)) return false;
+    if (joinedFilter !== 'all' && !matchesJoinedFilter({ createdAt: u.createdAt ?? '' }, joinedFilter, nowMs, filter.joinedFrom, filter.joinedTo)) {
       return false;
     }
     if (!q) return true;

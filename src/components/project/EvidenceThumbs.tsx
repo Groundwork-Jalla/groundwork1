@@ -66,7 +66,7 @@ export function EvidenceThumbs({ paths, bucket = 'evidence', className, size = '
 
   return (
     <>
-      <div className={cn(size === 'review' ? 'mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3' : 'mt-2 flex flex-wrap gap-1.5', className)}>
+      <div className={cn(size === 'review' ? 'mt-2.5 flex flex-wrap gap-2' : 'mt-2 flex flex-wrap gap-1.5', className)}>
         {paths.map((p, i) => {
           const isImage = IMAGE.test(p);
           const isVideo = VIDEO.test(p);
@@ -78,7 +78,7 @@ export function EvidenceThumbs({ paths, bucket = 'evidence', className, size = '
               onClick={() => setAt(i)}
               title={items[i].label}
               aria-label={t('project.stages.openEvidence', { name: items[i].label })}
-              className={cn('group relative overflow-hidden rounded-lg border border-brand-border-grey bg-brand-off-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green dark:border-[#444] dark:bg-[#2c2c2c] dark:hover:border-white', size === 'review' ? 'aspect-[4/3] min-w-0 w-full hover:border-brand-green' : 'size-16 shrink-0 hover:border-brand-near-black')}
+              className={cn('group relative overflow-hidden rounded-lg border border-brand-border-grey bg-brand-off-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green dark:border-[#444] dark:bg-[#2c2c2c] dark:hover:border-white', size === 'review' ? 'h-20 w-24 shrink-0 sm:h-24 sm:w-28 hover:border-brand-green' : 'size-16 shrink-0 hover:border-brand-near-black')}
             >
               {isImage && src ? (
                 <img

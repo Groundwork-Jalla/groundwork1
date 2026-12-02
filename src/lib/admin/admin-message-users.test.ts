@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   filterAdminUsers,
   isEmailedWithinHours,
+  matchesJoinedDateRange,
   parseEmailExclusionList,
   summarizeUserLanguages,
+  summarizeUserLifecycle,
   summarizeUserProjects,
   summarizeUserRoles,
 } from './user-directory-filter';
@@ -13,6 +15,7 @@ import {
   mergeUserBroadcastDeliveries,
   mergeUserGenders,
   mergeUserLanguages,
+  mergeUserLifecycleStatus,
   mergeUserProjectCounts,
   type AdminUser,
 } from '@/lib/supabase/admin-users';
@@ -237,6 +240,42 @@ describe('admin user directory filters', () => {
     expect(kenno?.lastEmailedSubject).toBe('Dec 1 FR');
     expect(isEmailedWithinHours(kenno?.lastEmailedAt, 24, Date.parse('2026-12-01T10:00:00Z'))).toBe(true);
     expect(isEmailedWithinHours(kenno?.lastEmailedAt, 24, Date.parse('2026-12-03T10:00:00Z'))).toBe(false);
+  });
+
+  it('filters users by custom join date range (inclusive) and 7-day lifecycle enrollment status', () => {
+    expect(matchesJoinedDateRange('2026-08-15T14:00:00Z', '2026-08-01', '2026-08-31')).toBe(true);
+    expect(matchesJoinedDateRange('2026-09-01T00:00:00Z', '2026-08-01', '2026-08-31')).toBe(false);
+    expect(matchesJoinedDateRange('2026-08-01T00:00:00Z', '2026-08-01', '')).toBe(true);
+
+    const cohort: AdminUser[] = [
+      { id: 'u1', email: 'aug@example.cm', fullName: 'Aug User', country: 'CM', roles: '', tier: null, projectCount: 0, createdAt: '2026-08-15T10:00:00Z', provisionedBy: null, mustChangePassword: false, lastSignInAt: null },
+      { id: 'u2', email: 'sep@example.cm', fullName: 'Sep User', country: 'CM', roles: 'contractor', tier: null, projectCount: 0, createdAt: '2026-09-20T10:00:00Z', provisionedBy: null, mustChangePassword: false, lastSignInAt: null },
+      { id: 'u3', email: 'nov@example.cm', fullName: 'Nov User', country: 'CM', roles: '', tier: null, projectCount: 0, createdAt: '2026-11-25T10:00:00Z', provisionedBy: null, mustChangePassword: false, lastSignInAt: null },
+    ];
+    const withLifecycle = mergeUserLifecycleStatus(cohort, [
+      { email: 'nov@example.cm', status: 'active' },
+      { email: 'nov@example.cm', status: 'exited' },
+    ]);
+    expect(summarizeUserLifecycle(withLifecycle)).toEqual({ total: 3, enrolled: 1, notEnrolled: 2 });
+    expect(withLifecycle.find(u => u.id === 'u3')?.lifecycleFlowStatus).toBe('active');
+
+    const augToSep = filterAdminUsers(withLifecycle, {
+      query: '',
+      projectFilter: 'all',
+      roleFilter: 'all',
+      joinedFilter: 'custom_range',
+      joinedFrom: '2026-08-01',
+      joinedTo: '2026-09-30',
+    });
+    expect(augToSep.map(u => u.id)).toEqual(['u1', 'u2']);
+
+    const notInFlow = filterAdminUsers(withLifecycle, {
+      query: '',
+      projectFilter: 'all',
+      roleFilter: 'all',
+      lifecycleFilter: 'not_enrolled',
+    });
+    expect(notInFlow.map(u => u.id)).toEqual(['u1', 'u2']);
   });
 });
 
