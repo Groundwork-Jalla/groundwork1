@@ -5,6 +5,7 @@ import {
 } from '@/lib/phone';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/countries';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
 // =========================================================
 // A phone number, with the country picked rather than guessed.
@@ -40,6 +41,7 @@ export function PhoneField({
 }) {
   const auto = useId();
   const fieldId = id ?? auto;
+  const t = useT();
 
   // Country and the national part are the component's own state, seeded once from the
   // incoming value. Deriving them on every render instead would fight the person as
@@ -69,7 +71,7 @@ export function PhoneField({
     <div className={cn('flex gap-2', className)}>
       <div className="relative shrink-0">
         <select
-          aria-label="Country"
+          aria-label={t('fields.country')}
           value={selected}
           disabled={disabled}
           onChange={e => { setCountry(e.target.value); emit(e.target.value, national); }}
@@ -94,7 +96,7 @@ export function PhoneField({
         value={national}
         placeholder={placeholder ?? (dial === '237' ? '6 70 00 00 00' : undefined)}
         onChange={e => { setNational(e.target.value); emit(selected, e.target.value); }}
-        className="w-full rounded-xl border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm text-brand-near-black dark:border-[#444] dark:bg-[#141414] dark:text-white"
+        className="min-h-10 min-w-0 flex-1 rounded-xl border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm text-brand-near-black dark:border-[#444] dark:bg-[#141414] dark:text-white"
       />
     </div>
   );

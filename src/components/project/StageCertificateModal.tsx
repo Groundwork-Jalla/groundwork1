@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { X, Printer } from 'lucide-react';
 import { useStageLabels } from '@/lib/stage-labels';
-import { useT, type TKey } from '@/lib/i18n';
+import { useLanguage, useT, type TKey } from '@/lib/i18n';
 import { useMoney } from '@/lib/budget/project-money-context';
 
 // ── Props ─────────────────────────────────────────────────
@@ -44,16 +44,18 @@ export function StageCertificateModal({
   ownerName,
   onClose,
 }: StageCertificateModalProps) {
+  const { lang } = useLanguage();
   const t = useT();
   const money = useMoney();
   const { stageLabel } = useStageLabels();
+  const dateLocale = lang === 'fr' ? 'fr-FR' : 'en-GB';
   const completedDate = stage.completed_at
-    ? new Date(stage.completed_at).toLocaleDateString('en-GB', {
+    ? new Date(stage.completed_at).toLocaleDateString(dateLocale, {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
       })
-    : new Date().toLocaleDateString('en-GB', {
+    : new Date().toLocaleDateString(dateLocale, {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
@@ -113,14 +115,14 @@ export function StageCertificateModal({
         className="relative w-full max-w-lg bg-white dark:bg-[#1c1c1c] rounded-2xl shadow-2xl overflow-hidden"
       >
         {/* Modal header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-brand-border-grey dark:border-[#2c2c2c]">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-brand-border-grey dark:border-[#2c2c2c]">
           <p className="text-sm font-semibold text-brand-near-black dark:text-white">
-            Stage Certificate
+            {t('certificate.modalTitle')}
           </p>
           <button
             type="button"
             onClick={onClose}
-            className="text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white transition-colors"
+            className="flex size-9 items-center justify-center rounded-lg text-brand-mid-grey hover:bg-brand-off-white hover:text-brand-near-black dark:hover:bg-[#2c2c2c] dark:hover:text-white transition-colors"
             aria-label={t('common.close')}
           >
             <X className="size-4" />
@@ -128,15 +130,15 @@ export function StageCertificateModal({
         </div>
 
         {/* Certificate preview */}
-        <div className="p-5 overflow-y-auto max-h-[68vh]">
+        <div className="p-4 sm:p-5 overflow-y-auto max-h-[70dvh]">
           <div
             className="gw-certificate"
             style={{
               border: '1px solid #e0e0e0',
               borderRadius: '10px',
-              padding: '32px',
+              padding: '20px',
               background: 'white',
-              minHeight: '400px',
+              minHeight: '360px',
             }}
           >
             {/* Brand header */}
@@ -183,7 +185,7 @@ export function StageCertificateModal({
                   textTransform: 'uppercase',
                 }}
               >
-                Verified Completion
+                {t('certificate.verifiedCompletion')}
               </p>
             </div>
 
@@ -199,7 +201,7 @@ export function StageCertificateModal({
                   margin: '0 0 8px',
                 }}
               >
-                Stage Completion Certificate
+                {t('certificate.completionCertificate')}
               </p>
               <p
                 style={{
@@ -222,8 +224,8 @@ export function StageCertificateModal({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: '110px 1fr',
-                gap: '10px 16px',
+                gridTemplateColumns: 'minmax(84px, 110px) minmax(0, 1fr)',
+                gap: '10px 12px',
                 marginBottom: '24px',
               }}
             >
@@ -247,6 +249,7 @@ export function StageCertificateModal({
                       color: '#0d0d0d',
                       margin: 0,
                       fontWeight: '600',
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     {value}
@@ -272,7 +275,7 @@ export function StageCertificateModal({
                     margin: 0,
                   }}
                 >
-                  Project progress
+                  {t('certificate.projectProgress')}
                 </p>
                 <p
                   style={{
@@ -283,7 +286,7 @@ export function StageCertificateModal({
                     fontWeight: '600',
                   }}
                 >
-                  Stage {stage.stage_number} of 10
+                  {t('certificate.stageOfTotal', { n: stage.stage_number, total: 10 })}
                 </p>
               </div>
               <div
@@ -316,9 +319,9 @@ export function StageCertificateModal({
                 textAlign: 'center',
               }}
             >
-              This certificate confirms that Stage {stage.stage_number} of the above project
+              {t('certificate.bodyLine1', { n: stage.stage_number })}
               <br />
-              was completed and approved on the Groundwork platform.
+              {t('certificate.bodyLine2')}
             </p>
 
             {/* Footer */}
@@ -345,21 +348,21 @@ export function StageCertificateModal({
         </div>
 
         {/* Action buttons */}
-        <div className="flex gap-3 px-5 py-4 border-t border-brand-border-grey dark:border-[#2c2c2c]">
+        <div className="safe-bottom-bar flex gap-3 px-5 pt-4 border-t border-brand-border-grey dark:border-[#2c2c2c]">
           <button
             type="button"
             onClick={() => window.print()}
             className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-brand-green text-white text-sm font-semibold py-2.5 hover:bg-brand-green-hover transition-colors"
           >
             <Printer className="size-4" />
-            Print / Save PDF
+            {t('certificate.printSavePdf')}
           </button>
           <button
             type="button"
             onClick={onClose}
             className="px-5 rounded-xl border border-brand-border-grey text-sm font-medium text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white transition-colors"
           >
-            Close
+            {t('common.close')}
           </button>
         </div>
       </motion.div>

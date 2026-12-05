@@ -32,6 +32,7 @@ beforeEach(() => {
     let lastRow: any = null;
     q.select = () => q;
     q.eq = () => q;
+    q.is = () => q;
     q.neq = () => q;
     q.ilike = () => q;
     q.gte = () => q;
@@ -107,6 +108,8 @@ describe('Public Live Chat API handler', () => {
     // Token itself is never stored in plain text — only its SHA-256 hash.
     expect(sessionInsert.row.visitor_token_hash).not.toBe(res.body.visitorToken);
     expect(sessionInsert.row.visitor_token_hash).toMatch(/^[a-f0-9]{64}$/);
+    // Unauthenticated visitor sessions never bind to an account by unverified email.
+    expect(sessionInsert.row.user_id).toBeNull();
   });
 
   it('POST poll rejects invalid session tokens cleanly', async () => {

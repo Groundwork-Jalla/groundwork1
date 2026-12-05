@@ -145,12 +145,12 @@ export default function AdminPartnerPipeline() {
       </section>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute left-3 top-2.5 size-4 text-brand-mid-grey" aria-hidden />
+        <div className="relative min-w-0 max-w-sm flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-brand-mid-grey" aria-hidden />
           <input
             value={query} onChange={e => setQuery(e.target.value)}
             placeholder={t('adminPipeline.search')}
-            className="w-full rounded-xl border border-brand-border-grey bg-white py-2 pl-9 pr-3 text-base sm:text-sm dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
+            className="min-h-10 w-full rounded-xl border border-brand-border-grey bg-white py-2 pl-9 pr-3 text-base sm:text-sm dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
           />
         </div>
         {needing > 0 && (

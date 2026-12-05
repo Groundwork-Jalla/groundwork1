@@ -7,10 +7,12 @@
   "type": "module",
   "scripts": {
     "build": "react-router build",
-    "mobile:build": "VITE_API_ORIGIN=https://tryjalla.com VITE_PUBLIC_APP_ORIGIN=https://tryjalla.com react-router build",
+    "mobile:build": "VITE_API_ORIGIN=https://www.tryjalla.com VITE_PUBLIC_APP_ORIGIN=https://www.tryjalla.com react-router build",
     "mobile:sync": "pnpm mobile:build && npx cap sync",
     "mobile:ios": "pnpm mobile:sync && npx cap open ios",
     "mobile:android": "pnpm mobile:sync && npx cap open android",
+    "mobile:android:apk": "pnpm mobile:sync && cd android && ./gradlew assembleDebug --no-daemon",
+    "mobile:android:aab": "pnpm mobile:sync && cd android && ./gradlew bundleRelease --no-daemon",
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",

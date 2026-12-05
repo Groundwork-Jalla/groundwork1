@@ -45,7 +45,7 @@ export function LanguageToggle({
               aria-pressed={active}
               lang={LANG_META[code].htmlLang}
               className={cn(
-                'rounded-md px-2 py-1 transition-colors',
+                'rounded-md px-2.5 py-1.5 transition-colors',
                 active
                   ? 'bg-brand-green text-white'
                   : onDark
@@ -70,7 +70,7 @@ export function LanguageToggle({
         title={title}
         aria-label={title}
         className={cn(
-          'flex size-8 items-center justify-center gap-1 rounded-lg transition-colors',
+          'flex size-9 items-center justify-center gap-1 rounded-lg transition-colors',
           // The compact variant used to ignore `onDark`, so on the public navbar it
           // rendered mid-grey on near-black and was effectively invisible.
           onDark

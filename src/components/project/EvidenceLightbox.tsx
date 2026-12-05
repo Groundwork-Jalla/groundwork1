@@ -96,19 +96,19 @@ export function EvidenceLightbox({ items, index, onClose, onIndex }: {
         if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
       }}
     >
-      <div className="flex items-center justify-between gap-3 px-4 py-3 text-white">
+      <div className="safe-top-bar flex items-center justify-between gap-3 px-4 pb-3 text-white">
         <span className="min-w-0 truncate text-sm">{item.label}</span>
         <span className="shrink-0 text-xs text-white/60 tabular-nums">
           {index + 1} / {items.length}
         </span>
         <button type="button" onClick={onClose} aria-label={t('common.close')}
-          className="shrink-0 rounded-lg p-1.5 text-white/80 hover:bg-white/10 hover:text-white">
+          className="flex size-10 shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white">
           <X className="size-5" />
         </button>
       </div>
 
       {/* Stop clicks on the content itself from closing the viewer. */}
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6"
+      <div className="safe-bottom-bar relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6"
            onClick={e => e.stopPropagation()}>
         {items.length > 1 && (
           <button type="button" onClick={() => go(-1)} aria-label={t('project.evidence.previous')}

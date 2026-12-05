@@ -62,26 +62,30 @@ export async function handler(req: any, res: any) {
       if (!EMAIL.test(email)) { res.status(400).json({ error: 'invalid_email' }); return; }
       if (!message) { res.status(400).json({ error: 'message_required' }); return; }
 
+      // Rate guard: max 5 unauthenticated chat starts per email per hour.
+      const oneHourAgo = new Date(Date.now() - 3_600_000).toISOString();
+      const recentStarts = await svc
+        .from('live_chat_sessions')
+        .select('id', { count: 'exact', head: true })
+        .eq('visitor_email', email)
+        .is('user_id', null)
+        .gte('created_at', oneHourAgo);
+      if ((recentStarts.count ?? 0) >= 5) {
+        res.status(429).json({ error: 'rate_limited' });
+        return;
+      }
+
       const visitorToken = randomBytes(32).toString('hex');
       const tokenHash = hashToken(visitorToken);
 
-      // Link to an existing Groundwork account if this visitor already has one
-      let matchedUserId: string | null = null;
-      const profileMatch = await svc
-        .from('profiles')
-        .select('id')
-        .ilike('email', email)
-        .limit(1)
-        .maybeSingle();
-      if (!profileMatch.error && profileMatch.data?.id) {
-        matchedUserId = profileMatch.data.id;
-      }
-
+      // Never link `user_id` on unauthenticated visitor sessions from an unverified email:
+      // otherwise an anonymous caller holding `visitorToken` would retain read/write access
+      // once the email owner signs in.
       const created = await svc
         .from('live_chat_sessions')
         .insert({
           visitor_token_hash: tokenHash,
-          user_id: matchedUserId,
+          user_id: null,
           visitor_name: name,
           visitor_email: email,
           visitor_role: 'visitor',

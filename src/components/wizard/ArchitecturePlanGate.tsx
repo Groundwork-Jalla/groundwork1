@@ -578,16 +578,18 @@ function Slide({ children }: { children: React.ReactNode }) {
   const home = useHomePath();
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
-      <header className="flex shrink-0 items-center justify-between border-b border-brand-border-grey px-6 py-4 dark:border-[#2c2c2c] sm:px-10">
-        <GroundworkLogo linkTo={home ?? '/'} />
-        <div className="flex items-center gap-2">
-          <LanguageToggle compact />
-          <ThemeToggle compact />
+    <div className="flex min-h-dvh flex-col bg-white">
+      <header className="safe-top shrink-0 border-b border-brand-border-grey dark:border-[#2c2c2c]">
+        <div className="flex items-center justify-between px-4 py-3.5 sm:px-10 sm:py-4">
+          <GroundworkLogo linkTo={home ?? '/'} />
+          <div className="flex items-center gap-2">
+            <LanguageToggle compact />
+            <ThemeToggle compact />
+          </div>
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto">
+      <main className="safe-bottom-bar flex-1 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}

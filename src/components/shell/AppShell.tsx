@@ -62,7 +62,7 @@ export function AppShell({
   );
 
   return (
-    <div className={cn('flex h-screen overflow-hidden font-sans dark:bg-[#141414]', sidebarAppearance === 'calm' ? 'h-dvh bg-[#ffffff]' : 'bg-[#f7f7f5]')}>
+    <div className={cn('flex h-dvh overflow-hidden font-sans dark:bg-[#141414]', sidebarAppearance === 'calm' ? 'bg-[#ffffff]' : 'bg-[#f7f7f5]')}>
 
       <div className="hidden shrink-0 md:block">{sidebar(undefined, sidebarStyle ?? sidebarAppearance)}</div>
 
@@ -87,17 +87,18 @@ export function AppShell({
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
 
-        <header className="safe-top flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-[#e4e3df] bg-[#ffffff] px-4 dark:border-[#2c2c2c] dark:bg-[#161616] sm:px-6">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+        <header className="safe-top shrink-0 border-b border-[#e4e3df] bg-[#ffffff] dark:border-[#2c2c2c] dark:bg-[#161616]">
+          <div className="flex min-h-14 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
               aria-label={t('nav.mainNavigation')}
-              className="flex size-8 items-center justify-center rounded-lg transition-colors hover:bg-[#f7f7f5] dark:hover:bg-white/10 md:hidden"
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-[#f7f7f5] dark:hover:bg-white/10 md:hidden"
               onClick={() => setDrawer(true)}
             >
               <Menu className="size-5 text-[#0a0a0a] dark:text-white" />
             </button>
-            <div className="md:hidden">
+            <div className="shrink-0 md:hidden">
               <span className="dark:hidden"><GroundworkLogo size="sm" variant="dark" /></span>
               <span className="hidden dark:block"><GroundworkLogo size="sm" variant="light" /></span>
             </div>
@@ -106,19 +107,20 @@ export function AppShell({
             </h1>
             {topBarSearch}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <LanguageToggle compact />
             <ThemeToggle compact />
             {topBarActions}
             {profileTo && (
               <Link
                 to={profileTo}
-                className="flex size-8 items-center justify-center rounded-full bg-[#f2f1ee] text-[11px] font-bold text-[#0a0a0a] transition-colors hover:bg-[#e4e3df] dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+                className="flex size-9 items-center justify-center rounded-full bg-[#f2f1ee] text-[11px] font-bold text-[#0a0a0a] transition-colors hover:bg-[#e4e3df] dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
               >
                 {displayName.split(' ').slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join('')
                   || <User className="size-3.5" />}
               </Link>
             )}
+          </div>
           </div>
         </header>
 
@@ -133,15 +135,15 @@ export function AppShell({
               end={exact}
               className={({ isActive }) =>
                 cn(
-                  'flex flex-1 flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors',
+                  'flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2.5 text-center text-[10px] font-medium leading-tight transition-colors',
                   isActive ? sidebarAppearance === 'calm' ? 'text-[#006b5e] dark:text-[#5eead4]' : 'text-[#0a0a0a] dark:text-white' : 'text-[#5a5a57] dark:text-white/55',
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon className={cn('size-5', isActive && 'stroke-[2.2]')} />
-                  {t(shortKey ?? labelKey)}
+                  <Icon className={cn('size-5 shrink-0', isActive && 'stroke-[2.2]')} />
+                  <span className="max-w-full truncate">{t(shortKey ?? labelKey)}</span>
                 </>
               )}
             </NavLink>

@@ -83,7 +83,7 @@ export function AdminSearch() {
         placeholder={t('admin.search.placeholder')}
         aria-label={t('admin.search.label')}
         className={cn(
-          'w-full rounded-xl border py-1.5 pl-9 pr-3 text-xs outline-none transition-colors',
+          'min-h-9 w-full rounded-xl border py-2 pl-9 pr-9 text-base sm:text-xs outline-none transition-colors',
           'border-[#e4e3df] bg-[#f7f7f5] text-[#0a0a0a] placeholder:text-[#9a9a96] focus:border-[#0a0a0a]',
           'dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white dark:placeholder:text-white/40 dark:focus:border-white/40',
         )}

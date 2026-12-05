@@ -84,8 +84,8 @@ export default function VerifierWork() {
       <p className="max-w-xs text-xs text-brand-mid-grey xl:text-right">{f.date(now.toISOString())}<span className="mt-1 block">{t('verifier.dashboard.scope')}</span></p>
     </header>
     <div className="relative lg:hidden">
-      <Search className="absolute left-3 top-3 size-4 text-brand-mid-grey" />
-      <input type="search" aria-label={t('verifier.dashboard.search')} placeholder={t('verifier.dashboard.search')} value={query} onChange={e => { const next = new URLSearchParams(params); next.set('q', e.target.value); setParams(next, { replace: true, preventScrollReset: true }); }} className="w-full rounded-xl border border-brand-border-grey bg-[#ffffff] py-2.5 pl-10 pr-3 text-sm dark:border-[#444] dark:bg-[#1e1e1e]" />
+      <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-brand-mid-grey" />
+      <input type="search" aria-label={t('verifier.dashboard.search')} placeholder={t('verifier.dashboard.search')} value={query} onChange={e => { const next = new URLSearchParams(params); next.set('q', e.target.value); setParams(next, { replace: true, preventScrollReset: true }); }} className="min-h-10 w-full rounded-xl border border-brand-border-grey bg-[#ffffff] py-2.5 pl-10 pr-3 text-base sm:text-sm dark:border-[#444] dark:bg-[#1e1e1e]" />
     </div>
     {rows === null ? <p role="status" className="flex items-center gap-2 py-12 text-xs text-brand-mid-grey"><Loader2 className="size-4 animate-spin" />{t('common.loading')}</p> : error ? <p role="alert" className="rounded-2xl border border-brand-border-grey p-5 text-sm text-state-alert dark:border-[#444]">{t('verifier.work.error', { reason: errorMessage(error, t('common.somethingWrong')) })}<button type="button" onClick={() => void load()} className="ml-3 underline">{t('verifier.dashboard.retry')}</button></p> : !available ? <p className="rounded-2xl border border-brand-border-grey p-5 text-sm text-brand-mid-grey dark:border-[#444]">{t('verifier.work.unavailable')}</p> : <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -136,7 +136,7 @@ export default function VerifierWork() {
           <Panel title={t('verifier.dashboard.assignments')} icon={<ClipboardList className="size-4" />}>
             <div className="flex flex-wrap items-center gap-3 px-5 py-3">
               <label htmlFor="assignment-filter" className="text-xs text-brand-mid-grey">{t('verifier.dashboard.status')}</label>
-              <select id="assignment-filter" value={filter} onChange={e => setFilter(e.target.value as WorkFilter)} className="min-w-0 rounded-lg border border-brand-border-grey bg-[#ffffff] px-2 py-1.5 text-xs dark:border-[#444] dark:bg-[#1e1e1e]">
+              <select id="assignment-filter" value={filter} onChange={e => setFilter(e.target.value as WorkFilter)} className="min-h-9 min-w-0 rounded-lg border border-brand-border-grey bg-[#ffffff] px-3 py-1.5 text-base sm:text-xs dark:border-[#444] dark:bg-[#1e1e1e]">
                 <option value="all">{t('verifier.dashboard.all')}</option>{METRICS.map(m => <option key={m.filter} value={m.filter}>{t(m.label)}</option>)}
               </select>
             </div>

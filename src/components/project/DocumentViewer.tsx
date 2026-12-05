@@ -64,8 +64,8 @@ export function DocumentViewer({ name, url, loading, onClose }: {
       // Only a click on the backdrop itself, never one that bubbled up from the file.
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="flex h-full w-full max-w-5xl flex-col overflow-hidden bg-white shadow-xl dark:bg-[#1e1e1e] sm:h-[92vh] sm:rounded-2xl">
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-brand-border-grey px-5 py-3.5 dark:border-[#2c2c2c]">
+      <div className="safe-bottom flex h-full w-full max-w-5xl flex-col overflow-hidden bg-white shadow-xl dark:bg-[#1e1e1e] sm:h-[92dvh] sm:rounded-2xl sm:pb-0">
+        <header className="safe-top-bar flex shrink-0 items-center justify-between gap-3 border-b border-brand-border-grey px-4 pb-3 sm:px-5 sm:py-3.5 dark:border-[#2c2c2c]">
           <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-brand-near-black dark:text-white">
             {name}
           </h2>
@@ -74,14 +74,14 @@ export function DocumentViewer({ name, url, loading, onClose }: {
             // file itself rather than a look at it.
             <a
               href={url} download={name} target="_blank" rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-brand-border-grey px-2.5 py-1.5 text-[11px] font-semibold text-brand-near-black dark:border-[#2c2c2c] dark:text-white"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-brand-border-grey px-2.5 py-2 text-[11px] font-semibold text-brand-near-black dark:border-[#2c2c2c] dark:text-white"
             >
               <Download className="size-3.5" aria-hidden />{t('contractorDocs.download')}
             </a>
           )}
           <button
             type="button" onClick={onClose} aria-label={t('common.close')}
-            className="-mr-1 shrink-0 rounded-lg p-1.5 text-brand-mid-grey hover:bg-brand-off-white dark:hover:bg-[#2c2c2c]"
+            className="-mr-1 flex size-9 shrink-0 items-center justify-center rounded-lg text-brand-mid-grey hover:bg-brand-off-white dark:hover:bg-[#2c2c2c]"
           >
             <X className="size-5" aria-hidden />
           </button>

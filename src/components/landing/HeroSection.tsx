@@ -44,10 +44,10 @@ export default function HeroSection() {
             }}
             transition={{ duration: 2.5, repeat: Infinity }}
           >
-            <Button asChild className="w-full bg-brand-near-black text-white text-sm font-semibold px-8 py-4 h-auto rounded-lg hover:bg-brand-black group">
+            <Button asChild className="w-full bg-brand-near-black text-white text-sm font-semibold px-5 sm:px-8 py-4 h-auto rounded-lg whitespace-normal text-center hover:bg-brand-black group">
               <Link to={join} className="flex items-center justify-center gap-2">
                 {t('landing.signup.cta')}
-                <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+                <ArrowRight className="size-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
             </Button>
           </motion.div>

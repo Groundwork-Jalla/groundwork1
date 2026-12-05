@@ -26,6 +26,7 @@ import type { ProjectDocumentRow, DocumentCategory } from '@/types/project';
 import { useDomainLabels } from '@/lib/domain-labels';
 import { FILE_ACCEPT_ATTR, MAX_FILE_MB, fileProblem } from '@/lib/documents/accepted-files';
 import { errorMessage } from '@/lib/errors';
+import { compressImageForUpload } from '@/lib/mobile/compress-image';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -333,10 +334,10 @@ export function CategorySelectModal({
 
         <div className="flex gap-2">
           <Button type="button" variant="outline" className="flex-1" onClick={onCancel}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button type="button" className="flex-1" onClick={() => onConfirm(selected)}>
-            Upload
+            {t('common.upload')}
           </Button>
         </div>
       </motion.div>
@@ -429,9 +430,10 @@ export function DocumentVault({ projectId, userId, tier }: DocumentVaultProps) {
   // ---- file input change: validate then open category modal ----
   const handleFileChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+      const rawFile = e.target.files?.[0];
+      if (!rawFile) return;
       e.target.value = '';
+      const file = await compressImageForUpload(rawFile);
 
       // The bucket's rules, not this screen's: a file that passes here and fails at
       // Storage is an upload that vanishes silently. See accepted-files.ts.
@@ -594,7 +596,7 @@ export function DocumentVault({ projectId, userId, tier }: DocumentVaultProps) {
           className="w-full sm:w-auto gap-1.5"
         >
           <Upload className="size-4" />
-          {uploading ? 'Uploading…' : 'Upload Document'}
+          {uploading ? t('common.uploading') : t('evidence.uploadDocBtn')}
         </Button>
       </div>
 
@@ -608,7 +610,7 @@ export function DocumentVault({ projectId, userId, tier }: DocumentVaultProps) {
             onChange={e => setQuery(e.target.value)}
             placeholder={t('project.documents.searchPlaceholder')}
             aria-label={t('project.documents.searchPlaceholder')}
-            className="w-full rounded-xl border border-brand-border-grey bg-white py-2 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-brand-near-black/20 dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
+            className="w-full rounded-xl border border-brand-border-grey bg-white py-2 pl-9 pr-3 text-base sm:text-sm outline-none focus:ring-2 focus:ring-brand-near-black/20 dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
           />
         </div>
 
@@ -623,7 +625,7 @@ export function DocumentVault({ projectId, userId, tier }: DocumentVaultProps) {
                 : 'border border-brand-border-grey dark:border-[#2c2c2c] text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white',
             )}
           >
-            All ({docs.length})
+            {t('evidence.allCount', { count: docs.length })}
           </button>
           {CATEGORY_ORDER.filter(cat => countByCategory(cat) > 0).map(cat => (
             <button

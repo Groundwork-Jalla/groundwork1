@@ -105,8 +105,8 @@ function BudgetBreakdownCard() {
             </div>
             <p className="text-[10px] text-brand-mid-grey">
               {isVerified
-                ? 'Based on real BQ data for this country'
-                : 'Indexed from comparable markets — no verified BQ yet'}
+                ? t('wizard.bqVerifiedNote')
+                : t('wizard.bqRegionalNote')}
             </p>
           </div>
           {/*
@@ -121,7 +121,7 @@ function BudgetBreakdownCard() {
             {detail.currencyCode !== 'USD' && (
               <p className="text-xs text-brand-mid-grey tabular-nums mt-0.5">
                 ~{formatLocalCurrency(Math.round(detail.budget.total * detail.approxFxRate), detail.currencyCode)}
-                <span className="text-[9px] ml-1">(approx.)</span>
+                <span className="text-[9px] ml-1">{t('wizard.approx')}</span>
               </p>
             )}
             <ChevronDown className={cn('ml-auto mt-1 size-4 text-brand-mid-grey transition-transform', open && 'rotate-180')} aria-hidden />
@@ -631,7 +631,7 @@ export default function Step9Summary() {
             const rows = [
               { label: data.targetStartDate ? t('wizard.targetStartDate') : 'Estimated start', value: fmtDate(startDate) },
               { label: data.targetEndDate ? t('wizard.targetEndDate') : 'Projected completion', value: fmtDate(endDate) },
-              { label: 'Total duration', value: `${data.targetStartDate && data.targetEndDate ? '' : '~'}${durationDays} days (${months} months)` },
+              { label: t('wizard.totalDuration'), value: `${data.targetStartDate && data.targetEndDate ? '' : '~'}${durationDays} days (${months} months)` },
             ];
             return (
               <div className="divide-y divide-brand-off-white">

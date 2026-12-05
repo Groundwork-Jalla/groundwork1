@@ -68,7 +68,7 @@ function Textarea({ id, value, onChange, rows = 3 }: {
       rows={rows}
       value={value}
       onChange={e => onChange(e.target.value)}
-      className="flex w-full min-w-0 rounded-md border border-brand-border-grey bg-white px-3 py-2 text-sm text-brand-near-black outline-none transition-colors placeholder:text-brand-mid-grey focus-visible:border-brand-near-black resize-y"
+      className="flex w-full min-w-0 rounded-md border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm text-brand-near-black outline-none transition-colors placeholder:text-brand-mid-grey focus-visible:border-brand-near-black resize-y"
     />
   );
 }
@@ -81,7 +81,7 @@ function Select({ id, value, onChange, children }: {
       id={id}
       value={value}
       onChange={e => onChange(e.target.value)}
-      className="flex h-10 w-full min-w-0 rounded-md border border-brand-border-grey bg-white px-3 py-2 text-sm text-brand-near-black outline-none transition-colors focus-visible:border-brand-near-black"
+      className="flex h-10 w-full min-w-0 rounded-md border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm text-brand-near-black outline-none transition-colors focus-visible:border-brand-near-black"
     >
       {children}
     </select>
@@ -824,7 +824,7 @@ export default function ContractorApplicationForm({ onSuccess }: { onSuccess?: (
                     <button
                       type="button"
                       onClick={() => setPending(p => p.filter((_, x) => x !== i))}
-                      className="text-brand-mid-grey hover:text-brand-near-black shrink-0"
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-brand-mid-grey hover:bg-brand-off-white hover:text-brand-near-black"
                       aria-label={f('removeFile')}
                     >
                       <X className="size-3.5" />

@@ -7,6 +7,7 @@ import { AdminTopBarActions } from '@/components/admin/AdminTopBarActions';
 import { AdminSearch } from '@/components/admin/AdminSearch';
 import { canAccessAdminPath, filterAdminNavForRoles, primaryStaffRole } from '@/lib/admin/rbac';
 import { useAuth } from '@/contexts/AuthContext';
+import { homePathFor } from '@/lib/auth/home-path';
 import { useT, type TKey } from '@/lib/i18n';
 
 /**
@@ -16,7 +17,7 @@ import { useT, type TKey } from '@/lib/i18n';
 export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, session, loading, isAdmin, isStaff, staffRoles, adminChecked, signOut } = useAuth();
+  const { user, session, loading, isAdmin, isStaff, isContractor, isVerifier, staffRoles, adminChecked, signOut } = useAuth();
   const t = useT();
 
   const hasStaffAccess = isAdmin || isStaff;
@@ -32,11 +33,11 @@ export default function AdminLayout() {
     if (!session) {
       // Staff entrance, not the client login — then back to the admin page they
       // were reaching for. /admin/login sits outside this layout on purpose.
-      navigate(`/admin/login?redirect=${encodeURIComponent(location.pathname)}`, { replace: true });
+      navigate(`/admin/login?redirect=${encodeURIComponent(location.pathname + location.search + (location.hash ?? ''))}`, { replace: true });
       return;
     }
-    if (adminChecked && !hasStaffAccess) navigate('/dashboard', { replace: true });
-  }, [loading, session, hasStaffAccess, adminChecked, navigate, location.pathname]);
+    if (adminChecked && !hasStaffAccess) navigate(homePathFor({ isAdmin: false, isContractor, isVerifier }), { replace: true });
+  }, [loading, session, hasStaffAccess, adminChecked, isContractor, isVerifier, navigate, location.pathname, location.search, location.hash]);
 
   if (loading || !session || !adminChecked || !hasStaffAccess) {
     return (

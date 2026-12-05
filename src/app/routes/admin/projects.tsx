@@ -376,6 +376,7 @@ export default function AdminProjects() {
       <Link
         to={`/projects/${p.id}`}
         target="_blank"
+        rel="noopener noreferrer"
         className={ICON_BTN}
         title={t('admin.viewProject')}
         aria-label={`${t('admin.viewProject')} ${p.name}`}

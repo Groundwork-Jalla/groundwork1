@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { homePathFor } from '@/lib/auth/home-path';
 import { VerifierShell } from '@/components/verifier/VerifierShell';
 import { NotificationBell } from '@/components/ui/NotificationBell';
 
@@ -24,7 +25,7 @@ import { NotificationBell } from '@/components/ui/NotificationBell';
 // =========================================================
 
 export default function VerifiersLayout() {
-  const { session, loading, isVerifier, rolesChecked, signOut } = useAuth();
+  const { session, loading, isAdmin, isContractor, isVerifier, rolesChecked, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -39,9 +40,9 @@ export default function VerifiersLayout() {
 
   useEffect(() => {
     if (loading) return;
-    if (!session) { navigate(`/auth/login?redirect=${encodeURIComponent(location.pathname)}`, { replace: true }); return; }
-    if (resolved && !allowed) navigate('/dashboard', { replace: true });
-  }, [loading, session, resolved, allowed, navigate, location.pathname]);
+    if (!session) { navigate(`/auth/login?redirect=${encodeURIComponent(location.pathname + location.search + (location.hash ?? ''))}`, { replace: true }); return; }
+    if (resolved && !allowed) navigate(homePathFor({ isAdmin, isContractor, isVerifier }), { replace: true });
+  }, [loading, session, resolved, allowed, isAdmin, isContractor, isVerifier, navigate, location.pathname, location.search, location.hash]);
 
   if (loading || !session || !resolved || !allowed) {
     return (

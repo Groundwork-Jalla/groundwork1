@@ -39,7 +39,7 @@ export function hasAccountHere(): boolean {
  * log-in is the better guess. Both pages link to the other, so a wrong guess costs one
  * click. The contractor CTA does NOT use this — see the note at the top.
  */
-export function joinDestination(signedIn: boolean): string {
-  if (signedIn) return '/dashboard';
+export function joinDestination(signedIn: boolean, homePath = '/dashboard'): string {
+  if (signedIn) return homePath;
   return hasAccountHere() ? '/auth/login' : '/auth/signup';
 }

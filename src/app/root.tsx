@@ -1,3 +1,4 @@
+import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { AccountRoleSync } from '@/components/auth/AccountRoleSync';
 import {
   isRouteErrorResponse,
@@ -8,18 +9,31 @@ import {
   ScrollRestoration,
 } from "react-router";
 import { Analytics } from "@vercel/analytics/react";
-import * as Sentry from "@sentry/react";
 
 import type { Route } from "./+types/root";
 import { AuthProvider } from "@/contexts/AuthContext";
-import { LanguageProvider } from "@/lib/i18n";
+import { LanguageProvider, detectLang, translate, useT } from "@/lib/i18n";
 import { ThemeProvider } from "@/contexts/ThemeContext";
-import "@/lib/sentry";
 import { GA_ID } from "@/lib/analytics";
 import { ClarityTracker } from "@/lib/clarity";
 import { NativeAppBridge } from "@/components/mobile/NativeAppBridge";
+import { NativeLaunchSplash } from "@/components/mobile/NativeLaunchSplash";
+import { isNativeApp } from "@/lib/mobile/runtime";
 import "../styles/globals.css";
-import { useT } from '@/lib/i18n';
+
+const SAFE_GA_ID = GA_ID && /^G-[A-Z0-9]+$/i.test(GA_ID) ? GA_ID : '';
+const SENTRY_DSN = (typeof import.meta !== 'undefined' && (import.meta.env?.VITE_SENTRY_DSN as string | undefined)?.trim()) || '';
+const SUPABASE_ORIGIN = (() => {
+  try {
+    const raw = typeof import.meta !== 'undefined' ? (import.meta.env?.VITE_SUPABASE_URL as string | undefined) : undefined;
+    return raw ? new URL(raw).origin : '';
+  } catch {
+    return '';
+  }
+})();
+
+const GOOGLE_FONTS_HREF =
+  "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap";
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
@@ -29,14 +43,9 @@ export const links: Route.LinksFunction = () => [
   // downscale from for home-screen icons.
   { rel: "apple-touch-icon", sizes: "512x512", href: "/logo-512.png" },
   { rel: "manifest", href: "/manifest.webmanifest" },
+  ...(SUPABASE_ORIGIN ? [{ rel: "preconnect", href: SUPABASE_ORIGIN, crossOrigin: "anonymous" as const }] : []),
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-  {
-    // IBM Plex Mono carries every figure (Foundations: figures are mono and tabular).
-    // Spectral is loaded for issued artefacts only — certificates, receipts, PDFs.
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Spectral:wght@400;500;600&display=swap",
-  },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -94,32 +103,43 @@ export function Layout({ children }: { children: React.ReactNode }) {
             screen readers and browser translate prompts. Mirrors detectLang(). */}
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var l=localStorage.getItem('lang');if(l!=='en'&&l!=='fr'){var c=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language];l='en';for(var i=0;i<c.length;i++){if(typeof c[i]==='string'&&c[i].toLowerCase().indexOf('fr')===0){l='fr';break;}}}document.documentElement.lang=l;}catch(e){}})();` }} />
         <Links />
-        {GA_ID && (
+        <noscript>
+          <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+        </noscript>
+        {SAFE_GA_ID && (
           <>
-            <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} />
+            <script async src={`https://www.googletagmanager.com/gtag/js?id=${SAFE_GA_ID}`} />
             <script dangerouslySetInnerHTML={{ __html: `
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', '${GA_ID}');
+  gtag('config', '${SAFE_GA_ID}');
 ` }} />
           </>
         )}
       </head>
       {/* Belt and braces: the subtree React actually reconciles. */}
       <body translate="no">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-9999 focus:rounded-md focus:bg-brand-green focus:px-4 focus:py-2 focus:text-sm focus:text-white focus:shadow-lg"
-        >
-          Skip to main content
-        </a>
         {children}
         <ScrollRestoration />
         <Scripts />
-        <Analytics />
       </body>
     </html>
+  );
+}
+
+/**
+ * Shown during SPA JS module hydration before the first route mounts.
+ * Eliminates blank frames and React Router's missing-HydrateFallback warning.
+ */
+export function HydrateFallback() {
+  if (isNativeApp()) {
+    return <div className="min-h-dvh w-full bg-[#122D2B]" aria-hidden="true" />;
+  }
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-white dark:bg-[#141414]">
+      <div className="size-7 animate-spin rounded-full border-2 border-[#e4e3df] border-t-[#122d2b] dark:border-white/15 dark:border-t-white" />
+    </div>
   );
 }
 
@@ -156,39 +176,97 @@ function ErrorFallback() {
   );
 }
 
-function AppInner() {
+/**
+ * Lightweight React error boundary that keeps the 146 KB `@sentry/react` chunk off
+ * the cold-start critical path while still reporting crashes to Sentry when configured.
+ */
+class AppErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    if (!SENTRY_DSN) return;
+    void import('@/lib/sentry')
+      .then(({ Sentry }) => Sentry.captureException(error, { extra: { componentStack: info.componentStack } }))
+      .catch(() => {});
+  }
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
+}
+
+function SkipToMainLink() {
+  const t = useT();
+  return (
+    <a
+      href="#main-content"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-9999 focus:rounded-md focus:bg-brand-green focus:px-4 focus:py-2 focus:text-sm focus:text-white focus:shadow-lg"
+    >
+      {t('nav.skipToContent')}
+    </a>
+  );
+}
+
+function DeferredTelemetry() {
+  useEffect(() => {
+    if (typeof document !== 'undefined' && !document.querySelector('link[data-gw-fonts]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = GOOGLE_FONTS_HREF;
+      link.dataset.gwFonts = '1';
+      document.head.appendChild(link);
+    }
+    if (!SENTRY_DSN) return;
+    const load = () => { void import('@/lib/sentry').catch(() => {}); };
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const id = (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number })
+        .requestIdleCallback(load, { timeout: 3000 });
+      return () => {
+        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
+      };
+    }
+    const timer = setTimeout(load, 2000);
+    return () => clearTimeout(timer);
+  }, []);
+  return isNativeApp() ? null : <Analytics />;
+}
+
+export default function App() {
+  const [splashActive, setSplashActive] = useState(false);
+
   return (
     <LanguageProvider>
       <AuthProvider>
         {/* Inside AuthProvider: the theme is stored on the user's profile, so the
             provider needs the session to read it back on a new device. */}
         <ThemeProvider>
-          <Sentry.ErrorBoundary fallback={<ErrorFallback />}>
+          <AppErrorBoundary fallback={<ErrorFallback />}>
+            <SkipToMainLink />
             <div id="main-content">
-              <NativeAppBridge />
+              <NativeAppBridge splashActive={splashActive} />
+              <NativeLaunchSplash onVisibilityChange={setSplashActive} />
               <ClarityTracker />
+              <DeferredTelemetry />
               <AccountRoleSync />
               <Outlet />
             </div>
-          </Sentry.ErrorBoundary>
+          </AppErrorBoundary>
         </ThemeProvider>
       </AuthProvider>
     </LanguageProvider>
   );
 }
 
-export default Sentry.withProfiler(AppInner, { name: "App" });
-
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
+  const lang = typeof window !== 'undefined' ? detectLang() : 'en';
+  let message = translate(lang, 'errors.boundaryOops');
+  let details = translate(lang, 'errors.generic');
   let stack: string | undefined;
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
+    message = error.status === 404 ? "404" : translate(lang, 'errors.boundaryError');
     details =
       error.status === 404
-        ? "The requested page could not be found."
+        ? translate(lang, 'errors.notFound')
         : error.statusText || details;
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;
@@ -196,11 +274,11 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
-      <p>{details}</p>
+    <main className="safe-top safe-bottom pt-16 p-4 container mx-auto">
+      <h1 className="text-xl font-bold text-brand-near-black dark:text-white">{message}</h1>
+      <p className="mt-2 text-sm text-brand-mid-grey">{details}</p>
       {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
+        <pre className="mt-4 w-full p-4 overflow-x-auto text-xs">
           <code>{stack}</code>
         </pre>
       )}

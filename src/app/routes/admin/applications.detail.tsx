@@ -55,12 +55,18 @@ function Grid({ children }: { children: React.ReactNode }) {
   return <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">{children}</dl>;
 }
 
-/** External links are user-supplied — never send the referrer or hand over `window.opener`. */
+/** External links are user-supplied — allow only http(s) and never send the referrer or hand over `window.opener`. */
 function Ext({ href }: { href: string }) {
+  let safeHref: string | null = null;
+  try {
+    const parsed = new URL(href);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') safeHref = parsed.toString();
+  } catch { /* invalid URL */ }
+  if (!safeHref) return <span className="break-all text-brand-near-black">{href}</span>;
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer nofollow"
-       className="inline-flex items-center gap-1 text-brand-near-black underline underline-offset-2 hover:opacity-70">
-      {href} <ExternalLink className="size-3" />
+    <a href={safeHref} target="_blank" rel="noopener noreferrer nofollow"
+       className="inline-flex items-center gap-1 break-all text-brand-near-black underline underline-offset-2 hover:opacity-70">
+      {href} <ExternalLink className="size-3 shrink-0" />
     </a>
   );
 }

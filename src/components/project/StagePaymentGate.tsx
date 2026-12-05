@@ -441,8 +441,8 @@ export function StagePaymentGate({ projectId, stageId, stageNumber, payment, isC
             <button type="button" disabled={busy} onClick={()=>review(reviewedReceipt,'record')} className="rounded-lg border px-3 py-2 text-sm">{t('project.receiptFlow.recordOnly')}</button>
             <button type="button" disabled={busy} onClick={()=>setDecisionForm({...form,decision:'needs_top_up'})} className="rounded-lg border px-3 py-2 text-sm">{t('project.receiptFlow.requestTopUp')}</button></div></>}
           {(form.decision==='needs_top_up'||form.decision==='flag')&&<form className="space-y-3" onSubmit={event=>{event.preventDefault();review(reviewedReceipt,form.decision as 'needs_top_up'|'flag',form.note,form.amount);}}>
-            {form.decision==='needs_top_up'&&<label className="block text-xs">{t('project.receiptFlow.topUpAmount',{currency:reviewedReceipt?.currency??code})}<input inputMode="decimal" value={form.amount} disabled={busy} onChange={event=>{const raw=event.target.value;setDecisionForm({...form,amount:/^[\d.,\s]*$/.test(raw)?normaliseBudgetInput(raw,lang):raw});}} className="mt-1 w-full rounded-lg border bg-transparent p-3"/></label>}
-            <label className="block text-xs">{t(form.decision==='flag'?'project.receiptFlow.reason':'project.receiptFlow.note')}<textarea value={form.note} maxLength={2000} disabled={busy} onChange={event=>setDecisionForm({...form,note:event.target.value})} className="mt-1 w-full rounded-lg border bg-transparent p-3"/></label>
+            {form.decision==='needs_top_up'&&<label className="block text-xs">{t('project.receiptFlow.topUpAmount',{currency:reviewedReceipt?.currency??code})}<input inputMode="decimal" value={form.amount} disabled={busy} onChange={event=>{const raw=event.target.value;setDecisionForm({...form,amount:/^[\d.,\s]*$/.test(raw)?normaliseBudgetInput(raw,lang):raw});}} className="mt-1 min-h-10 w-full rounded-lg border bg-transparent px-3 py-2.5 text-base sm:text-sm"/></label>}
+            <label className="block text-xs">{t(form.decision==='flag'?'project.receiptFlow.reason':'project.receiptFlow.note')}<textarea value={form.note} maxLength={2000} disabled={busy} onChange={event=>setDecisionForm({...form,note:event.target.value})} className="mt-1 w-full rounded-lg border bg-transparent px-3 py-2.5 text-base sm:text-sm"/></label>
             <button type="submit" disabled={busy} className="rounded-lg bg-brand-green px-3 py-2 text-sm font-semibold text-white">{t('project.receiptFlow.reviewDecision')}</button>
           </form>}
         </>}
@@ -462,13 +462,13 @@ export function StagePaymentGate({ projectId, stageId, stageNumber, payment, isC
         <label htmlFor={`receipt-currency-${stageId}`} className="block text-xs font-medium">{t('project.receiptFlow.currencyLabel')}</label>
         <select id={`receipt-currency-${stageId}`} name="receipt-currency" value={selectedCurrency}
           onChange={event => { setDraft({ ...activeDraft, currency: event.target.value }); setFailure(null); }}
-          className={cn('min-h-11 w-full min-w-0 rounded-lg border border-brand-border-grey bg-white px-3 py-2 dark:bg-[#141414]', clientPresentation ? 'text-base sm:text-sm' : 'text-sm')}>
+          className="min-h-11 w-full min-w-0 rounded-lg border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm dark:bg-[#141414]">
           {receiptCurrencyChoices(code).map(value => <option key={value} value={value}>{value}{value === code ? ` · ${t('project.receiptFlow.projectCurrency')}` : ''}</option>)}
         </select>
         <label htmlFor={`receipt-amount-${stageId}`} className="block text-xs font-medium">{t('project.stages.receiptAmountLabel', { currency: selectedCurrency })}</label>
         <input id={`receipt-amount-${stageId}`} name="receipt-amount" type="text" inputMode="decimal" autoComplete="off" value={activeDraft.amount}
           onChange={event => { const raw = event.target.value; setDraft({ ...activeDraft, amount: /^[\d.,\s]*$/.test(raw) ? normaliseBudgetInput(raw, lang) : raw }); setFailure(null); }}
-          className={cn('min-h-11 w-full min-w-0 rounded-lg border border-brand-border-grey bg-white px-3 py-2 font-mono dark:bg-[#141414]', clientPresentation ? 'text-base sm:text-sm' : 'text-sm')} />
+          className="min-h-11 w-full min-w-0 rounded-lg border border-brand-border-grey bg-white px-3 py-2 font-mono text-base sm:text-sm dark:bg-[#141414]" />
         <p className="text-xs text-brand-mid-grey">{t('project.receiptFlow.amountHint')}</p>
         {typedOver && <div role="alert" data-excess-warning className="rounded-lg border border-state-held/40 bg-state-held/10 p-3 text-xs leading-relaxed">
           <p className="font-semibold text-brand-near-black dark:text-white">{t('project.receiptFlow.excessPaymentWarningTitle')}</p>

@@ -239,11 +239,11 @@ export default function ContractorDashboard() {
       )}
 
       <div className="relative lg:hidden">
-        <Search className="absolute left-3 top-3 size-4 text-brand-mid-grey" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-brand-mid-grey" />
         <input type="search" aria-label={t('contractorDashboard.search')} placeholder={t('contractorDashboard.search')}
                value={query}
                onChange={e => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })}
-               className="w-full rounded-xl border border-brand-border-grey bg-white py-2.5 pl-10 pr-3 text-sm dark:border-[#444] dark:bg-[#1e1e1e]" />
+               className="min-h-10 w-full rounded-xl border border-brand-border-grey bg-white py-2.5 pl-10 pr-3 text-base sm:text-sm dark:border-[#444] dark:bg-[#1e1e1e]" />
       </div>
 
       {error && (

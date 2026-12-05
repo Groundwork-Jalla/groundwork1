@@ -5,7 +5,9 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { holdsVerifierRole, holdsContractorAccess } from '@/lib/auth/roles';
-import { postAuthPath } from "@/lib/auth/post-auth-path";
+import { isSafeInternalPath, postAuthPath, signupHref } from "@/lib/auth/post-auth-path";
+import { authCallbackOrigin, isNativeApp } from '@/lib/mobile/runtime';
+import { translateAuthError } from '@/lib/auth/auth-error';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +15,6 @@ import { MfaChallenge } from "@/components/auth/MfaChallenge";
 import { requiredFactor, type RequiredFactor } from "@/lib/auth/mfa";
 import { mustChangePassword, FORCED_PASSWORD_PATH } from "@/lib/auth/provisioned";
 import { useT } from "@/lib/i18n";
-import { signupHref } from "@/lib/auth/post-auth-path";
 import { PasswordField } from '@/components/ui/PasswordField';
 import { ProjectInvitationRoleNotice } from '@/components/auth/ProjectInvitationRoleNotice';
 import { completeProjectInvitation } from '@/lib/auth/complete-project-invitation';
@@ -27,8 +28,8 @@ export default function Login() {
   const [searchParams]  = useSearchParams();
   const inviteToken     = searchParams.get("invite") ?? "";
   const rawRedirectTo   = searchParams.get("redirect");
-  // Never bounce a freshly signed-in user back onto an auth screen.
-  const redirectTo      = rawRedirectTo && !rawRedirectTo.startsWith("/auth/") ? rawRedirectTo : null;
+  // Never bounce a freshly signed-in user back onto an auth screen or an unsafe path.
+  const redirectTo      = isSafeInternalPath(rawRedirectTo) && !rawRedirectTo.startsWith("/auth/") ? rawRedirectTo : null;
 
   // Carry the destination, and the invite, into sign-up.
   const invitation = readProjectInvitation(searchParams.toString());
@@ -76,9 +77,20 @@ export default function Login() {
   }, [authLoading, authSession, mfaFactor]);
 
   async function handleGoogleSignIn() {
+    if (isNativeApp()) {
+      const { data } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: "com.tryjalla.groundwork://auth/callback",
+          skipBrowserRedirect: true,
+        },
+      });
+      if (data?.url) window.open(data.url, "_blank", "noopener,noreferrer");
+      return;
+    }
     await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: projectAuthCallbackUrl(window.location.origin, searchParams.toString()) },
+      options: { redirectTo: projectAuthCallbackUrl(authCallbackOrigin(), searchParams.toString()) },
     });
   }
 
@@ -151,7 +163,7 @@ export default function Login() {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
       if (error) {
-        setError(error.message);
+        setError(translateAuthError(error.message, t));
         return;
       }
 

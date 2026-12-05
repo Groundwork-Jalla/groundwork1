@@ -41,7 +41,7 @@ export function PasswordField({ className, ...props }: React.ComponentProps<'inp
         aria-label={t(shown ? 'auth.hidePassword' : 'auth.showPassword')}
         title={t(shown ? 'auth.hidePassword' : 'auth.showPassword')}
         tabIndex={-1}
-        className="absolute right-0 top-0 flex h-10 w-10 items-center justify-center text-brand-mid-grey transition-colors hover:text-brand-near-black disabled:opacity-50 dark:hover:text-white"
+        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-brand-mid-grey transition-colors hover:text-brand-near-black disabled:opacity-50 dark:hover:text-white"
       >
         {shown ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>

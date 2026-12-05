@@ -263,7 +263,7 @@ export default function AdminBudgets() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="truncate text-sm font-bold text-brand-near-black dark:text-white">{p.name}</p>
-                  <Link to={`/projects/${p.id}`} className="shrink-0 text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white" title={t('admin.openProject')} aria-label={`${t('admin.openProject')} ${p.name}`}>
+                  <Link to={`/admin/projects/${p.id}`} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-brand-mid-grey hover:bg-brand-off-white hover:text-brand-near-black dark:hover:bg-[#2c2c2c] dark:hover:text-white" title={t('admin.openProject')} aria-label={`${t('admin.openProject')} ${p.name}`}>
                     <ExternalLink className="size-3.5" />
                   </Link>
                 </div>

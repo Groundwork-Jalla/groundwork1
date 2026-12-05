@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { CheckCircle2, Clock, Lock, AlertCircle, BadgeCheck, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useT, type TKey } from '@/lib/i18n';
+import { useLanguage, useT, type TKey } from '@/lib/i18n';
 import type { ProjectRow, ProjectStageRow } from '@/types/project';
 import { useStageLabels } from '@/lib/stage-labels';
 import { stageDurationDays } from '@/lib/budget';
@@ -19,12 +19,12 @@ function dateDiffDays(a: Date, b: Date): number {
   return Math.round((b.getTime() - a.getTime()) / 86_400_000);
 }
 
-function fmtDate(d: Date): string {
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+function fmtDate(d: Date, locale: string): string {
+  return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function fmtMonthYear(d: Date): string {
-  return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+function fmtMonthYear(d: Date, locale: string): string {
+  return d.toLocaleDateString(locale, { month: 'short', year: 'numeric' });
 }
 
 interface ComputedStage {
@@ -98,7 +98,8 @@ function ListView({
   project: ProjectRow;
 }) {
   const { stageLabel } = useStageLabels();
-  const t = useT();
+  const { lang, t } = useLanguage();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
   const verificationLabel = t('project.review.approved');
   const VerifyIcon = CheckCircle2;
 
@@ -136,7 +137,7 @@ function ListView({
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-[10px] text-brand-mid-grey whitespace-nowrap">
-                  Est: {durationDays}d
+                  {t('project.timeline.estDays', { days: durationDays })}
                 </span>
                 <StatusPill status={stage.status} tier={project.tier} />
               </div>
@@ -174,11 +175,11 @@ function ListView({
             {/* Completion note */}
             {stage.status === 'complete' && completedDays !== null ? (
               <p className="text-[10px] text-brand-mid-grey">
-                Completed in {completedDays}d · {fmtDate(start)} → {stage.completed_at ? fmtDate(new Date(stage.completed_at)) : fmtDate(end)}
+                {t('project.timeline.completedInDays', { days: completedDays })} · {fmtDate(start, locale)} → {stage.completed_at ? fmtDate(new Date(stage.completed_at), locale) : fmtDate(end, locale)}
               </p>
             ) : stage.status !== 'locked' ? (
               <p className="text-[10px] text-brand-mid-grey">
-                {fmtDate(start)} → {fmtDate(end)}
+                {fmtDate(start, locale)} → {fmtDate(end, locale)}
               </p>
             ) : null}
           </motion.div>
@@ -199,7 +200,8 @@ function GanttView({
 }) {
   const { stageLabel } = useStageLabels();
   // Hook must run before the early return below.
-  const t = useT();
+  const { lang, t } = useLanguage();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
   if (computed.length === 0) return null;
 
   const projStart = computed[0].start;
@@ -215,7 +217,7 @@ function GanttView({
   while (cursor <= projEnd) {
     const pct = (dateDiffDays(projStart, cursor) / totalDays) * 100;
     if (pct >= 0 && pct <= 100) {
-      months.push({ label: fmtMonthYear(cursor), pct: Math.max(0, pct) });
+      months.push({ label: fmtMonthYear(cursor, locale), pct: Math.max(0, pct) });
     }
     cursor.setMonth(cursor.getMonth() + 1);
   }
@@ -243,7 +245,7 @@ function GanttView({
               className="absolute text-[9px] font-semibold text-brand-near-black dark:text-white whitespace-nowrap"
               style={{ left: `calc(120px + ${todayPct}% * (100% - 120px) / 100 - 16px)` }}
             >
-              TODAY
+              {t('project.timeline.today')}
             </span>
           )}
         </div>
@@ -251,7 +253,7 @@ function GanttView({
         {/* Projected completion chip */}
         <div className="flex justify-end mb-3">
           <span className="inline-flex items-center gap-1 rounded-full border border-brand-border-grey dark:border-[#2c2c2c] px-2.5 py-1 text-[10px] font-medium text-brand-near-black dark:text-white">
-            Projected completion: {fmtDate(projEnd)}
+            {t('project.timeline.projectedCompletion', { date: fmtDate(projEnd, locale) })}
           </span>
         </div>
 
@@ -355,7 +357,8 @@ interface TimelineTabProps {
 
 export default function TimelineTab({ project, stages, onGoToStages }: TimelineTabProps) {
   const { stageLabel } = useStageLabels();
-  const t = useT();
+  const { lang, t } = useLanguage();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
   const [view, setView] = useState<'list' | 'gantt'>('list');
   const computed = useMemo(() => computeTimeline(stages, project), [stages, project]);
 
@@ -366,12 +369,12 @@ export default function TimelineTab({ project, stages, onGoToStages }: TimelineT
       transition={{ duration: 0.3 }}
       className="flex flex-col gap-4"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-brand-near-black dark:text-white">{t('project.timeline.title')}</h2>
           {computed.length > 0 && (
             <p className="text-xs text-brand-mid-grey mt-0.5">
-              {fmtDate(computed[0].start)} → {fmtDate(computed[computed.length - 1].end)}
+              {fmtDate(computed[0].start, locale)} → {fmtDate(computed[computed.length - 1].end, locale)}
             </p>
           )}
         </div>
@@ -384,13 +387,13 @@ export default function TimelineTab({ project, stages, onGoToStages }: TimelineT
               type="button"
               onClick={() => setView(v)}
               className={cn(
-                'px-3 py-1.5 text-xs font-medium capitalize transition-colors',
+                'px-3 py-1.5 text-xs font-medium transition-colors',
                 view === v
                   ? 'bg-brand-green text-white'
                   : 'text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white',
               )}
             >
-              {v}
+              {t(v === 'list' ? 'project.timeline.list' : 'project.timeline.gantt')}
             </button>
           ))}
         </div>

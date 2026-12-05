@@ -19,8 +19,8 @@ export function ThemeToggle({ compact = false, onDark = false }: { compact?: boo
         title={label}
         aria-label={label}
         className={onDark
-          ? 'flex size-8 items-center justify-center rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors'
-          : 'flex size-8 items-center justify-center rounded-lg text-brand-mid-grey hover:text-brand-near-black hover:bg-brand-off-white transition-colors'}
+          ? 'flex size-9 items-center justify-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors'
+          : 'flex size-9 items-center justify-center rounded-lg text-brand-mid-grey hover:text-brand-near-black hover:bg-brand-off-white dark:hover:bg-[#2c2c2c] transition-colors'}
       >
         {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
       </button>

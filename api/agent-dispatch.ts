@@ -29,6 +29,7 @@
  * That is why a bad token returns 500 loudly but a duplicate call is harmless.
  */
 
+import { timingSafeEqual } from 'node:crypto';
 import { siteUrl } from '../src/lib/site-url.js';
 import { DEFAULT_SENDER } from '../src/lib/email/senders.js';
 
@@ -59,10 +60,11 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'method_not_allowed' });
   }
 
-  // Shared secret, set as a custom header on the Supabase webhook. Compared with a
-  // length check first so a wrong-length guess cannot be distinguished by timing.
+  // Shared secret, set as a custom header on the Supabase webhook. Constant-time compare.
   const given = String(req.headers['x-agent-secret'] ?? '');
-  if (!SECRET || given.length !== SECRET.length || given !== SECRET) {
+  const givenBuf = Buffer.from(given, 'utf8');
+  const secretBuf = Buffer.from(SECRET ?? '', 'utf8');
+  if (!SECRET || givenBuf.length !== secretBuf.length || !timingSafeEqual(givenBuf, secretBuf)) {
     return res.status(401).json({ error: 'unauthorized' });
   }
 

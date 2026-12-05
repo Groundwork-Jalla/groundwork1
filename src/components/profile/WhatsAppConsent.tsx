@@ -21,7 +21,7 @@ export function WhatsAppConsent() {
     <h2 className="font-semibold">{t('whatsapp.profile.title')}</h2>
     <p className="my-2 text-sm text-brand-mid-grey">{t('whatsapp.profile.help')}</p>
     {connected?<><p role="status" className="my-3 text-sm">{t('whatsapp.profile.connected')} {state.contact.phone}</p><button type="button" disabled={busy} className="text-sm underline" onClick={()=>void act('disconnect')}>{t('whatsapp.profile.stop')}</button></>:<>
-      <label className="block text-sm">{t('whatsapp.profile.phone')}<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+237…" className="my-2 block w-full rounded-lg border bg-transparent p-3" /></label>
+      <label className="block text-sm">{t('whatsapp.profile.phone')}<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+237…" className="my-2 block w-full rounded-lg border bg-transparent p-3 text-base sm:text-sm" /></label>
       <label className="my-3 flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1"/>{t('whatsapp.profile.consent')}</label>
       <button type="button" disabled={busy||!phone||!consent} onClick={()=>void act('connect')} className="rounded-xl bg-brand-green px-4 py-2 text-sm text-white disabled:opacity-40">{t('whatsapp.profile.connect')}</button>
       {link&&<div className="mt-3 text-sm"><p>{t('whatsapp.profile.instructions')}</p><a href={link} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-semibold underline">{t('whatsapp.profile.open')}</a></div>}

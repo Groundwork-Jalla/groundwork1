@@ -1,7 +1,8 @@
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { SiteNav } from '@/components/shell/SiteNav';
 import { SiteFooter } from '@/components/shell/SiteFooter';
 import { LiveChatWidget } from '@/components/chat/LiveChatWidget';
+import { isNativeApp } from '@/lib/mobile/runtime';
 
 /**
  * Every signed-out page: landing, pricing, contractor application,
@@ -14,6 +15,14 @@ import { LiveChatWidget } from '@/components/chat/LiveChatWidget';
  * page added.
  */
 export default function PublicLayout() {
+  const { pathname } = useLocation();
+
+  // Inside the native mobile apps, `/` redirects straight into onboarding/dashboard
+  // behind the animated brand splash — never render marketing navbar, footer, or chat.
+  if (isNativeApp() && pathname === '/') {
+    return <Outlet />;
+  }
+
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip bg-white font-sans dark:bg-brand-rich-black">
       <SiteNav />

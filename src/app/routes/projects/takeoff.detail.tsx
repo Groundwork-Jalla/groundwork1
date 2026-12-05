@@ -50,7 +50,7 @@ function Field({
             const n = Number(raw);
             onChange(raw === '' || !Number.isFinite(n) ? undefined : n);
           }}
-          className="w-full rounded-xl border border-brand-border-grey bg-white px-3 py-2 text-sm tabular-nums text-brand-near-black focus:border-brand-near-black focus:outline-none disabled:opacity-60 dark:border-[#2c2c2c] dark:bg-[#171717] dark:text-white"
+          className={`min-h-10 w-full rounded-xl border border-brand-border-grey bg-white py-2 pl-3 ${suffix ? 'pr-12' : 'pr-3'} text-base sm:text-sm tabular-nums text-brand-near-black focus:border-brand-near-black focus:outline-none disabled:opacity-60 dark:border-[#2c2c2c] dark:bg-[#171717] dark:text-white`}
         />
         {suffix && (
           <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-brand-mid-grey">{suffix}</span>

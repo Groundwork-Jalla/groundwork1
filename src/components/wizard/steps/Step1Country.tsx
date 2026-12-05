@@ -119,7 +119,8 @@ export default function Step1Country() {
                           {c.cost_delta_pct === 0
                             ? t('wizard.city.baseline')
                             : t('wizard.city.delta', {
-                                delta: `${c.cost_delta_pct > 0 ? '+' : ''}${c.cost_delta_pct}%`,
+                                sign: c.cost_delta_pct > 0 ? '+' : '',
+                                pct: c.cost_delta_pct,
                               })}
                         </span>
                       )}

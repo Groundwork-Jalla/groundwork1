@@ -85,12 +85,16 @@ export default function ProgressBar() {
               disabled={!done}
               onClick={() => done && goTo(n)}
               aria-label={t('wizard.goToStep', { n: i + 1, label: STEP_KEYS[n - 1] ? t(STEP_KEYS[n - 1]) : String(n) })}
-              className="w-1 h-1 rounded-full transition-colors disabled:cursor-default focus:outline-none"
-              style={{
-                background: i <= displayedIndex ? '#0a0a0a' : '#e5e5e5',
-                opacity: i < displayedIndex ? 0.7 : i === displayedIndex ? 1 : 0.4,
-              }}
-            />
+              className="-my-3 flex size-7 items-center justify-center rounded-full transition-colors disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-near-black"
+            >
+              <span
+                className="block size-1.5 rounded-full"
+                style={{
+                  background: i <= displayedIndex ? '#0a0a0a' : '#e5e5e5',
+                  opacity: i < displayedIndex ? 0.7 : i === displayedIndex ? 1 : 0.4,
+                }}
+              />
+            </button>
           );
         })}
       </div>

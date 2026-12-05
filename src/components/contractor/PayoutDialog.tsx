@@ -99,7 +99,7 @@ export function PayoutDialog({ onSaved, onClose }: {
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-6"
       role="dialog" aria-modal="true" aria-label={t('contractorPayout.addTitle')}
     >
-      <div className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white dark:bg-[#1e1e1e] sm:rounded-2xl">
+      <div className="safe-bottom flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white dark:bg-[#1e1e1e] sm:rounded-2xl sm:pb-0">
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-brand-border-grey px-5 py-4 dark:border-[#2c2c2c]">
           <div>
             <h2 className="text-base font-bold text-brand-near-black dark:text-white">{t('contractorPayout.addTitle')}</h2>
@@ -107,7 +107,7 @@ export function PayoutDialog({ onSaved, onClose }: {
           <button
             type="button" onClick={onClose} disabled={busy}
             aria-label={t('contractorOnboarding.readerClose')}
-            className="-mr-1 shrink-0 rounded-lg p-1.5 text-brand-mid-grey hover:bg-brand-off-white disabled:opacity-40 dark:hover:bg-[#2c2c2c]"
+            className="-mr-1 flex size-9 shrink-0 items-center justify-center rounded-lg text-brand-mid-grey hover:bg-brand-off-white disabled:opacity-40 dark:hover:bg-[#2c2c2c]"
           >
             <X className="size-5" aria-hidden />
           </button>
@@ -115,7 +115,7 @@ export function PayoutDialog({ onSaved, onClose }: {
 
         <form
           onSubmit={e => { e.preventDefault(); void submit(); }}
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5"
+          className="safe-bottom-bar min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pt-5"
         >
           {/* The corridor. Hidden while there is only one — a select with a single
               option is noise — but it is what drives the bank list, the phone's dialling

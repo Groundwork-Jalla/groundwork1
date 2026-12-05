@@ -1,4 +1,5 @@
 import { useT } from '@/lib/i18n';
+import { homePathFor } from '@/lib/auth/home-path';
 import { fetchProjectTeamAccess } from '@/lib/supabase/project-team';
 import { AppShell } from '@/components/shell/AppShell';
 import { CLIENT_NAV, ADMIN_NAV } from '@/components/shell/nav-config';
@@ -63,7 +64,7 @@ type Gate = { signed: boolean; decided: boolean; complete: boolean } | null;
 
 export default function WorkLayout() {
   const t = useT();
-  const { session, loading, isContractor, rolesChecked, user, signOut, accountRole } = useAuth();
+  const { session, loading, isAdmin, isVerifier, isContractor, rolesChecked, user, signOut, accountRole } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [gate, setGate] = useState<Gate>(null);
@@ -91,8 +92,8 @@ export default function WorkLayout() {
       navigate(`/auth/login?redirect=${encodeURIComponent(location.pathname + location.search + (location.hash ?? ''))}`, { replace: true });
       return;
     }
-    if (resolved && !allowed) navigate('/dashboard', { replace: true });
-  }, [loading, session, resolved, allowed, navigate, location.pathname, location.search, location.hash]);
+    if (resolved && !allowed) navigate(homePathFor({ isAdmin, isContractor, isVerifier }), { replace: true });
+  }, [loading, session, resolved, allowed, isAdmin, isContractor, isVerifier, navigate, location.pathname, location.search, location.hash]);
 
   // Has the agreement been signed? Asked once the role is settled, and never allowed to
   // fail closed: a read that errors, or a database without 116, leaves the surface open.

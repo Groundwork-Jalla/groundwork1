@@ -9,7 +9,7 @@ export function BuildingTypeField() {
   const t = useT();
   const labels = useDomainLabels();
   return <select aria-label={t('preview.sub.buildingType')} value={data.buildingType ?? ''}
-    className="w-full rounded-lg border border-brand-border-grey bg-white px-3 py-2 text-sm text-brand-near-black dark:text-white"
+    className="w-full rounded-lg border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm text-brand-near-black dark:text-white"
     onChange={event => { const patch = buildingTypePatch(event.target.value); if (patch) update(patch); }}>
     <option value="" disabled>{t('preview.sub.buildingType')}</option>
     {Object.entries(BUILDING_TYPES_BY_PROJECT).map(([projectType, types]) => <optgroup key={projectType} label={labels.projectType(projectType as ProjectType)}>

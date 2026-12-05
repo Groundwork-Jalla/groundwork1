@@ -107,10 +107,16 @@ export default function AuthLayout() {
   return (
     <div className="h-dvh overflow-hidden flex flex-col md:flex-row">
       {/* Left — dark branding panel */}
-      {/* Mobile: compact header bar | Desktop: full 50% panel with drawing */}
-      <div className="relative bg-brand-near-black text-white shrink-0 overflow-hidden
-                      flex items-center px-6 py-4
+      {/* Mobile: compact safe-area header bar | Desktop: full 50% panel with drawing */}
+      <div className="safe-top relative bg-brand-near-black text-white shrink-0 overflow-hidden
                       md:w-1/2 md:h-full md:block md:p-0">
+        <div className="flex items-center justify-between px-5 py-3.5 md:hidden">
+          <GroundworkLogo variant="light" size="md" />
+          <div className="flex items-center gap-1.5">
+            <LanguageToggle compact onDark />
+            <ThemeToggle compact onDark />
+          </div>
+        </div>
 
         {/* Architectural drawing — desktop only */}
         <div className="hidden md:block absolute inset-0">
@@ -126,15 +132,14 @@ export default function AuthLayout() {
           }}
         />
 
-        {/* Logo — inline on mobile, absolute top-left on desktop */}
+        {/* Logo — desktop top-left */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
-          className="relative z-10 md:absolute md:top-0 md:left-0 md:px-6 md:py-4"
+          className="hidden md:block relative z-10 md:absolute md:top-0 md:left-0 md:px-6 md:py-4"
         >
-          <GroundworkLogo variant="light" size="md" className="md:hidden" />
-          <GroundworkLogo variant="light" size="lg" className="hidden md:inline-flex" />
+          <GroundworkLogo variant="light" size="lg" className="inline-flex" />
         </motion.div>
 
         {/* Tagline — bottom-right, desktop only */}
@@ -145,11 +150,11 @@ export default function AuthLayout() {
 
       {/* Right — form panel */}
       <div className="flex-1 md:w-1/2 bg-white overflow-y-auto relative">
-        <div className="absolute top-4 right-4 z-10 flex items-center gap-1.5">
+        <div className="hidden md:flex absolute top-4 right-4 z-10 items-center gap-1.5">
           <LanguageToggle segmented />
           <ThemeToggle compact />
         </div>
-        <div className="min-h-full flex items-center justify-center px-6 py-8">
+        <div className="safe-bottom-bar min-h-full flex items-center justify-center px-5 py-7 sm:px-6 sm:py-8">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}

@@ -12,8 +12,11 @@ const NATIVE_CAPACITOR_ORIGINS = new Set([
   'capacitor://localhost',
   'ionic://localhost',
   'https://localhost',
-  'http://localhost',
 ]);
+
+function isProductionEnv(): boolean {
+  return process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+}
 
 function configuredSiteOrigin(): string | null {
   const raw = process.env.PUBLIC_SITE_URL?.trim();
@@ -28,6 +31,7 @@ function configuredSiteOrigin(): string | null {
 export function isAllowedCorsOrigin(origin: string | undefined | null): boolean {
   if (!origin) return false;
   if (NATIVE_CAPACITOR_ORIGINS.has(origin)) return true;
+  if (!isProductionEnv() && origin === 'http://localhost') return true;
   const site = configuredSiteOrigin();
   if (site && origin === site) return true;
   return false;

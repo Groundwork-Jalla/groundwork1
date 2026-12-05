@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase/client';
 import { useT } from '@/lib/i18n';
 import { PhoneField } from '@/components/ui/PhoneField';
+import { LanguageToggle } from '@/components/ui/LanguageToggle';
 import { errorMessage } from '@/lib/errors';
 
 /**
@@ -85,7 +86,7 @@ export default function VerifierSettings() {
           </label>
           <input
             id="v-name" value={fullName} onChange={e => setFullName(e.target.value)}
-            className="w-full rounded-lg border border-brand-border-grey bg-white px-3 py-2 text-sm dark:border-[#444] dark:bg-[#1e1e1e] dark:text-white"
+            className="w-full rounded-lg border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm dark:border-[#444] dark:bg-[#1e1e1e] dark:text-white"
           />
         </div>
 
@@ -119,6 +120,12 @@ export default function VerifierSettings() {
           </span>}
         </div>
       </form>
+      <div className="flex items-center justify-between gap-4 rounded-2xl border border-brand-border-grey dark:border-[#2c2c2c] p-5">
+        <span className="text-xs font-semibold text-brand-near-black dark:text-white">
+          {t('profile.language')}
+        </span>
+        <LanguageToggle segmented />
+      </div>
       <WhatsAppConsent />
     </div>
   );

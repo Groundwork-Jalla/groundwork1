@@ -22,6 +22,8 @@ import { GenderField } from "@/components/auth/GenderField";
 import { PasswordField } from '@/components/ui/PasswordField';
 import { projectAuthCallbackUrl, readProjectInvitation, rememberProjectInvitation, safeAuthReturn, withProjectInvitation } from '@/lib/auth/project-invitation';
 import { useProjectInvitationRole } from '@/hooks/useProjectInvitationRole';
+import { authCallbackOrigin, isNativeApp } from '@/lib/mobile/runtime';
+import { translateAuthError } from '@/lib/auth/auth-error';
 
 export default function Signup() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -85,7 +87,7 @@ export default function Signup() {
     const { error } = await supabase.auth.resend({
       type: "signup",
       email,
-      options: { emailRedirectTo: projectAuthCallbackUrl(window.location.origin, searchParams.toString()) },
+      options: { emailRedirectTo: projectAuthCallbackUrl(authCallbackOrigin(), searchParams.toString()) },
     });
     setResending(false);
     setResendMsg(error ? t('auth.signup.resendErr') : t('auth.signup.resentOk'));
@@ -93,9 +95,20 @@ export default function Signup() {
   }
 
   async function handleGoogleSignUp() {
+    if (isNativeApp()) {
+      const { data } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: "com.tryjalla.groundwork://auth/callback",
+          skipBrowserRedirect: true,
+        },
+      });
+      if (data?.url) window.open(data.url, "_blank", "noopener,noreferrer");
+      return;
+    }
     await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: projectAuthCallbackUrl(window.location.origin, searchParams.toString()) },
+      options: { redirectTo: projectAuthCallbackUrl(authCallbackOrigin(), searchParams.toString()) },
     });
   }
 
@@ -144,7 +157,7 @@ export default function Signup() {
       password,
       options: {
         data: signupMetadata(fullName, canonicalPhone, null, gender || null),
-        emailRedirectTo: projectAuthCallbackUrl(window.location.origin, searchParams.toString()),
+        emailRedirectTo: projectAuthCallbackUrl(authCallbackOrigin(), searchParams.toString()),
       },
     });
     setSubmitting(false);
@@ -152,7 +165,7 @@ export default function Signup() {
     if (error) {
       setError(
         error.message && error.message !== "{}"
-          ? error.message
+          ? translateAuthError(error.message, t)
           : t('auth.signup.errGeneric'),
       );
       return;
@@ -161,7 +174,7 @@ export default function Signup() {
     // Instant sign-in path (email confirmation disabled)
     if (data.session) {
       // Keep navigation relative so native Capacitor WebViews stay inside the local bundle.
-      const callback = new URL(projectAuthCallbackUrl(window.location.origin, searchParams.toString()));
+      const callback = new URL(projectAuthCallbackUrl(authCallbackOrigin(), searchParams.toString()));
       window.location.href = `${callback.pathname}${callback.search}${callback.hash}`;
       return;
     }

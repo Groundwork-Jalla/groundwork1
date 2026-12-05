@@ -1,6 +1,7 @@
 import { readUploadedReceipt } from './receipt-reader';
 import { canonicalReceiptAmount, MAX_RECEIPT_BYTES, RECEIPT_ACCEPT } from '@/lib/payments/receipt-reading';
 import { supabase } from './client';
+import { compressImageForUpload } from '@/lib/mobile/compress-image';
 import { isMissingTable } from '@/lib/errors';
 import type { StageStatus } from '@/types/project';
 import { confirmedBillAmount } from '@/lib/budget/bill-budget';
@@ -384,9 +385,10 @@ export async function uploadStagePaymentReceipt(
   if (!slots) { slots = new Map(); stagedReceipts.set(file, slots); }
   let staged = slots.get(key);
   if (!staged) {
-    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-180);
+    const prepared = await compressImageForUpload(file);
+    const safe = prepared.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-180);
     const path = `${projectId}/receipts/${crypto.randomUUID()}_${safe}`;
-    const { error } = await supabase.storage.from('evidence').upload(path, file, { upsert: false });
+    const { error } = await supabase.storage.from('evidence').upload(path, prepared, { upsert: false });
     if (error) throw error;
     staged = { path }; slots.set(key, staged);
   }

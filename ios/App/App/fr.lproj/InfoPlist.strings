@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Groundwork utilise votre appareil photo pour prendre des photos d'avancement du chantier et des reçus de paiement.";
+"NSPhotoLibraryUsageDescription" = "Groundwork accède à votre photothèque pour joindre des photos de chantier, des plans et des reçus de paiement.";
+"NSPhotoLibraryAddUsageDescription" = "Groundwork enregistre les certificats et reçus téléchargés dans votre photothèque lorsque vous le demandez.";

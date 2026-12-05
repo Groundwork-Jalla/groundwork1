@@ -252,8 +252,8 @@ export function ProjectChat({ projectId, currentUserId, currentUserName }: Proje
             disabled={sending}
             aria-label={t('a11y.typeMessage')}
             className={cn(
-              'flex-1 rounded-xl border border-brand-border-grey bg-brand-off-white',
-              'px-4 py-2.5 text-sm font-sans text-brand-near-black placeholder:text-brand-mid-grey',
+              'min-w-0 flex-1 rounded-xl border border-brand-border-grey bg-brand-off-white',
+              'px-4 py-2.5 text-base sm:text-sm font-sans text-brand-near-black placeholder:text-brand-mid-grey',
               'outline-none focus:ring-2 focus:ring-brand-near-black/20 focus:border-brand-near-black/40',
               'transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
             )}

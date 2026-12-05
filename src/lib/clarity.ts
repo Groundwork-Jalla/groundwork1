@@ -89,12 +89,27 @@ export function ClarityTracker() {
     }
 
     document.documentElement.removeAttribute('data-clarity-mask');
-    ensureClarityLoaded(CLARITY_ID);
-    try {
-      window.clarity?.('set', 'surface', claritySurfaceForPath(location.pathname));
-    } catch {
-      // Never allow analytics to disturb product flows.
+    const trigger = () => {
+      ensureClarityLoaded(CLARITY_ID);
+      try {
+        window.clarity?.('set', 'surface', claritySurfaceForPath(location.pathname));
+      } catch {
+        // Never allow analytics to disturb product flows.
+      }
+    };
+    if (clarityInjected) {
+      trigger();
+      return;
     }
+    if ('requestIdleCallback' in window) {
+      const id = (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number })
+        .requestIdleCallback(trigger, { timeout: 2500 });
+      return () => {
+        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
+      };
+    }
+    const timer = setTimeout(trigger, 1500);
+    return () => clearTimeout(timer);
   }, [location.pathname]);
 
   return null;

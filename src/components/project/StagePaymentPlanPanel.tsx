@@ -165,7 +165,7 @@ export function StagePaymentPlanPanel({ stageId, isContractor, readOnly, canUplo
       <label className="block font-medium">{t('project.paymentPlan.firstAmount', { currency: context.currency })}
         <input inputMode="decimal" aria-label={t('project.paymentPlan.firstAmount', { currency: context.currency })} value={form.first}
           onChange={event => { const raw = event.target.value; edit({ stage: stageId, first: /^[\d.,\s]*$/.test(raw) ? normaliseBudgetInput(raw, lang) : raw }); setError(null); }}
-          className={`mt-1 block w-full rounded-lg border bg-white p-2 font-mono dark:bg-[#141414] ${clientPresentation ? 'min-h-11 text-base sm:text-sm' : ''}`}/>
+          className={`mt-1 block w-full rounded-lg border bg-white px-3 py-2 font-mono text-base sm:text-sm dark:bg-[#141414] ${clientPresentation ? 'min-h-11' : 'min-h-10'}`}/>
       </label>
       <p>{t('project.paymentPlan.secondAmount', { amount: amount(typedSplit?.second ?? (Number(typed) >= due ? '0' : context.stage_amount)) })}</p>
       <div className="flex flex-wrap items-center gap-2">
@@ -202,7 +202,7 @@ export function StagePaymentPlanPanel({ stageId, isContractor, readOnly, canUplo
       {!isContractor && !readOnly && canUpload && split && split.status !== 'declined' && installment?.stage === stageId && (choosing === stageId
         ? <label className="block font-semibold">{t('project.paymentPlan.receiptFor')}
           <select value={installment.value} autoFocus onChange={event => choose(Number(event.target.value) as 1 | 2)}
-            className={`mt-1 block w-full rounded-lg border bg-white p-2 dark:bg-[#141414] ${clientPresentation ? 'min-h-11 text-base sm:text-sm' : ''}`}>
+            className={`mt-1 block w-full rounded-lg border bg-white px-3 py-2 text-base sm:text-sm dark:bg-[#141414] ${clientPresentation ? 'min-h-11' : 'min-h-10'}`}>
             <option value="1">{t('project.paymentPlan.installment', { n: 1 })}</option><option value="2">{t('project.paymentPlan.installment', { n: 2 })}</option>
           </select></label>
         : <p data-receipt-installment={installment.value}>{t('project.paymentPlan.receiptForInstallment', { n: installment.value })}{' '}

@@ -131,14 +131,14 @@ export function VoiceRecorder({ onRecorded, disabled }: {
       <button
         type="button" onClick={() => stop(true)}
         aria-label={t('chat.voice.discard')} title={t('chat.voice.discard')}
-        className="rounded p-1 text-brand-mid-grey hover:text-state-alert"
+        className="flex size-8 items-center justify-center rounded-lg text-brand-mid-grey hover:bg-black/5 hover:text-state-alert"
       >
         <Trash2 className="size-3.5" aria-hidden />
       </button>
       <button
         type="button" onClick={() => stop(false)}
         aria-label={t('chat.voice.stop')} title={t('chat.voice.stop')}
-        className="rounded p-1 text-brand-near-black dark:text-white"
+        className="flex size-8 items-center justify-center rounded-lg text-brand-near-black hover:bg-black/5 dark:text-white"
       >
         <Square className="size-3.5 fill-current" aria-hidden />
       </button>

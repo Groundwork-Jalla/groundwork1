@@ -74,7 +74,7 @@ export function NotificationBell({ userId }: NotificationBellProps) {
         onClick={() => setOpen(p => !p)}
         aria-label={`${t('nav.notifications')}${unreadCount > 0 ? `, ${t('notifications.unreadCount', { count: unreadCount })}` : ''}`}
         aria-expanded={open}
-        className="relative flex size-8 items-center justify-center rounded-full hover:bg-brand-off-white dark:hover:bg-[#2c2c2c] transition-colors"
+        className="relative flex size-9 items-center justify-center rounded-full hover:bg-brand-off-white dark:hover:bg-[#2c2c2c] transition-colors"
       >
         <Bell className="size-4.5 text-brand-mid-grey" />
         {unreadCount > 0 && (
@@ -94,7 +94,7 @@ export function NotificationBell({ userId }: NotificationBellProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -4 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
-            className="fixed inset-x-4 top-16 z-50 flex max-h-[calc(100dvh-5rem)] flex-col overflow-hidden rounded-2xl border border-brand-border-grey bg-white shadow-lg dark:border-[#2c2c2c] dark:bg-[#1e1e1e] sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-80"
+            className="fixed inset-x-4 top-[calc(4.5rem+env(safe-area-inset-top,0px))] z-50 flex max-h-[calc(100dvh-6rem-env(safe-area-inset-top,0px))] flex-col overflow-hidden rounded-2xl border border-brand-border-grey bg-white shadow-lg dark:border-[#2c2c2c] dark:bg-[#1e1e1e] sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-80"
           >
             {/* Header */}
             <div className="flex shrink-0 items-center justify-between px-4 py-3 border-b border-brand-border-grey dark:border-[#2c2c2c]">

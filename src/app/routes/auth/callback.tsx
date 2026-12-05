@@ -13,7 +13,8 @@ import { mustChangePassword, FORCED_PASSWORD_PATH } from "@/lib/auth/provisioned
 import { INVITED_PASSWORD_PATH, passwordSetupPathForLink } from "@/lib/auth/password-setup-link";
 import { signupIntentOf } from "@/lib/auth/signup-account";
 import { completeProjectInvitation } from '@/lib/auth/complete-project-invitation';
-import { authCallbackOrigin } from '@/lib/mobile/runtime';
+import { authCallbackOrigin, isNativeApp } from '@/lib/mobile/runtime';
+import { translateAuthError } from '@/lib/auth/auth-error';
 import {
   projectAuthCallbackUrl, projectInvitationError, projectInvitationPath, readProjectInvitation,
   rememberProjectInvitation, safeAuthReturn, withProjectInvitation,
@@ -140,7 +141,7 @@ export default function AuthCallback() {
       const authError = params.get("error_description") ?? params.get("error")
         ?? hash.get("error_description") ?? hash.get("error");
       if (authError) {
-        setError(authError);
+        setError(translateAuthError(authError, t));
         // otp_expired is the one we can actually act on: the link was single-use and is
         // now spent, so the way out is a fresh email, not a login they cannot complete.
         setExpired((params.get("error_code") ?? hash.get("error_code")) === "otp_expired");
@@ -149,7 +150,8 @@ export default function AuthCallback() {
 
       const tokenHash = params.get("token_hash");
       const type = otpType(params.get("type"));
-      const hasCode = !!params.get("code");
+      const code = params.get("code");
+      const hasCode = !!code;
       const hasHashToken = hash.has("access_token") || hash.has("refresh_token");
 
       // Whether this is a password reset is decided in continueAfterAuth, from three
@@ -168,13 +170,24 @@ export default function AuthCallback() {
           token_hash: tokenHash, type,
         });
         if (otpError) {
-          setError(otpError.message);
+          setError(translateAuthError(otpError.message, t));
           setExpired(otpError.code === 'otp_expired');
           return;
         }
         session = data.session;
       } else if (hasCode || hasHashToken) {
-        session = await waitForSession();
+        if (hasCode && code && isNativeApp()) {
+          // On a warm Capacitor WebView, `appUrlOpen` navigates here without reloading
+          // the page, so `detectSessionInUrl` never saw `?code=`. Wait briefly for any
+          // cold-start exchange first, then exchange explicitly if still signed out.
+          session = await waitForSession(800);
+          if (!session) {
+            const { data } = await supabase.auth.exchangeCodeForSession(code);
+            session = data.session ?? null;
+          }
+        } else {
+          session = await waitForSession();
+        }
       } else {
         // detectSessionInUrl can strip ?code= from the URL before this effect runs
         // while the PKCE exchange is still in flight; wait briefly instead of bouncing

@@ -322,7 +322,7 @@ function Field({ label, value, onChange, hint }: {
     <label className="block border-t border-brand-border-grey py-3 dark:border-[#2c2c2c]">
       <span className="mb-1.5 block text-xs font-semibold text-brand-near-black dark:text-white">{label}</span>
       <input value={value} onChange={e => onChange(e.target.value)}
-        className="h-9 w-full rounded-lg border border-brand-border-grey bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-brand-near-black/20 dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white" />
+        className="h-10 w-full rounded-lg border border-brand-border-grey bg-white px-3 text-base sm:text-sm outline-none focus:ring-2 focus:ring-brand-near-black/20 dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white" />
       {hint && <span className="mt-1 block text-[11px] text-brand-mid-grey">{hint}</span>}
     </label>
   );

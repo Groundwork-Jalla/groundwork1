@@ -45,7 +45,7 @@ function NumberCell({
       }}
       onBlur={() => setRaw(null)}
       className={cn(
-        'w-full rounded-lg border bg-transparent px-2 py-1 text-xs tabular-nums',
+        'min-h-9 w-full rounded-lg border bg-transparent px-2.5 py-1.5 text-base sm:text-xs tabular-nums',
         'focus:outline-none focus:border-brand-near-black dark:focus:border-white',
         align === 'right' ? 'text-right' : 'text-left',
         dirty
@@ -160,7 +160,7 @@ export function LineGrid({
                       onClick={() => reset(l.code)}
                       title={t('takeoff.resetLine')}
                       aria-label={t('takeoff.resetLine')}
-                      className="text-brand-mid-grey transition-colors hover:text-brand-near-black dark:hover:text-white"
+                      className="inline-flex size-8 items-center justify-center rounded-lg text-brand-mid-grey transition-colors hover:bg-brand-off-white hover:text-brand-near-black dark:hover:bg-[#2c2c2c] dark:hover:text-white"
                     >
                       <RotateCcw className="size-3.5" />
                     </button>

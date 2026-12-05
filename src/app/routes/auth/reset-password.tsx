@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { useT } from "@/lib/i18n";
 import { rememberEmailRequest } from "@/lib/auth/last-email-request";
 import { authCallbackOrigin } from "@/lib/mobile/runtime";
+import { translateAuthError } from "@/lib/auth/auth-error";
 
 export default function ResetPassword() {
   const t = useT();
@@ -31,7 +32,7 @@ export default function ResetPassword() {
     });
     setSubmitting(false);
     if (error) {
-      setError(error.message);
+      setError(translateAuthError(error.message, t));
       return;
     }
     // So /auth/callback can offer a real resend if this link is spent or opened on

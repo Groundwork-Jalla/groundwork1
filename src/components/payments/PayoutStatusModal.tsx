@@ -54,7 +54,7 @@ export default function PayoutStatusModal({
       {open && (
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 backdrop-blur-sm p-4"
           onClick={onClose}
         >
           <motion.div
@@ -63,12 +63,12 @@ export default function PayoutStatusModal({
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             onClick={e => e.stopPropagation()}
-            className="w-full max-w-lg"
+            className="my-auto max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl"
           >
             {/* Dark step-flow header */}
             <div className="rounded-t-2xl bg-brand-near-black text-white px-6 pt-5 pb-6 relative">
-              <button type="button" onClick={onClose}
-                className="absolute top-4 right-4 flex size-7 items-center justify-center rounded-lg text-white/50 hover:bg-white/10 transition-colors">
+              <button type="button" onClick={onClose} aria-label={t('common.close')}
+                className="absolute top-3.5 right-3.5 flex size-9 items-center justify-center rounded-lg text-white/60 hover:bg-white/10 transition-colors">
                 <X className="size-4" />
               </button>
               <div className="flex items-center justify-between mb-5">

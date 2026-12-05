@@ -26,10 +26,10 @@ export default function CTASection() {
             width, and the button stretches to match. Centred by the section's
             text-center, so no extra centring is needed on the column itself. */}
         <div className="flex w-full flex-col items-stretch sm:inline-flex sm:w-auto">
-        <Button asChild className="w-full bg-white text-brand-near-black font-bold text-sm px-8 h-auto py-4 hover:bg-brand-pale group">
+        <Button asChild className="w-full bg-white text-brand-near-black font-bold text-sm px-5 sm:px-8 h-auto py-4 whitespace-normal text-center hover:bg-brand-pale group">
           <Link to={join} className="flex items-center justify-center gap-1.5">
             {t('landing.signup.cta')}
-            <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+            <ArrowRight className="size-3.5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
         </Button>
 
@@ -52,7 +52,7 @@ export default function CTASection() {
           <Button
             asChild
             variant="outline"
-            className="w-full border-white/25 bg-transparent px-8 py-4 h-auto text-sm font-semibold text-white hover:bg-white/10 hover:text-white sm:w-auto"
+            className="w-full border-white/25 bg-transparent px-5 sm:px-8 py-4 h-auto text-sm font-semibold text-white whitespace-normal text-center hover:bg-white/10 hover:text-white sm:w-auto"
           >
             {/* The sign-up page with the contractor option chosen — Philip's point 2.
                 Named outright, not derived from `join`, which may be the log-in page

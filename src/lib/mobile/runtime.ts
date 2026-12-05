@@ -18,7 +18,11 @@ export interface CapacitorGlobal {
         eventName: string,
         listener: (event: Record<string, unknown>) => void,
       ) => Promise<{ remove: () => Promise<void> }> | { remove: () => void };
+      getLaunchUrl?: () => Promise<{ url?: string } | undefined>;
       exitApp?: () => Promise<void>;
+    };
+    SystemBars?: {
+      setStyle?: (options: { style: 'DARK' | 'LIGHT' | 'DEFAULT' }) => Promise<void>;
     };
     StatusBar?: {
       setStyle?: (options: { style: 'DARK' | 'LIGHT' | 'DEFAULT' }) => Promise<void>;
@@ -139,7 +143,7 @@ export function parseNativeDeepLink(
     const hostPart = parsed.host ? `/${parsed.host}` : '';
     const pathPart = parsed.pathname && parsed.pathname !== '/' ? parsed.pathname : '';
     internalPath = `${hostPart}${pathPart || (hostPart ? '' : '/')}${parsed.search}${parsed.hash}`;
-  } else if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+  } else if (parsed.protocol === 'https:') {
     const allowed = new Set([...DEFAULT_ALLOWED_HOSTS, ...extraAllowedHosts.map(h => h.toLowerCase())]);
     const configured = envValue('VITE_PUBLIC_APP_ORIGIN') || envValue('VITE_API_ORIGIN');
     if (configured) {

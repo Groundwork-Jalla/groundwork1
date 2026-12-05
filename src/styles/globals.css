@@ -249,12 +249,19 @@ html.dark .auth-panel-left {
 
 /* ── Mobile / Capacitor Safe-Area Utilities ──────────────
    Evaluate to 0px on desktop & standard browsers; automatically clear
-   iPhone Dynamic Island / notch and gesture home-indicator on mobile & native apps. */
+   iPhone Dynamic Island / notch, Android API 35/36 edge-to-edge bars,
+   and gesture home-indicator on mobile & native apps. */
 .safe-top {
   padding-top: env(safe-area-inset-top, 0px);
 }
+.safe-top-bar {
+  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+}
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.safe-bottom-bar {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 .safe-x {
   padding-left: env(safe-area-inset-left, 0px);
@@ -265,4 +272,14 @@ html.native-app,
 html.native-app body {
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Guarantee 16px minimum font size on all form controls on mobile (< 640px)
+   so iOS Safari and Capacitor WKWebView never auto-zoom when focusing an input. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
 }

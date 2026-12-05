@@ -20,8 +20,7 @@ export default function ProgressDots() {
               onClick={() => done && goTo(n)}
               disabled={!done}
               aria-label={`Step ${n}`}
-              className="relative flex items-center justify-center focus:outline-none"
-              style={{ width: 20, height: 20 }}
+              className="relative flex size-8 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green"
             >
               {current ? (
                 <motion.span

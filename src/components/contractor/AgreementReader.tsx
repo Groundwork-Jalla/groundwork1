@@ -84,10 +84,10 @@ export function AgreementReader({ doc, onAccept, onClose, busy, error }: {
       className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/50 p-0 sm:items-center sm:p-6"
       role="dialog" aria-modal="true" aria-label={t(`contractorOnboarding.doc.${doc}` as never)}
     >
-      <div className="flex h-full w-full max-w-3xl flex-col overflow-hidden bg-white shadow-xl dark:bg-[#1e1e1e] sm:h-[90vh] sm:rounded-2xl">
+      <div className="safe-bottom flex h-full w-full max-w-3xl flex-col overflow-hidden bg-white shadow-xl dark:bg-[#1e1e1e] sm:h-[90dvh] sm:rounded-2xl sm:pb-0">
 
         {/* ── Header ── */}
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-brand-border-grey px-5 py-4 dark:border-[#2c2c2c] sm:px-7">
+        <header className="safe-top-bar flex shrink-0 items-start justify-between gap-4 border-b border-brand-border-grey px-5 pb-4 dark:border-[#2c2c2c] sm:px-7 sm:py-4">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-mid-grey">
               {t('contractorOnboarding.readerEyebrow')}

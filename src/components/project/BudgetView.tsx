@@ -110,9 +110,9 @@ function OverviewBar({
         onClick={() => openable && setOpen(o => !o)}
         aria-expanded={openable ? open : undefined}
         disabled={!openable}
-        className="flex w-full items-center gap-3 py-1.5 text-left transition-colors enabled:hover:bg-brand-off-white/60 dark:enabled:hover:bg-[#242424]"
+        className="flex w-full items-center gap-2 sm:gap-3 py-1.5 text-left transition-colors enabled:hover:bg-brand-off-white/60 dark:enabled:hover:bg-[#242424]"
       >
-        <span className="flex w-28 shrink-0 items-center gap-1.5">
+        <span className="flex w-24 sm:w-28 shrink-0 items-center gap-1.5">
           <ChevronRight className={cn(
             'size-3 shrink-0 text-brand-mid-grey transition-transform',
             open && 'rotate-90',
@@ -121,7 +121,7 @@ function OverviewBar({
           <span className="size-2 shrink-0 rounded-sm" style={{ backgroundColor: color }} />
           <span className="truncate text-xs text-brand-mid-grey">{label}</span>
         </span>
-        <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-brand-light-grey dark:bg-[#282828]">
+        <span className="relative h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-brand-light-grey dark:bg-[#282828]">
           <motion.span
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
@@ -130,7 +130,7 @@ function OverviewBar({
             className="absolute inset-y-0 left-0 rounded-full"
           />
         </span>
-        <span className="w-20 shrink-0 text-right text-xs font-medium tabular-nums text-brand-near-black dark:text-white">
+        <span className="shrink-0 text-right text-xs font-medium tabular-nums text-brand-near-black dark:text-white">
           <MoneyValue usd={amount} />
         </span>
         <span className="w-7 shrink-0 text-right text-[10px] tabular-nums text-brand-mid-grey">
@@ -314,7 +314,7 @@ export default function BudgetView({ project, stages, payments, showMilestoneBuc
     >
       {/* ── Section 1: Budget Overview Card ────────────────── */}
       <div className="rounded-xl border border-brand-border-grey p-5">
-        <div className="flex items-center justify-between mb-1 gap-3">
+        <div className="flex flex-wrap items-center justify-between mb-1 gap-2 sm:gap-3">
           <p className="text-sm font-medium text-brand-near-black">{t((project.pricing_revision ?? 0)>0 ? 'project.priceChanges.approvedTotal' : project.budget_source === 'boq' ? 'project.review.confirmedBillTotal' : 'project.costing.budgetEstimate')}</p>
           <div className="flex items-center gap-3 shrink-0">
             <p className="text-xs text-brand-mid-grey">{t(project.budget_source === 'boq' || (project.pricing_revision ?? 0)>0 ? 'project.review.savedUsdRate' : 'project.costing.usdIndicative')}</p>

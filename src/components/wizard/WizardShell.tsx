@@ -99,37 +99,40 @@ export default function WizardShell({
   }
 
   return (
-    <div className="h-screen bg-white flex overflow-hidden">
+    <div className="h-dvh bg-white flex overflow-hidden">
       {/* ─── Left panel (form) ─────────────────────────────── */}
-      <div className="flex flex-col flex-1 min-w-0 h-screen">
+      <div className="flex flex-col flex-1 min-w-0 h-dvh">
         {/* Header */}
-        <header className="shrink-0 flex items-center justify-between px-6 sm:px-10 py-4 border-b border-brand-border-grey">
-          <GroundworkLogo linkTo={exitTo} />
-          {/* Mobile progress bar */}
-          <div className="flex-1 mx-6 md:hidden">
-            <ProgressBar />
+        <header className="safe-top shrink-0 border-b border-brand-border-grey">
+          <div className="flex items-center justify-between gap-2 px-4 sm:px-10 py-3 sm:py-4">
+            <span className="shrink-0 sm:hidden"><GroundworkLogo linkTo={exitTo} size="sm" /></span>
+            <span className="hidden shrink-0 sm:inline-flex"><GroundworkLogo linkTo={exitTo} /></span>
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <LanguageToggle compact />
+              <ThemeToggle compact />
+              {!isFirst || onBack ? (
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  disabled={isSubmitting}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 py-1.5 text-xs sm:text-sm text-brand-mid-grey hover:bg-brand-off-white hover:text-brand-near-black transition-colors disabled:opacity-40 whitespace-nowrap"
+                >
+                  <ArrowLeft className="size-3.5" />
+                  {t('common.back')}
+                </button>
+              ) : (
+                <Link
+                  to={exitTo}
+                  className="inline-flex min-h-9 items-center rounded-lg px-2 py-1.5 text-xs sm:text-sm text-brand-mid-grey hover:bg-brand-off-white hover:text-brand-near-black transition-colors whitespace-nowrap"
+                >
+                  ← {t('common.cancel')}
+                </Link>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <LanguageToggle compact />
-            <ThemeToggle compact />
-            {!isFirst || onBack ? (
-              <button
-                type="button"
-                onClick={handleBack}
-                disabled={isSubmitting}
-                className="text-sm text-brand-mid-grey hover:text-brand-near-black transition-colors disabled:opacity-40 flex items-center gap-1"
-              >
-                <ArrowLeft className="size-3.5" />
-                {t('common.back')}
-              </button>
-            ) : (
-              <Link
-                to={exitTo}
-                className="text-sm text-brand-mid-grey hover:text-brand-near-black transition-colors"
-              >
-                ← {t('common.cancel')}
-              </Link>
-            )}
+          {/* Mobile progress bar — dedicated full-width row so it never squishes on 360px phones */}
+          <div className="px-4 pb-3 md:hidden">
+            <ProgressBar />
           </div>
         </header>
 
@@ -174,7 +177,7 @@ export default function WizardShell({
         </main>
 
         {/* Footer */}
-        <footer className="shrink-0 px-6 sm:px-10 py-4 border-t border-brand-border-grey">
+        <footer className="safe-bottom-bar shrink-0 px-4 sm:px-10 pt-3 sm:pt-4 border-t border-brand-border-grey">
           <div className={cn("w-full mx-auto flex items-center justify-end gap-3", measure)}>
             {!hideContinue && (
               <Button
@@ -198,7 +201,7 @@ export default function WizardShell({
       </div>
 
       {/* ─── Right panel (preview) ─────────────────────────── */}
-      <aside className="hidden md:flex flex-col w-1/2 shrink-0 border-l border-brand-border-grey dark:border-[#2c2c2c] bg-brand-off-white dark:bg-[#111] h-screen">
+      <aside className="hidden md:flex flex-col w-1/2 shrink-0 border-l border-brand-border-grey dark:border-[#2c2c2c] bg-brand-off-white dark:bg-[#111] h-dvh">
         {/* Progress bar */}
         <div className="shrink-0 px-8 pt-6 pb-4 border-b border-brand-border-grey">
           <ProgressBar />

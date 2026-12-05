@@ -38,13 +38,13 @@ export function SiteNav() {
       initial={{ y: -60, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease: 'easeOut' }}
-      className="sticky top-0 z-50 border-b border-white/10 bg-brand-near-black backdrop-blur-lg"
+      className="safe-top sticky top-0 z-50 border-b border-white/10 bg-brand-near-black backdrop-blur-lg"
     >
-      <div className="mx-auto flex max-w-275 items-center justify-between px-3 py-3.5 sm:px-7">
+      <div className="mx-auto flex max-w-275 items-center justify-between gap-2 px-3 py-3 sm:px-7 sm:py-3.5">
         <div className="flex min-w-0 items-center gap-7">
-          {/* The wordmark is the largest fixed element in the bar. One size down
-              below sm buys the ~20px that keeps both CTAs on screen at 320px. */}
-          <span className="sm:hidden"><GroundworkLogo variant="light" size="lg" linkTo={home} /></span>
+          {/* The wordmark is the largest fixed element in the bar. Sizing down
+              below sm keeps both EN and FR CTAs on screen cleanly at 360px. */}
+          <span className="sm:hidden"><GroundworkLogo variant="light" size="md" linkTo={home} /></span>
           <span className="hidden sm:block"><GroundworkLogo variant="light" size="xl" linkTo={home} /></span>
           <div className="hidden items-center gap-6 lg:flex">
             {LINKS.map(({ to, labelKey }) => (
@@ -79,7 +79,7 @@ export function SiteNav() {
           <Button
             asChild
             variant="outline"
-            className="h-9 shrink-0 rounded-md border-white/20 bg-transparent px-2.5 text-[11px] font-medium text-white/75 hover:bg-white/10 hover:text-white sm:h-auto sm:px-4 sm:py-2 sm:text-xs"
+            className="h-9 shrink-0 rounded-md border-white/20 bg-transparent px-2 text-[11px] font-medium text-white/75 hover:bg-white/10 hover:text-white sm:h-auto sm:px-4 sm:py-2 sm:text-xs"
           >
             {/* The same page "Join for Free" sends a first-timer to, with the
                 contractor option already chosen — Philip's point 2. Named outright
@@ -104,7 +104,7 @@ export function SiteNav() {
               the moment anyone switched to dark mode. */}
           <Button
             asChild
-            className="group h-9 shrink-0 rounded-md bg-[#ffffff] px-3 text-[11px] font-bold text-[#0a0a0a] shadow-[0_1px_12px_rgba(255,255,255,0.18)] hover:bg-[#f0f0f0] sm:h-auto sm:px-7 sm:py-2.5 sm:text-[13px]"
+            className="group h-9 shrink-0 rounded-md bg-[#ffffff] px-2.5 text-[11px] font-bold text-[#0a0a0a] shadow-[0_1px_12px_rgba(255,255,255,0.18)] hover:bg-[#f0f0f0] sm:h-auto sm:px-7 sm:py-2.5 sm:text-[13px]"
           >
             {/* Destination follows the hero button — a browser that has signed in here
                 before gets the log-in page. The bar carries no separate log-in link, so

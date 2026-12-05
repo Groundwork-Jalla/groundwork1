@@ -7,6 +7,7 @@ import { FileIcon, formatFileSize } from '@/components/ui/FileIcon';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { supabase } from '@/lib/supabase/client';
 import { submitSiteUpdate, isSiteUpdatesUnavailable } from '@/lib/supabase/site-updates';
+import { compressImageForUpload } from '@/lib/mobile/compress-image';
 import { notifyAdmins } from '@/lib/supabase/notifications';
 import { trackEvent } from '@/lib/analytics';
 import {
@@ -183,7 +184,7 @@ export function EvidenceUpload({
       for (const file of files) {
         if (file.size > MAX_FILE_BYTES) {
           sizeErrs.push(
-            `"${file.name}" exceeds the 10 MB limit (${formatFileSize(file.size)}).`
+            t('evidence.exceedsLimit', { name: file.name, size: formatFileSize(file.size) })
           );
         } else {
           validFiles.push(file);
@@ -222,7 +223,8 @@ export function EvidenceUpload({
       const uploadedPaths: string[] = [];
 
       for (const entry of entries) {
-        const file = validFiles.find((f) => f.name === entry.name)!;
+        const rawFile = validFiles.find((f) => f.name === entry.name)!;
+        const file = await compressImageForUpload(rawFile);
         const storagePath = buildStoragePath(projectId, stageId, substageId, file.name);
 
         const stopAnimation = animateProgress(entry.id);
@@ -237,10 +239,10 @@ export function EvidenceUpload({
           console.error('[evidence upload] error:', error);
           updateFileProgress(entry.id, {
             progress: 0,
-            error: error.message ?? 'Upload failed.',
+            error: error.message ?? t('evidence.uploadFailed'),
             done: false,
           });
-          setGlobalError('One or more files failed to upload. Check errors below.');
+          setGlobalError(t('evidence.someUploadFailed'));
         } else {
           updateFileProgress(entry.id, { progress: 100, done: true, error: null });
           uploadedPaths.push(storagePath);
@@ -275,9 +277,7 @@ export function EvidenceUpload({
 
         if (dbError) {
           console.error('[evidence] could not record the upload:', dbError);
-          setGlobalError(
-            'Files uploaded but could not save references. Please refresh and try again.'
-          );
+          setGlobalError(t('evidence.saveRefsFailed'));
         } else {
           onUploadComplete(newUrls);
 
@@ -337,7 +337,7 @@ export function EvidenceUpload({
       .eq('id', substageId);
 
     if (error) {
-      setGlobalError('Could not remove file. Please try again.');
+      setGlobalError(t('evidence.removeFailed'));
     } else {
       onUploadComplete(newUrls);
       if (hasStorageLimit) {
@@ -386,7 +386,7 @@ export function EvidenceUpload({
           ) : (
             <Camera className="size-4" aria-hidden="true" />
           )}
-          <span>{uploading ? 'Uploading…' : 'Upload Evidence'}</span>
+          <span>{uploading ? t('common.uploading') : t('evidence.uploadBtn')}</span>
         </Button>
 
         {/* Storage usage bar (Self Verify only) */}
@@ -458,7 +458,7 @@ export function EvidenceUpload({
               aria-label={t('a11y.retryUpload')}
             >
               <RefreshCw className="size-3" aria-hidden="true" />
-              Retry
+              {t('common.retry')}
             </button>
           </motion.div>
         )}
@@ -528,7 +528,7 @@ export function EvidenceUpload({
       {existingUrls.length > 0 ? (
         <div className="mt-5">
           <p className="text-xs font-medium text-brand-mid-grey uppercase tracking-wide mb-3">
-            Uploaded files
+            {t('evidence.uploadedFiles')}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <AnimatePresence>
@@ -551,6 +551,7 @@ export function EvidenceUpload({
                           alt={item.fileName}
                           className="h-16 w-16 rounded-lg object-cover"
                           loading="lazy"
+                          decoding="async"
                         />
                       ) : (
                         <FileIcon
@@ -576,20 +577,20 @@ export function EvidenceUpload({
                     </div>
                   )}
 
-                  {/* Delete button */}
+                  {/* Delete button — always visible on touch devices, hover-revealed on desktop */}
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(item.path)}
                     className={cn(
-                      'absolute top-1.5 right-1.5 size-5 rounded-full',
-                      'bg-brand-green text-white flex items-center justify-center',
-                      'opacity-0 group-hover:opacity-100 focus-visible:opacity-100',
+                      'absolute top-1.5 right-1.5 size-7 rounded-full',
+                      'bg-brand-green/90 text-white flex items-center justify-center shadow-sm',
+                      'opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100',
                       'transition-opacity duration-150',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-brand-near-black'
                     )}
-                    aria-label={`Remove ${item.fileName}`}
+                    aria-label={t('evidence.removeFile', { name: item.fileName })}
                   >
-                    <X className="size-3" aria-hidden="true" />
+                    <X className="size-3.5" aria-hidden="true" />
                   </button>
                 </motion.div>
               ))}

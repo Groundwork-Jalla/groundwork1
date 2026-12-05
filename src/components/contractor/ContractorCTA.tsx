@@ -126,10 +126,10 @@ export default function ContractorCTA() {
                 >
                   <Button
                     onClick={openForm}
-                    className="bg-white text-brand-near-black hover:bg-brand-pale font-bold text-sm px-10 py-5 h-auto rounded-xl group"
+                    className="w-full sm:w-auto bg-white text-brand-near-black hover:bg-brand-pale font-bold text-sm px-5 sm:px-10 py-4 sm:py-5 h-auto rounded-xl whitespace-normal text-center group"
                   >
                     {t('contractorApply.cta.button')}
-                    <ArrowRight className="size-4 ml-2 transition-transform duration-200 group-hover:translate-x-1" />
+                    <ArrowRight className="size-4 shrink-0 ml-2 transition-transform duration-200 group-hover:translate-x-1" />
                   </Button>
                 </motion.div>
               </motion.div>

@@ -269,19 +269,19 @@ export function ConversationThread({ conversation, staff, staffName, onChanged, 
               <button type="button" key={m.id} id={`message-${m.id}`} onClick={() => setSource(mine ? null : m)} title={t('admin.workspace.conversations.useAsSource')}
                 className={cn('w-full rounded-lg border border-dashed border-brand-border-grey bg-brand-off-white px-3 py-2 text-left text-xs dark:border-[#2c2c2c] dark:bg-[#1a1a1a]', mine && 'ring-1 ring-brand-near-black dark:ring-white')}>
                 <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-brand-mid-grey"><StickyNote className="size-3" />{t('admin.workspace.conversations.internal')} · {senderLabel(m)} · {formatRelative(m.createdAt)}</span>
-                <span className="mt-1 block whitespace-pre-wrap text-brand-near-black dark:text-white">{m.content}</span>
+                <span className="mt-1 block whitespace-pre-wrap break-words text-brand-near-black dark:text-white">{m.content}</span>
               </button>
             );
           }
           const outbound = memberView ? m.senderId === currentUserId : m.direction === 'outbound';
-          const bubbleClass = cn('max-w-[80%] rounded-2xl px-3.5 py-2 text-left text-sm',
+          const bubbleClass = cn('max-w-[80%] min-w-0 rounded-2xl px-3.5 py-2 text-left text-sm',
             outbound ? 'bg-brand-green text-white' : 'border border-brand-border-grey bg-white text-brand-near-black dark:border-[#2c2c2c] dark:bg-[#252525] dark:text-white',
             mine && 'ring-2 ring-offset-1 ring-brand-mid-grey');
           return (
             <div key={m.id} id={`message-${m.id}`} className={cn('flex', outbound ? 'justify-end' : 'justify-start')}>
               {memberView ? (
                 <div className={bubbleClass}>
-                  <span className="whitespace-pre-wrap">{m.content}</span>
+                  <span className="whitespace-pre-wrap break-words">{m.content}</span>
                   <MessageAttachments attachments={toAttachments(m.attachments)} />
                   <span className={cn('mt-1 block text-[10px]', outbound ? 'text-white/60 dark:text-brand-near-black/60' : 'text-brand-mid-grey')} title={formatDateTime(m.createdAt)}>
                     {senderLabel(m)}{roleSuffix(m)} · {formatRelative(m.createdAt)}{m.channel !== 'jalla' && ` · ${t(`project.chat.channel.${m.channel}` as TKey)}`}
@@ -290,7 +290,7 @@ export function ConversationThread({ conversation, staff, staffName, onChanged, 
               ) : (
                 <button type="button" onClick={() => setSource(mine ? null : m)} title={t('admin.workspace.conversations.useAsSource')}
                   className={bubbleClass}>
-                  <span className="whitespace-pre-wrap">{m.content}</span>
+                  <span className="whitespace-pre-wrap break-words">{m.content}</span>
                   <MessageAttachments attachments={toAttachments(m.attachments)} />
                   <span className={cn('mt-1 block text-[10px]', outbound ? 'text-white/60 dark:text-brand-near-black/60' : 'text-brand-mid-grey')} title={formatDateTime(m.createdAt)}>
                     {senderLabel(m)}{roleSuffix(m)} · {formatRelative(m.createdAt)}{m.channel !== 'jalla' && ` · ${t(`admin.workspace.conversations.channel.${m.channel}` as TKey)}`}{m.status === 'failed' && ` · ${t('admin.workspace.conversations.failed')}`}
@@ -305,7 +305,7 @@ export function ConversationThread({ conversation, staff, staffName, onChanged, 
       {/* ── Composer: two different acts, named as such ───────────────────────────── */}
       <div className="border-t border-brand-border-grey px-5 py-3 dark:border-[#2c2c2c]">
         <textarea value={draft} onChange={e => setDraft(e.target.value)} rows={2} placeholder={t('admin.workspace.conversations.placeholder')} aria-label={t('admin.workspace.conversations.placeholder')}
-          className="w-full rounded-lg border border-brand-border-grey bg-white px-3 py-2 text-sm text-brand-near-black focus:border-brand-near-black focus:outline-none dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white" />
+          className="w-full rounded-lg border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm text-brand-near-black focus:border-brand-near-black focus:outline-none dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white" />
         {/* What is already uploaded and will go with the next message. Removable
             until it is sent — picking the wrong photo is the commonest mistake here. */}
         {pending.length > 0 && (
@@ -318,9 +318,9 @@ export function ConversationThread({ conversation, staff, staffName, onChanged, 
                 <button
                   type="button" onClick={() => setPending(list => list.filter(x => x.path !== a.path))}
                   aria-label={t('chat.attachment.remove')}
-                  className="rounded p-0.5 text-brand-mid-grey hover:text-state-alert"
+                  className="-mr-1 flex size-7 items-center justify-center rounded text-brand-mid-grey hover:text-state-alert"
                 >
-                  <X className="size-3" aria-hidden />
+                  <X className="size-3.5" aria-hidden />
                 </button>
               </li>
             ))}
@@ -351,11 +351,11 @@ export function ConversationThread({ conversation, staff, staffName, onChanged, 
           <VoiceRecorder disabled={busy !== null || uploading} onRecorded={clip => void attach(clip, 'voice')} />
 
           <button type="button" disabled={busy !== null || uploading || (!draft.trim() && pending.length === 0)} onClick={() => send('outbound')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-green px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-brand-green px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-40">
             {busy === 'send' && <Loader2 className="size-3.5 animate-spin" />}{t('admin.workspace.conversations.send')}
           </button>
           {!memberView && <button type="button" disabled={busy !== null || uploading || (!draft.trim() && pending.length === 0)} onClick={() => send('internal')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border-grey px-3 py-1.5 text-xs font-semibold text-brand-near-black disabled:opacity-40 dark:border-[#2c2c2c] dark:text-white">
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-brand-border-grey px-3.5 py-2 text-xs font-semibold text-brand-near-black disabled:opacity-40 dark:border-[#2c2c2c] dark:text-white">
             {busy === 'note' && <Loader2 className="size-3.5 animate-spin" />}<StickyNote className="size-3.5" />{t('admin.workspace.conversations.internalNote')}
           </button>}
           {!memberView && <span className="text-[11px] text-brand-mid-grey">{t('admin.workspace.conversations.internalHint')}</span>}

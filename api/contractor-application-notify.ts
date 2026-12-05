@@ -117,6 +117,13 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
+  // Prevent unauthenticated replay spam once the initial acknowledgement has been sent.
+  // Admin recovery sends go through authenticated `send-application-acknowledgement`.
+  if (app.acknowledged_at) {
+    res.status(200).json({ ok: true, alreadyAcknowledged: true });
+    return;
+  }
+
   const appUrl = siteUrl();
 
   /**

@@ -321,7 +321,7 @@ function ProjectRow({ assigned, client, canDelete, onRequestDelete }: {
                 e.stopPropagation();
                 onRequestDelete();
               }}
-              className="rounded-lg p-1.5 text-brand-mid-grey transition-colors hover:bg-state-alert/10 hover:text-state-alert"
+              className="flex size-9 items-center justify-center rounded-lg text-brand-mid-grey transition-colors hover:bg-state-alert/10 hover:text-state-alert"
             >
               <Trash2 className="size-3.5" aria-hidden />
             </button>

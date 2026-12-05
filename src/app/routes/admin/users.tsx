@@ -218,14 +218,14 @@ export default function AdminUsers() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-brand-mid-grey" />
+          <div className="relative w-full sm:w-56">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-brand-mid-grey" />
             <input
               type="text"
               placeholder={t('admin.searchUsers')}
               value={query}
               onChange={e => setQuery(e.target.value)}
-              className="w-56 rounded-xl border border-brand-border-grey bg-white py-2 pl-9 pr-4 text-sm text-brand-near-black outline-none focus:ring-2 focus:ring-brand-near-black/20 dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white dark:placeholder:text-brand-mid-grey"
+              className="min-h-10 w-full rounded-xl border border-brand-border-grey bg-white py-2 pl-9 pr-4 text-base sm:text-sm text-brand-near-black outline-none focus:ring-2 focus:ring-brand-near-black/20 dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white dark:placeholder:text-brand-mid-grey"
             />
           </div>
           <button
@@ -419,7 +419,7 @@ export default function AdminUsers() {
           {error}
         </p>
       ) : (
-        <div className="mt-4 overflow-hidden rounded-2xl border border-brand-border-grey bg-white dark:border-[#2c2c2c] dark:bg-[#1e1e1e]">
+        <div className="mt-4 overflow-x-auto rounded-2xl border border-brand-border-grey bg-white dark:border-[#2c2c2c] dark:bg-[#1e1e1e]">
           <table className="w-full text-sm">
             <thead className="border-b border-brand-border-grey bg-brand-off-white dark:border-[#2c2c2c] dark:bg-[#141414]">
               <tr>

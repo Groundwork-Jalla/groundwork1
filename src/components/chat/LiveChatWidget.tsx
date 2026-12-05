@@ -230,12 +230,12 @@ export function LiveChatWidget() {
   }
 
   return (
-    <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] right-4 z-40 sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:right-5" data-live-chat-widget>
+    <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] right-4 z-40 md:bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] md:right-5" data-live-chat-widget>
       {open && (
         <section
           role="dialog"
           aria-label={t('admin.liveChat.widgetTitle')}
-          className="mb-3 flex h-[min(32rem,calc(100vh-7rem))] w-[min(22.5rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-brand-border-grey bg-white shadow-2xl dark:border-[#2c2c2c] dark:bg-[#1a1a1a]"
+          className="mb-3 flex h-[min(32rem,calc(100dvh-9.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)))] w-[min(22.5rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-brand-border-grey bg-white shadow-2xl dark:border-[#2c2c2c] dark:bg-[#1a1a1a]"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-2 bg-brand-green px-4 py-3 text-white">
@@ -250,7 +250,7 @@ export function LiveChatWidget() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('common.close')}
-              className="rounded-lg p-1 text-white/85 hover:bg-white/10 hover:text-white"
+              className="flex size-9 items-center justify-center rounded-lg text-white/85 hover:bg-white/10 hover:text-white"
             >
               <X className="size-4" />
             </button>
@@ -300,7 +300,7 @@ export function LiveChatWidget() {
                       onChange={e => { setName(e.target.value); setError(null); }}
                       placeholder={t('admin.liveChat.startName')}
                       aria-label={t('admin.liveChat.startName')}
-                      className="w-full rounded-xl border border-brand-border-grey bg-white px-3 py-2 text-xs text-brand-near-black outline-none focus:border-brand-green dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
+                      className="w-full rounded-xl border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-xs text-brand-near-black outline-none focus:border-brand-green dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
                     />
                     <input
                       type="email"
@@ -308,7 +308,7 @@ export function LiveChatWidget() {
                       onChange={e => { setEmail(e.target.value); setError(null); }}
                       placeholder={t('admin.liveChat.startEmail')}
                       aria-label={t('admin.liveChat.startEmail')}
-                      className="w-full rounded-xl border border-brand-border-grey bg-white px-3 py-2 text-xs text-brand-near-black outline-none focus:border-brand-green dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
+                      className="w-full rounded-xl border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-xs text-brand-near-black outline-none focus:border-brand-green dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
                     />
                   </div>
                 )}
@@ -357,7 +357,7 @@ export function LiveChatWidget() {
                 onChange={e => { setDraft(e.target.value); setError(null); }}
                 placeholder={messages.length === 0 ? t('admin.liveChat.startMessage') : t('admin.liveChat.typingPlaceholder')}
                 aria-label={t('admin.liveChat.typingPlaceholder')}
-                className="min-w-0 flex-1 rounded-xl border border-brand-border-grey bg-brand-off-white px-3 py-2 text-xs text-brand-near-black outline-none focus:border-brand-green dark:border-[#2c2c2c] dark:bg-[#121212] dark:text-white"
+                className="min-w-0 flex-1 rounded-xl border border-brand-border-grey bg-brand-off-white px-3 py-2 text-base sm:text-xs text-brand-near-black outline-none focus:border-brand-green dark:border-[#2c2c2c] dark:bg-[#121212] dark:text-white"
               />
               <button
                 type="submit"

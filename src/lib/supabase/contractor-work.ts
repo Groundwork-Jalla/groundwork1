@@ -1,4 +1,5 @@
 import { supabase } from './client';
+import { compressImageForUpload } from '@/lib/mobile/compress-image';
 import type { ProjectRow, ProjectStageRow, ProjectSubstageRow, ProjectDocumentRow } from '@/types/project';
 
 // =========================================================
@@ -270,15 +271,17 @@ export async function submitSiteUpdate(input: {
   files: File[];
   clientRef: string;
 }): Promise<string> {
-  const paths: string[] = [];
-
-  for (const file of input.files) {
-    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const path = `${input.projectId}/${Date.now()}_${safe}`;
-    const { error } = await supabase.storage.from('evidence').upload(path, file, { upsert: false });
-    if (error) throw error;
-    paths.push(path);
-  }
+  // Compress large camera photos before upload and upload concurrently for fast 3G/4G site updates.
+  const paths = await Promise.all(
+    input.files.map(async (rawFile, idx) => {
+      const file = await compressImageForUpload(rawFile);
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${input.projectId}/${Date.now()}_${idx}_${safe}`;
+      const { error } = await supabase.storage.from('evidence').upload(path, file, { upsert: false });
+      if (error) throw error;
+      return path;
+    }),
+  );
 
   const { data, error } = await supabase.rpc('submit_site_update', {
     p_stage: input.stageId,

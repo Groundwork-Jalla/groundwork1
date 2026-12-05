@@ -31,9 +31,9 @@ export function destinationFor(data: Record<string, unknown> | null | undefined,
   if (safeId(data.live_chat_session_id)) return viewer?.isAdmin ? '/admin/inbox?channel=live_chat' : null;
   if (safeId(data.whatsapp_contact_id)) return viewer?.isAdmin ? `/admin/sequences?tab=whatsapp&contact=${encodeURIComponent(data.whatsapp_contact_id)}` : null;
   if (s('communication_followup_id')) return viewer?.isAdmin ? '/admin/sequences' : null;
-  if (safeId(data.application_id)) return `/admin/applications/${data.application_id}`;
-  if (s('ticket_id')) return '/admin/support';
-  if (s('inquiry_id')) return '/admin/inquiries';
+  if (safeId(data.application_id)) return viewer?.isAdmin ? `/admin/applications/${data.application_id}` : null;
+  if (s('ticket_id')) return viewer?.isAdmin ? '/admin/support' : null;
+  if (s('inquiry_id')) return viewer?.isAdmin ? '/admin/inquiries' : null;
   // An invitation must be accepted before its project can be read.
   if (safeId(data.invitation_token) && data.invitation_kind === 'contractor') return `/invite/${data.invitation_token}`;
   if (safeId(data.invitation_token) && data.invitation_kind === 'viewer') return `/share/${data.invitation_token}`;

@@ -6,6 +6,7 @@ import type { AccountRole } from '@/lib/auth/account-role';
 import { parseStaffRoles, type StaffRole } from '@/lib/admin/rbac';
 import { supabase } from "@/lib/supabase/client";
 import { clearAllWizardDrafts } from "@/lib/projects/wizard-draft";
+import { clearEmailFactor } from "@/lib/auth/email-otp";
 import { rememberAccount } from "@/lib/auth/returning-user";
 import { recordSignupCountry } from "@/lib/auth/record-signup-country";
 import { recordCrmContact } from "@/lib/auth/record-crm-contact";
@@ -93,7 +94,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   async function signOut() {
+    const uid = session?.user?.id;
     clearAllWizardDrafts();
+    if (uid) clearEmailFactor(uid);
+    try {
+      // Clear per-session MFA flags and user-scoped pending auth/invite/chat state so
+      // shared mobile devices never leak state across accounts.
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i);
+        if (key && key.startsWith('gw_email_mfa_ok:')) sessionStorage.removeItem(key);
+      }
+      const userScopedKeys = [
+        'pendingInvite',
+        'pendingProjectShare',
+        'pendingRedirect',
+        'pendingContractorClaim',
+        'pendingVerifierClaim',
+        'pendingContractorRegistration',
+        'pendingVerifierRegistration',
+        'gw_last_email_req',
+        'gw_live_chat_visitor',
+        'gw_country_recorded',
+        'gw_crm_contact_recorded',
+      ];
+      for (const k of userScopedKeys) localStorage.removeItem(k);
+    } catch { /* ignore private-mode storage errors */ }
     await supabase.auth.signOut();
   }
 

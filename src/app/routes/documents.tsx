@@ -187,7 +187,7 @@ export default function DocumentsPage() {
           <select
             value={projectId} onChange={e => setProjectId(e.target.value)}
             aria-label={t('documents.filterProject')}
-            className="rounded-xl border border-brand-border-grey bg-white px-3 py-2 text-sm dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
+            className="min-h-10 max-w-full min-w-0 rounded-xl border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
           >
             <option value="">{t('documents.allProjects')}</option>
             {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -196,7 +196,7 @@ export default function DocumentsPage() {
         <select
           value={sort} onChange={e => setSort(e.target.value as typeof sort)}
           aria-label={t('contractorDocs.sortBy')}
-          className="rounded-xl border border-brand-border-grey bg-white px-3 py-2 text-sm dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
+          className="min-h-10 max-w-full min-w-0 rounded-xl border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
         >
           <option value="newest">{t('contractorDocs.sortNewest')}</option>
           <option value="oldest">{t('contractorDocs.sortOldest')}</option>

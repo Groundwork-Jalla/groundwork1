@@ -101,10 +101,10 @@ export function StagePricingPanel({ project, onChanged, compact = false, onOpen,
             ? 'Vous pouvez proposer étape par étape : remplissez uniquement la ou les étapes à modifier et laissez les autres vides.'
             : 'You can propose one stage at a time — only fill in the stage(s) you want to update and leave all other stages blank.'}
         </p>
-        <div className="grid grid-cols-3 gap-3 text-xs font-semibold"><span>{t('project.priceChanges.stageColumn')}</span><span>{t('project.priceChanges.currentStagePrice')}</span><span>{t('project.priceChanges.proposedStagePrice')}</span></div>
-        {editing.context.stages.map(stage => <div key={stage.id} className="grid grid-cols-3 items-center gap-3 border-b border-brand-border-grey pb-3 text-xs dark:border-[#2c2c2c]">
-          <label htmlFor={`stage-price-${stage.id}`} className="min-w-36 flex-1">{stageLabel(stage)}{!stage.editable && <span className="mt-1 block text-brand-mid-grey">{t('project.priceChanges.held')}</span>}</label>
-          <span className="font-mono break-all">
+        <div className="hidden sm:grid sm:grid-cols-3 gap-3 text-xs font-semibold"><span>{t('project.priceChanges.stageColumn')}</span><span>{t('project.priceChanges.currentStagePrice')}</span><span>{t('project.priceChanges.proposedStagePrice')}</span></div>
+        {editing.context.stages.map(stage => <div key={stage.id} className="grid grid-cols-1 sm:grid-cols-3 items-start sm:items-center gap-2 sm:gap-3 border-b border-brand-border-grey pb-3 text-xs dark:border-[#2c2c2c]">
+          <label htmlFor={`stage-price-${stage.id}`} className="min-w-0 font-medium sm:font-normal">{stageLabel(stage)}{!stage.editable && <span className="mt-1 block text-brand-mid-grey">{t('project.priceChanges.held')}</span>}</label>
+          <span className="font-mono break-all text-brand-mid-grey sm:text-inherit">
             {stageIsEstimate(stage.id) && Number(stage.amount ?? 0) > 0
               ? `Est. ${format(stage.amount ?? '0', editing.context.currency)}`
               : format(stage.amount ?? '0', editing.context.currency)}
@@ -118,7 +118,7 @@ export function StagePricingPanel({ project, onChanged, compact = false, onOpen,
               else nextAmounts[stage.id] = /^[\d.,\s]*$/.test(raw) ? normaliseBudgetInput(raw, lang) : raw;
               setDraft({ ...editing, amounts: nextAmounts });
             }}
-            className="min-w-0 w-full rounded-lg border border-brand-border-grey bg-transparent px-3 py-2 font-mono placeholder:text-brand-mid-grey/50" /> : <span className="font-mono">{format(stage.amount ?? '0', editing.context.currency)}</span>}
+            className="min-h-10 min-w-0 w-full rounded-lg border border-brand-border-grey bg-transparent px-3 py-2 font-mono text-base sm:text-sm placeholder:text-brand-mid-grey/50" /> : <span className="font-mono">{format(stage.amount ?? '0', editing.context.currency)}</span>}
         </div>)}
         <p className="text-sm">{t('project.priceChanges.currentTotal', { amount: format(editing.context.total, editing.context.currency) })}</p>
         <p className="text-sm font-semibold">{t('project.priceChanges.proposedTotal', { amount: preview ? format(preview.total, editing.context.currency) : '—' })}</p>
@@ -127,7 +127,7 @@ export function StagePricingPanel({ project, onChanged, compact = false, onOpen,
         {/* A revised price is the change order (18 Nov): the reason is what makes it one. */}
         <label className="block text-xs font-medium text-brand-near-black dark:text-white">
           {t('project.priceChanges.note')} <span className="text-state-alert" aria-hidden>*</span>
-          <textarea value={editing.note} required maxLength={2000} placeholder={t('project.priceChanges.notePlaceholder')} onChange={event => setDraft({ ...editing, note: event.target.value })} className="mt-2 w-full rounded-lg border border-brand-border-grey bg-transparent px-3 py-2 font-normal" />
+          <textarea value={editing.note} required maxLength={2000} placeholder={t('project.priceChanges.notePlaceholder')} onChange={event => setDraft({ ...editing, note: event.target.value })} className="mt-2 w-full rounded-lg border border-brand-border-grey bg-transparent px-3 py-2 text-base sm:text-sm font-normal" />
         </label>
         {preview && preview.rows.length > 0 && !editing.note.trim() && (
           <p className="text-xs font-medium text-state-held" data-price-note-hint>

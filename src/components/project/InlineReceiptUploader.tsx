@@ -136,7 +136,7 @@ export function InlineReceiptUploader({
           onClick={onCancel}
           disabled={busy}
           aria-label={t('common.cancel')}
-          className="rounded-md p-1 text-brand-mid-grey hover:bg-white hover:text-brand-near-black dark:hover:bg-[#1e1e1e] dark:hover:text-white"
+          className="flex size-8 items-center justify-center rounded-lg text-brand-mid-grey hover:bg-white hover:text-brand-near-black dark:hover:bg-[#1e1e1e] dark:hover:text-white"
         >
           <X className="size-3.5" aria-hidden />
         </button>
@@ -174,7 +174,7 @@ export function InlineReceiptUploader({
             <select
               value={currency}
               onChange={e => { setCurrency(e.target.value); setError(null); }}
-              className="mt-1 min-h-10 w-full rounded-lg border border-brand-border-grey bg-white px-2.5 py-1.5 text-xs dark:border-[#2c2c2c] dark:bg-[#1e1e1e]"
+              className="mt-1 min-h-10 w-full rounded-lg border border-brand-border-grey bg-white px-2.5 py-2 text-base sm:text-xs dark:border-[#2c2c2c] dark:bg-[#1e1e1e]"
             >
               {receiptCurrencyChoices(projectCode).map(code => (
                 <option key={code} value={code}>
@@ -196,7 +196,7 @@ export function InlineReceiptUploader({
                 setAmount(/^[\d.,\s]*$/.test(raw) ? normaliseBudgetInput(raw, lang) : raw);
                 setError(null);
               }}
-              className="mt-1 min-h-10 w-full rounded-lg border border-brand-border-grey bg-white px-3 py-1.5 font-mono text-sm dark:border-[#2c2c2c] dark:bg-[#1e1e1e]"
+              className="mt-1 min-h-10 w-full rounded-lg border border-brand-border-grey bg-white px-3 py-2 font-mono text-base sm:text-sm dark:border-[#2c2c2c] dark:bg-[#1e1e1e]"
             />
           </label>
         </div>

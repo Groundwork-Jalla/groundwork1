@@ -90,19 +90,19 @@ function RecordPaymentModal({ project, onClose, onSuccess }: RecordPaymentModalP
   }
 
   const inputClass =
-    'flex h-10 w-full rounded-md border border-brand-border-grey dark:border-[#2c2c2c] bg-white dark:bg-[#111] pl-3 pr-3 py-2 text-sm text-brand-near-black dark:text-white outline-none transition-colors placeholder:text-brand-mid-grey focus-visible:border-brand-near-black dark:focus-visible:border-white';
+    'flex h-10 w-full rounded-md border border-brand-border-grey dark:border-[#2c2c2c] bg-white dark:bg-[#111] pl-3 pr-3 py-2 text-base sm:text-sm text-brand-near-black dark:text-white outline-none transition-colors placeholder:text-brand-mid-grey focus-visible:border-brand-near-black dark:focus-visible:border-white';
 
   return (
     <AnimatePresence>
       <motion.div
-        className="fixed inset-0 bg-black/40 dark:bg-black/60 z-50 flex items-center justify-center"
+        className="fixed inset-0 bg-black/40 dark:bg-black/60 z-50 flex items-center justify-center overflow-y-auto p-4"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
       >
         <motion.div
-          className="bg-white dark:bg-brand-rich-black rounded-2xl p-6 w-full max-w-sm mx-4"
+          className="my-auto max-h-[90dvh] overflow-y-auto bg-white dark:bg-brand-rich-black rounded-2xl p-6 w-full max-w-sm"
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}

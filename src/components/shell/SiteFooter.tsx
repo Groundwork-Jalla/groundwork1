@@ -72,7 +72,7 @@ export function SiteFooter() {
           ))}
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-1.5">
           {SOCIAL.map(({ label, href, icon }) => (
             <a
               key={label}
@@ -80,7 +80,7 @@ export function SiteFooter() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={label}
-              className="text-brand-mid-grey transition-colors hover:text-brand-near-black"
+              className="flex size-9 items-center justify-center rounded-lg text-brand-mid-grey transition-colors hover:bg-brand-off-white hover:text-brand-near-black"
             >
               {icon}
             </a>

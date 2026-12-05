@@ -92,7 +92,7 @@ export function AppSidebar({
 
   return (
     <aside className="flex h-full w-56 shrink-0 flex-col border-r border-[#e4e3df] bg-[#ffffff] dark:border-white/10 dark:bg-[#0f0f0f]">
-      <div className={cn('border-b border-[#e4e3df] px-5 dark:border-white/10', calm ? 'py-6' : 'py-5')}>
+      <div className={cn('safe-top border-b border-[#e4e3df] px-5 dark:border-white/10', calm ? 'py-6' : 'py-5')}>
         <div className="flex flex-col leading-none">
           {/* Keep the Groundwork brand wordmark black on light surfaces and white on dark surfaces. */}
           <span className="dark:hidden"><GroundworkLogo size={calm ? 'xl' : 'sm'} variant="dark" /></span>
@@ -147,7 +147,7 @@ export function AppSidebar({
         })}
       </nav>
 
-      <div className="space-y-0.5 border-t border-[#e4e3df] px-3 py-4 dark:border-white/10">
+      <div className="safe-bottom-bar space-y-0.5 border-t border-[#e4e3df] px-3 pt-4 dark:border-white/10">
         {profileTo ? (
           <Link
             to={profileTo}

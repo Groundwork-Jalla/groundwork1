@@ -25,6 +25,7 @@ import { fetchProjects } from '@/lib/supabase/projects';
 import { fetchTeam, type TeamMember } from '@/lib/supabase/invites';
 import { TwoFactorSection } from '@/components/profile/TwoFactorSection';
 import { WhatsAppConsent } from '@/components/profile/WhatsAppConsent';
+import { LanguageToggle } from '@/components/ui/LanguageToggle';
 
 // ── Types ─────────────────────────────────────────────────
 
@@ -60,18 +61,19 @@ interface CompletionItem {
   filled: boolean;
 }
 
-function calcCompletion(meta: ProfileMeta): { pct: number; items: CompletionItem[] } {
+function calcCompletion(meta: ProfileMeta, t: ReturnType<typeof useT>): { pct: number; items: CompletionItem[] } {
   const items: CompletionItem[] = [
-    { label: 'Display name', filled: !!meta.displayName.trim() },
-    { label: 'Phone number', filled: !!meta.phone.trim() },
-    { label: 'Country',      filled: !!meta.country.trim() },
+    { label: t('fields.displayName'), filled: !!meta.displayName.trim() },
+    { label: t('fields.phoneNumber'), filled: !!meta.phone.trim() },
+    { label: t('fields.country'),     filled: !!meta.country.trim() },
   ];
   const filled = items.filter(i => i.filled).length;
   return { pct: Math.round((filled / items.length) * 100), items };
 }
 
 function CompletionMeter({ meta }: { meta: ProfileMeta }) {
-  const { pct, items } = calcCompletion(meta);
+  const t = useT();
+  const { pct, items } = calcCompletion(meta, t);
   const [displayPct, setDisplayPct] = useState(0);
 
   useEffect(() => {
@@ -94,12 +96,12 @@ function CompletionMeter({ meta }: { meta: ProfileMeta }) {
       {/* Label */}
       <div className="flex items-center justify-between mb-4">
         <span className="text-sm font-semibold text-brand-near-black dark:text-white">
-          Profile {pct}% complete
+          {t('profile.pctComplete', { pct })}
         </span>
         {pct === 100 && (
           <span className="inline-flex items-center gap-1 text-xs font-medium text-state-complete bg-brand-off-white border border-state-complete/30 rounded-full px-2.5 py-0.5">
             <Check className="size-3" />
-            Complete
+            {t('profile.complete')}
           </span>
         )}
       </div>
@@ -451,7 +453,7 @@ export default function ProfilePage() {
   ];
 
   const inputClass =
-    'flex h-10 w-full rounded-md border border-brand-border-grey dark:border-[#2c2c2c] bg-white dark:bg-brand-dark-grey pl-9 pr-3 py-2 text-sm text-brand-near-black dark:text-white outline-none transition-colors placeholder:text-brand-mid-grey focus-visible:border-brand-near-black dark:focus-visible:border-white';
+    'flex h-10 w-full rounded-md border border-brand-border-grey dark:border-[#2c2c2c] bg-white dark:bg-brand-dark-grey pl-9 pr-3 py-2 text-base sm:text-sm text-brand-near-black dark:text-white outline-none transition-colors placeholder:text-brand-mid-grey focus-visible:border-brand-near-black dark:focus-visible:border-white';
 
   // ── Render ─────────────────────────────────────────────
   return (
@@ -470,11 +472,11 @@ export default function ProfilePage() {
                 ? displayName.trim().split(' ').slice(0, 2).map((w: string) => w[0]?.toUpperCase()).join('')
                 : <User className="size-6 text-brand-mid-grey" />}
             </div>
-            <div>
-              <p className="text-base font-bold text-brand-near-black dark:text-white leading-snug">
-                {displayName.trim() || 'Your profile'}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-bold text-brand-near-black dark:text-white leading-snug">
+                {displayName.trim() || t('profile.yourProfile')}
               </p>
-              <p className="text-sm text-brand-mid-grey dark:text-brand-mid-grey mt-0.5">
+              <p className="truncate text-sm text-brand-mid-grey dark:text-brand-mid-grey mt-0.5">
                 {user?.email}
               </p>
               <ContractorBadges />
@@ -599,7 +601,7 @@ export default function ProfilePage() {
                       >
                         {saveState === 'saving' && <Loader2 className="size-3.5 animate-spin" />}
                         {saveState === 'saved' && <Check className="size-3.5" strokeWidth={3} />}
-                        {saveState === 'saved' ? 'Saved' : 'Save changes'}
+                        {saveState === 'saved' ? t('common.saved') : t('profile.saveChanges')}
                       </Button>
 
                       {saveState === 'idle' && (
@@ -609,6 +611,16 @@ export default function ProfilePage() {
                       )}
                     </div>
                   </form>
+                </section>
+
+                <Divider />
+
+                {/* Language preference */}
+                <section className="flex items-center justify-between gap-4">
+                  <h2 className="text-sm font-semibold text-brand-near-black dark:text-white">
+                    {t('profile.language')}
+                  </h2>
+                  <LanguageToggle segmented />
                 </section>
 
                 <Divider />
@@ -649,7 +661,7 @@ export default function ProfilePage() {
                   <p className="text-xs text-brand-mid-grey dark:text-brand-mid-grey mb-4">{t('profile.emailSubtitle')}</p>
 
                   <p className="text-xs text-brand-mid-grey mb-1">{t('profile.emailCurrent')}</p>
-                  <p className="text-sm text-brand-near-black dark:text-white mb-4">{user?.email}</p>
+                  <p className="break-all text-sm text-brand-near-black dark:text-white mb-4">{user?.email}</p>
 
                   {emailState === 'sent' ? (
                     <p role="status" className="text-xs text-state-complete bg-brand-off-white dark:bg-state-complete/30 border border-state-complete/30 rounded-lg px-3 py-2">
@@ -707,7 +719,7 @@ export default function ProfilePage() {
                     </Link>
                   ) : resetSent ? (
                     <p className="text-xs text-state-complete dark:text-state-complete bg-brand-off-white dark:bg-state-complete/30 border border-state-complete/30 dark:border-state-complete/50 rounded-lg px-3 py-2">
-                      Reset link sent to {user?.email}
+                      {t('profile.resetLinkSentTo')} {user?.email}
                     </p>
                   ) : (
                     <div className="flex flex-col gap-2">
@@ -813,10 +825,10 @@ export default function ProfilePage() {
                 <div className="flex flex-col divide-y divide-brand-border-grey dark:divide-[#2c2c2c] rounded-2xl border border-brand-border-grey dark:border-[#2c2c2c] bg-white dark:bg-brand-dark-grey overflow-hidden">
                   {                  (
                     [
-                      { key: 'stage_approvals', label: 'Stage approvals', desc: 'When a stage is approved or rejected' },
-                      { key: 'evidence',         label: 'Evidence uploaded', desc: 'When evidence is uploaded to your project' },
-                      { key: 'messages',         label: 'New messages',       desc: 'When you receive a project message' },
-                      { key: 'announcements',    label: 'Groundwork announcements', desc: 'Product updates and new features' },
+                      { key: 'stage_approvals', label: t('profile.notifStageApprovals'), desc: t('profile.notifStageApprovalsDesc') },
+                      { key: 'evidence',         label: t('profile.notifEvidence'),      desc: t('profile.notifEvidenceDesc') },
+                      { key: 'messages',         label: t('profile.notifMessages'),      desc: t('profile.notifMessagesDesc') },
+                      { key: 'announcements',    label: t('profile.notifAnnouncements'), desc: t('profile.notifAnnouncementsDesc') },
                     ] as const
                   ).map(({ key, label, desc }) => (
                     <div key={key} className="flex items-center justify-between gap-4 px-5 py-4">

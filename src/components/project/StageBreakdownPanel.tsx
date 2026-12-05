@@ -297,11 +297,11 @@ export function StageBreakdownPanel({
               {row.substageId
                 ? <span className="min-w-0 flex-1 break-words">{row.name}</span>
                 : <input required aria-label={t('project.breakdown.newPartName')} placeholder={t('project.breakdown.newPartName')} value={row.name} maxLength={120}
-                    onChange={event => editRow(index, { name: event.target.value })} className="min-w-0 flex-1 rounded-lg border border-brand-border-grey bg-white p-2 dark:bg-[#141414]" />}
+                    onChange={event => editRow(index, { name: event.target.value })} className="min-h-10 min-w-0 flex-1 rounded-lg border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm dark:bg-[#141414]" />}
               <input required inputMode="decimal" placeholder={t('project.breakdown.amountPlaceholder')} aria-label={t('project.breakdown.amountFor', { part: row.name || t('project.breakdown.newPart'), currency: context.currency })} value={row.amount}
                 onChange={event => { const raw = event.target.value; editRow(index, { amount: /^[\d.,\s]*$/.test(raw) ? normaliseBudgetInput(raw, lang) : raw }); }}
-                className="w-36 rounded-lg border border-brand-border-grey bg-white p-2 font-mono dark:bg-[#141414]" />
-              {!row.substageId && <button type="button" aria-label={t('project.breakdown.removePart')} onClick={() => removeRow(index)} className="p-1 text-brand-mid-grey"><X className="size-4" aria-hidden /></button>}
+                className="min-h-10 w-36 rounded-lg border border-brand-border-grey bg-white px-3 py-2 font-mono text-base sm:text-sm dark:bg-[#141414]" />
+              {!row.substageId && <button type="button" aria-label={t('project.breakdown.removePart')} onClick={() => removeRow(index)} className="flex size-8 items-center justify-center rounded-lg text-brand-mid-grey hover:bg-brand-off-white"><X className="size-4" aria-hidden /></button>}
             </div>)
           )}
 
@@ -348,7 +348,7 @@ export function StageBreakdownPanel({
               rows={2}
               placeholder={t('project.breakdown.notePlaceholder')}
               onChange={event => setDraft({ ...editing, note: event.target.value })}
-              className="mt-1 w-full rounded-lg border border-brand-border-grey bg-white p-2 font-normal text-brand-near-black outline-none focus:border-brand-green dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white"
+              className="mt-1 w-full rounded-lg border border-brand-border-grey bg-white px-3 py-2 text-base sm:text-sm font-normal text-brand-near-black outline-none focus:border-brand-green dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white"
             />
           </label>
           {preview.ready && !noteReady && <p className="text-[11.5px] text-brand-mid-grey">{t('project.breakdown.reasonRequired')}</p>}

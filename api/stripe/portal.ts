@@ -1,4 +1,5 @@
 import { getStripe, getSupabaseAdmin, requireUser, siteUrl } from '../_lib/stripe.js';
+import { handleCors } from '../_lib/cors.js';
 
 /**
  * Stripe Billing Portal session — update card, view invoices, cancel.
@@ -9,6 +10,7 @@ import { getStripe, getSupabaseAdmin, requireUser, siteUrl } from '../_lib/strip
  * what Stripe believes.
  */
 export default async function handler(req: any, res: any) {
+  if (handleCors(req, res)) return;
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;

@@ -155,10 +155,7 @@ export default async function handler(req: any, res: any) {
   const action = (fromQuery ?? fromBody) as Action | undefined;
 
   if (!action || !(action in ROUTES)) {
-    res.status(400).json({
-      error: 'Unknown action',
-      actions: Object.keys(ROUTES),
-    });
+    res.status(400).json({ error: 'Unknown action' });
     return;
   }
 

@@ -871,7 +871,8 @@ function PeopleTab({ project, isOwner }: { project: ProjectRow; isOwner: boolean
           <h2 className="text-[11px] font-bold uppercase tracking-wider text-brand-mid-grey">
             {t('contractorPeople.whoCanDoWhat')}
           </h2>
-          <table className="mt-3 w-full border-collapse text-xs">
+          <div className="mt-3 overflow-x-auto">
+          <table className="w-full border-collapse text-xs">
             <thead>
               <tr className="text-[9.5px] font-bold uppercase tracking-wider text-brand-mid-grey">
                 <th className="pb-2 text-left" />
@@ -886,14 +887,15 @@ function PeopleTab({ project, isOwner }: { project: ProjectRow; isOwner: boolean
                   {[row.you, row.client].map((yes, i) => (
                     <td key={i} className="py-2 text-center">
                       {yes
-                        ? <Check className="mx-auto size-3.5 stroke-[3] text-state-complete" aria-label="yes" />
-                        : <span className="text-brand-border-grey" aria-label="no">—</span>}
+                        ? <Check className="mx-auto size-3.5 stroke-[3] text-state-complete" aria-label={t('common.yes')} />
+                        : <span className="text-brand-border-grey" aria-label={t('common.no')}>—</span>}
                     </td>
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
           {/* "Nobody on this list can release a payment" was here. Removed 30 Oct
               2026 at Favour's request: it named the verifier, which is hidden on this
               surface, and answered a question nobody on the People tab was asking. */}

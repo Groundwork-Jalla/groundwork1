@@ -14,7 +14,9 @@ const config: CapacitorConfig = {
     // and Supabase PKCE auth behave like production HTTPS.
     androidScheme: 'https',
     iosScheme: 'capacitor',
-    allowNavigation: ['tryjalla.com', '*.tryjalla.com', '*.supabase.co'],
+    // Restrict top-level WebView navigation to Groundwork's own hosts only;
+    // Supabase & Stripe requests use fetch() or external browser flows.
+    allowNavigation: ['tryjalla.com', '*.tryjalla.com'],
   },
   ios: {
     // Let Groundwork's own CSS `env(safe-area-inset-*)` classes manage notch & home indicator padding.
@@ -27,18 +29,25 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 1200,
-      launchAutoHide: true,
+      // Hide immediately via NativeAppBridge once React mounts instead of holding for 1.2s.
+      launchShowDuration: 0,
+      launchAutoHide: false,
+      fadeOutDuration: 120,
       backgroundColor: '#122d2b',
       showSpinner: false,
     },
+    SystemBars: {
+      // Capacitor 8 edge-to-edge CSS insets for Android API 35/36 & iOS.
+      insetsHandling: 'css',
+      style: 'DEFAULT',
+      hidden: false,
+    },
     StatusBar: {
-      overlaysWebView: false,
+      overlaysWebView: true,
       style: 'LIGHT',
-      backgroundColor: '#ffffff',
     },
     Keyboard: {
-      resizeOnFullScreen: true,
+      // Omit `resizeOnFullScreen` so Capacitor 8 `SystemBars` manages IME insets cleanly.
     },
     PushNotifications: {
       presentationOptions: ['badge', 'sound', 'alert'],

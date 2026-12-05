@@ -1,11 +1,15 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "@/contexts/AuthContext";
 import { useForceLight } from "@/hooks/useForceLight";
-import LandingPage from "@/components/landing/LandingPage";
 import { useHomePath } from "@/lib/auth/home-path";
+import { isNativeApp } from "@/lib/mobile/runtime";
 
-export default function Landing() {
+// Lazy-load the marketing landing page so native iOS/Android apps never parse
+// or render marketing hero/carousel code on launch.
+const LandingPage = lazy(() => import("@/components/landing/LandingPage"));
+
+function WebLanding() {
   useForceLight();
   const navigate = useNavigate();
   const { session, loading } = useAuth();
@@ -19,5 +23,44 @@ export default function Landing() {
     }
   }, [loading, session, home, navigate]);
 
-  return <LandingPage />;
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-dvh items-center justify-center bg-white">
+          <div className="size-7 animate-spin rounded-full border-2 border-[#e4e3df] border-t-[#122d2b]" />
+        </div>
+      }
+    >
+      <LandingPage />
+    </Suspense>
+  );
+}
+
+/**
+ * Native iOS/Android entry route: skips the marketing landing page completely.
+ * Signed-out users go straight into role onboarding ("How will you use Groundwork?")
+ * behind the animated Groundwork launch splash; signed-in users go straight to
+ * their role dashboard.
+ */
+function NativeEntryRedirect() {
+  const navigate = useNavigate();
+  const { session, loading } = useAuth();
+  const home = useHomePath();
+
+  useEffect(() => {
+    if (loading) return;
+    if (session) {
+      if (home && home !== "/") {
+        navigate(home, { replace: true });
+      }
+      return;
+    }
+    navigate("/auth/signup", { replace: true });
+  }, [loading, session, home, navigate]);
+
+  return <div className="min-h-dvh w-full bg-[#122D2B]" aria-hidden="true" />;
+}
+
+export default function Landing() {
+  return isNativeApp() ? <NativeEntryRedirect /> : <WebLanding />;
 }

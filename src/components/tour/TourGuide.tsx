@@ -345,7 +345,7 @@ export function TourGuide({ tour }: { tour: TourId }) {
           </div>
           <button
             type="button" onClick={skip} aria-label={t('tour.skip')}
-            className="-m-1 shrink-0 rounded-lg p-1 text-brand-mid-grey transition-colors hover:text-brand-near-black dark:hover:text-white"
+            className="-m-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-brand-mid-grey transition-colors hover:bg-brand-off-white hover:text-brand-near-black dark:hover:bg-[#2c2c2c] dark:hover:text-white"
           >
             <X className="size-4" aria-hidden />
           </button>

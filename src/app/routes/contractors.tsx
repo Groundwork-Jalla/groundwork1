@@ -402,12 +402,12 @@ function QuoteRequestDialog({
   }
 
   const inputCls =
-    'w-full rounded-xl border border-brand-border-grey dark:border-[#2c2c2c] bg-white dark:bg-[#282828] px-3 py-2.5 text-sm text-brand-near-black dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-near-black dark:focus:ring-white';
+    'w-full rounded-xl border border-brand-border-grey dark:border-[#2c2c2c] bg-white dark:bg-[#282828] px-3 py-2.5 text-base sm:text-sm text-brand-near-black dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-near-black dark:focus:ring-white';
   const labelCls = 'block text-xs font-medium text-brand-mid-grey mb-1';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 bg-black/50 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -415,7 +415,7 @@ function QuoteRequestDialog({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 12 }}
         transition={{ duration: 0.18 }}
-        className="w-full max-w-md rounded-2xl bg-white dark:bg-[#1e1e1e] shadow-xl overflow-hidden"
+        className="my-auto max-h-[90dvh] w-full max-w-md rounded-2xl bg-white dark:bg-[#1e1e1e] shadow-xl overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

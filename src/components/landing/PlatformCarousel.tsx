@@ -53,16 +53,21 @@ export default function PlatformCarousel() {
           </AnimatePresence>
         </div>
 
-        <div className="flex justify-center gap-2 mt-6">
+        <div className="flex justify-center gap-1 mt-4">
           {slides.map((_, i) => (
             <button
               key={i}
+              type="button"
               onClick={() => goTo(i)}
               aria-label={t('landing.carousel.goToSlide', { n: i + 1 })}
-              className={`h-[10px] rounded-[5px] transition-all duration-300 ${
-                i === index ? "w-[36px] bg-white" : "w-[10px] bg-white/25"
-              }`}
-            />
+              className="flex min-h-9 min-w-9 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <span
+                className={`block h-[10px] rounded-[5px] transition-all duration-300 ${
+                  i === index ? "w-[36px] bg-white" : "w-[10px] bg-white/25"
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>

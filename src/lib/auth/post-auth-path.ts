@@ -23,8 +23,9 @@
 export const PENDING_REDIRECT = 'pendingRedirect';
 
 export function isSafeInternalPath(p: string | null | undefined): p is string {
-  // Must be a same-origin absolute path, not a protocol-relative "//evil.com".
-  return !!p && p.startsWith('/') && !p.startsWith('//');
+  // Must be a same-origin absolute path: reject protocol-relative "//evil.com",
+  // backslashes (browser URL parser normalization), and control characters.
+  return !!p && p.startsWith('/') && !p.startsWith('//') && !/[\\\u0000-\u001f\u007f]/.test(p);
 }
 
 export function postAuthPath(opts: {

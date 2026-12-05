@@ -40,6 +40,10 @@ export default async function handler(req: any, res: any) {
   if (authErr || !user) {
     return res.status(401).json({ error: 'Sign in required' });
   }
+  const { data: isAdmin, error: adminErr } = await caller.rpc('is_admin');
+  if (adminErr || isAdmin !== true) {
+    return res.status(403).json({ error: 'Admin access required' });
+  }
 
   const { to, subject, html, kind } = req.body ?? {};
   if (!to || !subject || !html) {

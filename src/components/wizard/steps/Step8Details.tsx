@@ -290,7 +290,7 @@ export default function Step8Details() {
                 className="pr-14"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-brand-mid-grey select-none pointer-events-none">
-                sqm
+                {t('wizard.unitSqm')}
               </span>
             </div>
             <p className="text-xs text-brand-mid-grey">
@@ -325,7 +325,7 @@ export default function Step8Details() {
                   {tPlural('wizard.builtAreaAcross', data.floors, { count: data.floors })}
                 </span>
                 <span className="text-xs font-semibold text-brand-near-black tabular-nums">
-                  {(data.sqm * Math.max(1, data.floors)).toLocaleString()} sqm
+                  {(data.sqm * Math.max(1, data.floors)).toLocaleString()} {t('wizard.unitSqm')}
                 </span>
               </div>
             )}
@@ -344,18 +344,15 @@ export default function Step8Details() {
                     <Lightbulb className="size-4 shrink-0 mt-0.5 text-brand-near-black opacity-60" />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-brand-near-black leading-snug">
-                        Typical footprint for a {estimate.label}
+                        {t('wizard.typicalFootprintTitle', { label: estimate.label })}
                       </p>
                       <p className="mt-0.5 text-xs text-brand-mid-grey leading-relaxed">
-                        Based on your room layout, expect somewhere between{' '}
-                        <span className="font-semibold text-brand-near-black">
-                          {estimate.min}–{estimate.max} sqm
-                        </span>
-                        . Most similar projects land around{' '}
-                        <span className="font-semibold text-brand-near-black">
-                          {estimate.typical} sqm
-                        </span>
-                        .
+                        {t('wizard.typicalFootprintBody', {
+                          min: estimate.min,
+                          max: estimate.max,
+                          typical: estimate.typical,
+                          unit: t('wizard.unitSqm'),
+                        })}
                       </p>
                       {/* Range bar */}
                       <div className="mt-2.5 relative h-1.5 rounded-full bg-brand-border-grey overflow-hidden">
@@ -383,8 +380,8 @@ export default function Step8Details() {
                         )}
                       </div>
                       <div className="mt-1 flex justify-between text-[9px] text-brand-mid-grey">
-                        <span>{estimate.min} sqm</span>
-                        <span>{estimate.max} sqm</span>
+                        <span>{estimate.min} {t('wizard.unitSqm')}</span>
+                        <span>{estimate.max} {t('wizard.unitSqm')}</span>
                       </div>
 
                       {/* Apply button */}
@@ -394,7 +391,7 @@ export default function Step8Details() {
                           onClick={applyEstimate}
                           className="mt-2 text-[11px] font-semibold text-brand-near-black underline underline-offset-2 hover:opacity-70 transition-opacity"
                         >
-                          Use {estimate.typical} sqm as my estimate
+                          {t('wizard.useTypicalEstimate', { typical: estimate.typical, unit: t('wizard.unitSqm') })}
                         </button>
                       )}
                     </div>

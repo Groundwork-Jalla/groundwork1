@@ -226,7 +226,7 @@ function ChatColumn({ conversation, name, role, staff, staffName, projects, onBa
   return <>
     <section className={cn(card, 'flex min-w-0 flex-col overflow-hidden')} aria-label={name} data-chat-open={conversation.id}>
       <div className="flex flex-wrap items-center gap-2.5 border-b border-brand-border-grey px-4 py-3 dark:border-[#2c2c2c]">
-        <button type="button" onClick={onBack} aria-label={t('common.back')} className="-ml-1 rounded-lg p-1 text-brand-green lg:hidden" data-action="back"><ArrowLeft className="size-5" /></button>
+        <button type="button" onClick={onBack} aria-label={t('common.back')} className="-ml-1 flex size-9 items-center justify-center rounded-lg text-brand-green hover:bg-brand-off-white lg:hidden" data-action="back"><ArrowLeft className="size-5" /></button>
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-light-grey text-xs font-bold">{initials(name)}</span>
         <div className="min-w-[8rem] flex-1">
           <p className="flex items-center gap-1.5 text-[15px] font-bold text-brand-near-black dark:text-white"><span className="truncate">{name}</span><RoleTag role={role} /></p>

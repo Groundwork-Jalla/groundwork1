@@ -122,6 +122,7 @@ export async function fetchMyLiveChatSession(userId: string): Promise<LiveChatSe
     .from('live_chat_sessions')
     .select('*')
     .eq('user_id', userId)
+    .is('visitor_token_hash', null)
     .order('last_message_at', { ascending: false })
     .limit(1)
     .maybeSingle();
