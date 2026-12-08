@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Supplier Onboarding & Stock Directory — Groundwork v1.1 Redesign</title>
+<title>Supplier Onboarding & Retail Catalog — Groundwork v1.1 Redesign</title>
 <style>
 :root {
   --dark: #122D2B;
@@ -115,7 +115,7 @@ body {
 <div class="mob-header sup">
   <div>
     <div style="font-size:15px;font-weight:900;letter-spacing:-0.3px;">Groundwork Supplies</div>
-    <div style="font-size:10.5px;color:rgba(255,255,255,0.78);">Supplier · Amabu Construction Supplies</div>
+    <div style="font-size:10.5px;color:rgba(255,255,255,0.78);">New Supplier · 4-Step Setup</div>
   </div>
   <span style="background:rgba(255,255,255,0.16);padding:4px 9px;border-radius:7px;font-size:11px;font-weight:800;">EN / FR</span>
 </div>
@@ -129,7 +129,7 @@ body {
         <div class="brand-sub">by Jalla · Supplier Partner App</div>
       </div>
     </div>
-    <div class="role-chip">Supplier · Amabu Construction Supplies</div>
+    <div class="role-chip">New Supplier · 4-Step Setup</div>
     <div class="nav-sec">Supplier Partner Portal</div><a class="nav-item" href="05-supplier-rfq-bid-desk.html"><span>RFQs & Net Quotes</span><span class="nav-badge">2 Open</span></a><a class="nav-item" href="06-supplier-payouts-50-50.html"><span>Funded Orders & 50/50</span><span class="nav-badge">1 Active</span></a><a class="nav-item active" href="01b-supplier-onboarding.html"><span>KYB & Stock Directory</span><span class="nav-badge">Approved</span></a>
     <div class="side-foot">
       <strong style="color:#122D2B;">Framework v1.1 Compliant</strong>
@@ -138,55 +138,63 @@ body {
     </div>
   </aside>
   <div>
-    <div class="top-strip"><div><span class="dot"></span><strong>Amabu Construction Supplies SARL</strong> · Douala Pilot Partner</div><span class="pill pill-teal">Free Pilot Onboarding · 0% Commission</span></div>
+    <div class="top-strip"><div><span class="dot"></span><strong>Amabu Construction Supplies SARL</strong> · Douala</div><span class="pill pill-teal">0% Commission · Free Onboarding</span></div>
     <main class="main">
     <section class="hero">
-      <span class="pill" style="background:rgba(255,255,255,0.14);color:#B9DDD7;">Groundwork Supplies · Supplier Partner App (v1.1)</span>
-      <h1>Supplier Profile, KYB &amp; Stocked Categories</h1>
-      <p>You choose the net project price that works for your business. Groundwork brings structured, funded project-stage orders and you receive 100% of the amount you accepted.</p>
+      <span class="pill" style="background:rgba(255,255,255,0.14);color:#B9DDD7;">Groundwork Supplies · Supplier Onboarding</span>
+      <h1>Verify Your Depot (4 Steps)</h1>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <span class="pill" style="background:#006B5E;color:#fff;border:none;">✓ 1. Company</span>
+        <span class="pill" style="background:#fff;color:#122D2B;border:none;">2. RCCM &amp; Yard ●</span>
+        <span class="pill" style="background:rgba(255,255,255,0.14);color:#fff;border:none;">3. Bank RIB</span>
+        <span class="pill" style="background:rgba(255,255,255,0.14);color:#fff;border:none;">4. Retail Prices</span>
+      </div>
     </section>
 
     <div class="grid-2">
       <section class="card" style="display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <h2 style="font-size:15px;font-weight:900;">1. Legal &amp; Seller-of-Record Profile</h2>
-          <span class="pill pill-teal">KYB Approved ✓</span>
+          <h2 style="font-size:15px;font-weight:900;">Step 2 · Legal Docs &amp; Corporate Bank</h2>
+          <span class="pill pill-amber">In Progress</span>
         </div>
-        <div><span class="label">Legal Business Name (Seller of Record)</span><input class="field" value="AMABU CONSTRUCTION SUPPLIES SARL" /></div>
+        <div><span class="label">Legal Name (Seller of Record)</span><input class="field" value="AMABU CONSTRUCTION SUPPLIES SARL" /></div>
         <div class="grid-2" style="gap:8px;">
           <div><span class="label">RCCM Number</span><input class="field mono" value="RC/DLA/2021/B/4418" /></div>
           <div><span class="label">NIU Tax ID</span><input class="field mono" value="M092114829011K" /></div>
         </div>
         <div class="grid-2" style="gap:8px;">
-          <div><span class="label">Primary Depot City</span><input class="field" value="Douala (Bonabéri &amp; Akwa)" /></div>
-          <div><span class="label">Corporate XAF Bank (RIB)</span><input class="field mono" value="Afriland · Verified ✓" /></div>
+          <div><span class="label">Depot City</span><input class="field" value="Douala (Bonabéri)" /></div>
+          <div><span class="label">Corporate Bank (RIB)</span><input class="field mono" value="Afriland · Pending ✓" /></div>
         </div>
-        <div style="background:#F6F7F4;border-radius:10px;padding:10px 12px;font-size:11.5px;color:#4A5A58;">
-          <strong>Commercial Terms (§8.2):</strong> As Seller of Record, your depot issues the commercial invoice and retains standard product warranty obligations. Groundwork structures the order, confirms funding before dispatch, and coordinates delivery documentation.
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="pill pill-teal">✓ RCCM PDF Uploaded</span>
+          <span class="pill pill-teal">✓ Director ID</span>
+          <span class="pill pill-teal">📷 3 Yard Photos</span>
         </div>
+        <div class="btn btn-teal btn-full">Save &amp; Continue to Step 3 →</div>
       </section>
 
       <section class="card" style="display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <h2 style="font-size:15px;font-weight:900;">2. Store Retail Price Catalog (Local Benchmark)</h2>
-          <span class="btn btn-dark" style="padding:6px 11px;font-size:11px;">↑ Update Retail Prices</span>
+          <h2 style="font-size:15px;font-weight:900;">Step 4 · Store Retail Price Catalog</h2>
+          <span class="btn btn-dark" style="padding:6px 11px;font-size:11px;">↑ Excel / CSV</span>
         </div>
-        <p style="font-size:12px;color:#6F7F7D;">Enter your normal walk-in store retail prices and refresh them whenever prices move. Groundwork negotiates each RFQ directly against your own latest retail rate.</p>
+        <p style="font-size:12px;color:#6F7F7D;">Your normal walk-in retail prices (XAF) — used as your local RFQ benchmark.</p>
         <div class="table-list">
           <div class="table-row">
-            <div><strong>Portland Cement 42.5R (50kg)</strong><div style="font-size:11px;color:#006B5E;">Dangote / Cimencam · Retail: <strong class="mono">5,300 XAF/bag</strong> · Updated Dec 7</div></div>
-            <span class="pill pill-teal">Active</span>
+            <div><strong>Portland Cement 42.5R (50kg)</strong><div style="font-size:11px;color:#006B5E;">Dangote / Cimencam · <strong class="mono">5,300 XAF</strong></div></div>
+            <span class="pill pill-teal">Update</span>
           </div>
           <div class="table-row">
-            <div><strong>Deformed Rebar HA12 (12m)</strong><div style="font-size:11px;color:#006B5E;">Prometal FE500 · Retail: <strong class="mono">7,100 XAF/bar</strong> · Updated Dec 7</div></div>
-            <span class="pill pill-teal">Active</span>
+            <div><strong>Deformed Rebar HA12 (12m)</strong><div style="font-size:11px;color:#006B5E;">Prometal FE500 · <strong class="mono">7,100 XAF</strong></div></div>
+            <span class="pill pill-teal">Update</span>
           </div>
           <div class="table-row">
-            <div><strong>Sanaga River Sand &amp; Basalt Gravel</strong><div style="font-size:11px;color:#006B5E;">20T Tipper Fleet · Retail: <strong class="mono">185,000 XAF/truck</strong></div></div>
-            <span class="pill pill-teal">Active</span>
+            <div><strong>Sanaga River Sand (20T)</strong><div style="font-size:11px;color:#006B5E;">20T Tipper · <strong class="mono">185,000 XAF</strong></div></div>
+            <span class="pill pill-teal">Update</span>
           </div>
           <div class="table-row">
-            <div><strong>Pre-Painted Bac Alu 0.55mm Roofing</strong><div style="font-size:11px;color:#6F7F7D;">Alucam · Retail: <strong class="mono">12,500 XAF/sheet</strong> · Payout: 50/50</div></div>
+            <div><strong>Bac Alu 0.55mm Roofing</strong><div style="font-size:11px;color:#6F7F7D;">Alucam · <strong class="mono">12,500 XAF</strong></div></div>
             <span class="pill pill-neutral">Low Stock</span>
           </div>
         </div>
@@ -195,6 +203,6 @@ body {
     </main>
   </div>
 </div>
-<nav class="mob-tabs" style="grid-template-columns:repeat(3,1fr);"><a class="mob-tab " href="05-supplier-rfq-bid-desk.html"><span>RFQs</span></a><a class="mob-tab " href="06-supplier-payouts-50-50.html"><span>Orders & 50/50</span></a><a class="mob-tab active" href="01b-supplier-onboarding.html"><span>KYB & Stock</span></a></nav>
+<nav class="mob-tabs" style="grid-template-columns:repeat(3,1fr);"><a class="mob-tab " href="05-supplier-rfq-bid-desk.html"><span>RFQs</span></a><a class="mob-tab " href="06-supplier-payouts-50-50.html"><span>Dispatch</span></a><a class="mob-tab active" href="01b-supplier-onboarding.html"><span>Onboard</span></a></nav>
 </body>
 </html>

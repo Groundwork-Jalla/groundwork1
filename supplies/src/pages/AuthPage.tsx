@@ -5,13 +5,13 @@ import { supabase, suppliesCallbackOrigin } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { registerSupplierAccount } from '@/lib/suppliers';
 
-export default function AuthPage({ defaultTab = 'login' }: { defaultTab?: 'login' | 'buyer' | 'supplier' }) {
+export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'login' | 'supplier' }) {
   const { session, refreshAccount } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const nextPath = params.get('next') || '/';
 
-  const [tab, setTab] = useState<'login' | 'buyer' | 'supplier'>(defaultTab);
+  const [tab, setTab] = useState<'login' | 'supplier'>(defaultTab);
   const [fullName, setFullName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [city, setCity] = useState('Douala');
@@ -107,36 +107,39 @@ export default function AuthPage({ defaultTab = 'login' }: { defaultTab?: 'login
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F3F1] px-3 py-1 text-[11px] font-bold text-[#006B5E]">
             <Store className="size-3.5" />
-            Groundwork Supplies Account
+            Groundwork Supplies · Supplier Partner App
           </div>
           <h1 className="mt-2.5 text-[22px] font-extrabold tracking-[-0.4px] text-[#122D2B]">
-            {tab === 'login'
-              ? 'Sign in with Groundwork'
-              : tab === 'supplier'
-                ? 'Register as a Material Supplier'
-                : 'Create Buyer Account'}
+            {tab === 'login' ? 'Supplier Sign In' : 'Supplier Onboarding'}
           </h1>
-          <p className="mt-1 text-xs leading-relaxed text-[#4A5A58]">
-            {tab === 'login'
-              ? 'Use your existing tryjalla.com Homeowner, Contractor, Supplier, or Admin credentials.'
-              : tab === 'supplier'
-                ? 'Upload your catalogue, verify your RCCM & corporate bank account, and receive direct-paid construction orders with 0% buyer markup.'
-                : 'Order directly from KYB-verified Cameroon depots and track truck-gate delivery proof.'}
-          </p>
+          {tab === 'supplier' ? (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-[#4A5A58]">
+              <span className="rounded-full bg-[#122D2B] px-2 py-0.5 text-white">1. Account</span>
+              <span>→</span>
+              <span className="rounded-full bg-[#F6F7F4] px-2 py-0.5">2. RCCM &amp; Yard</span>
+              <span>→</span>
+              <span className="rounded-full bg-[#F6F7F4] px-2 py-0.5">3. Bank RIB</span>
+              <span>→</span>
+              <span className="rounded-full bg-[#F6F7F4] px-2 py-0.5">4. Retail Prices</span>
+            </div>
+          ) : (
+            <p className="mt-1 text-xs font-medium text-[#4A5A58]">
+              0% Commission · Keep 100% of your net quote.
+            </p>
+          )}
         </div>
 
-        {/* Mode Switcher */}
-        <div className="grid grid-cols-3 gap-1 rounded-[10px] border border-[#E2E5E1] bg-[#F6F7F4] p-1 text-xs font-bold">
+        {/* Supplier-Only Mode Switcher */}
+        <div className="grid grid-cols-2 gap-1 rounded-[10px] border border-[#E2E5E1] bg-[#F6F7F4] p-1 text-xs font-bold">
           {([
+            ['supplier', 'New Supplier'],
             ['login', 'Sign In'],
-            ['buyer', 'Buyer'],
-            ['supplier', 'Supplier'],
           ] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
               onClick={() => { setTab(key); setError(null); setDoneMsg(null); }}
-              className={`rounded-[7px] py-1.5 transition-colors ${
+              className={`min-h-[38px] rounded-[7px] py-1.5 transition-colors ${
                 tab === key ? 'bg-[#122D2B] text-white' : 'text-[#4A5A58]'
               }`}
             >

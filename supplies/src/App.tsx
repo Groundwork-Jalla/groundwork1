@@ -1,6 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { I18nProvider } from '@/i18n';
-import { AuthProvider } from '@/contexts/AuthContext';
+import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { AppShell } from '@/components/AppShell';
 import { NativeAppBridge } from '@/components/NativeAppBridge';
 import { SuppliesLaunchSplash } from '@/components/SuppliesLaunchSplash';
@@ -21,6 +21,20 @@ import AccountPrivacyPage from '@/pages/AccountPrivacyPage';
  * strictly Supplier-only guarantees zero buyer-margin UI exposure and a focused
  * 4-tab workflow for Cameroon depots and truck drivers.
  */
+/**
+ * Automatically guides unauthenticated visitors into Supplier Onboarding Signup
+ * and newly registered (`draft`) suppliers straight into the 4-Step KYB Wizard (`/kyb`).
+ */
+function SupplierHomeRoute() {
+  const { loading, session, mySupplier, isAdmin, isStaff } = useAuth();
+  if (loading) return null;
+  if (!session) return <Navigate to="/auth/supplier-signup" replace />;
+  if (!isAdmin && !isStaff && (!mySupplier || mySupplier.kyb_status === 'draft')) {
+    return <Navigate to={mySupplier ? '/kyb' : '/auth/supplier-signup'} replace />;
+  }
+  return <SupplierRfqDeskPage />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -31,7 +45,7 @@ export default function App() {
           <AppShell>
             <Routes>
               {/* Supplier Partner Core Tabs */}
-              <Route path="/" element={<SupplierRfqDeskPage />} />
+              <Route path="/" element={<SupplierHomeRoute />} />
               <Route path="/dispatch" element={<SupplierDriverDispatchPage />} />
               <Route path="/catalog" element={<SupplierCatalogPage />} />
               <Route path="/payouts" element={<SupplierPayoutsPage />} />

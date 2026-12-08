@@ -192,11 +192,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 
+  const needsOnboarding = Boolean(mySupplier && mySupplier.kyb_status !== 'approved');
+
   const mobileTabs = [
     { to: '/', label: lang === 'fr' ? 'Devis' : 'RFQs', icon: ClipboardList, end: true },
     { to: '/dispatch', label: lang === 'fr' ? 'Livrer' : 'Dispatch', icon: Truck },
     { to: '/catalog', label: lang === 'fr' ? 'Stock' : 'Stock', icon: Package },
-    { to: '/payouts', label: '50/50', icon: Landmark },
+    needsOnboarding
+      ? { to: '/kyb', label: lang === 'fr' ? 'Vérifier' : 'Onboard', icon: ShieldCheck }
+      : { to: '/payouts', label: '50/50', icon: Landmark },
   ];
 
   return (
@@ -239,6 +243,23 @@ export function AppShell({ children }: { children: ReactNode }) {
           {sidebarContent}
         </aside>
         <div className="flex min-w-0 flex-col pb-24 lg:pb-0">
+          {needsOnboarding && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F5D79E] bg-[#FEF5E4] px-4 py-2.5 text-xs font-bold text-[#7A4700] lg:px-6">
+              <span>
+                {mySupplier?.kyb_status === 'pending_review'
+                  ? (lang === 'fr' ? 'Dossier KYB en cours de vérification · Ajoutez vos prix magasin' : 'KYB under review · Add your store retail prices meanwhile')
+                  : (lang === 'fr' ? 'Terminez votre onboarding fournisseur (4 étapes) pour recevoir les devis' : 'Finish 4-step Supplier Onboarding to unlock funded RFQs')}
+              </span>
+              <Link
+                to={mySupplier?.kyb_status === 'pending_review' ? '/catalog' : '/kyb'}
+                className="rounded-lg bg-[#122D2B] px-3 py-1 text-[11px] font-extrabold text-white"
+              >
+                {mySupplier?.kyb_status === 'pending_review'
+                  ? (lang === 'fr' ? 'Prix magasin →' : 'Retail Catalog →')
+                  : (lang === 'fr' ? 'Continuer KYB →' : 'Continue Onboarding →')}
+              </Link>
+            </div>
+          )}
           <main className="flex-1 px-4 py-5 lg:px-6 lg:py-6">{children}</main>
         </div>
       </div>
