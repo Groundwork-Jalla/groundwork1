@@ -1,0 +1,62 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { I18nProvider } from '@/i18n';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { AppShell } from '@/components/AppShell';
+import { NativeAppBridge } from '@/components/NativeAppBridge';
+import { SuppliesLaunchSplash } from '@/components/SuppliesLaunchSplash';
+import AuthPage from '@/pages/AuthPage';
+import SupplierRfqDeskPage from '@/pages/SupplierRfqDeskPage';
+import SupplierDriverDispatchPage from '@/pages/SupplierDriverDispatchPage';
+import SupplierCatalogPage from '@/pages/SupplierCatalogPage';
+import SupplierPayoutsPage from '@/pages/SupplierPayoutsPage';
+import SupplierKybPage from '@/pages/SupplierKybPage';
+import AdminKybPage from '@/pages/AdminKybPage';
+import AccountPrivacyPage from '@/pages/AccountPrivacyPage';
+
+/**
+ * Groundwork Supplies — Dedicated Supplier-Only Partner App (Web + iOS/Android).
+ *
+ * Buyers, Contractors, Procurement Ops, and Verifiers live inside the main
+ * Groundwork app (`tryjalla.com` / `com.tryjalla.groundwork`). Keeping this app
+ * strictly Supplier-only guarantees zero buyer-margin UI exposure and a focused
+ * 4-tab workflow for Cameroon depots and truck drivers.
+ */
+export default function App() {
+  return (
+    <BrowserRouter>
+      <NativeAppBridge />
+      <I18nProvider>
+        <AuthProvider>
+          <SuppliesLaunchSplash />
+          <AppShell>
+            <Routes>
+              {/* Supplier Partner Core Tabs */}
+              <Route path="/" element={<SupplierRfqDeskPage />} />
+              <Route path="/dispatch" element={<SupplierDriverDispatchPage />} />
+              <Route path="/catalog" element={<SupplierCatalogPage />} />
+              <Route path="/payouts" element={<SupplierPayoutsPage />} />
+              <Route path="/kyb" element={<SupplierKybPage />} />
+              <Route path="/privacy" element={<AccountPrivacyPage />} />
+
+              {/* Legacy /portal/* paths redirect cleanly */}
+              <Route path="/portal" element={<Navigate to="/" replace />} />
+              <Route path="/portal/catalog" element={<Navigate to="/catalog" replace />} />
+              <Route path="/portal/payouts" element={<Navigate to="/payouts" replace />} />
+              <Route path="/portal/kyb" element={<Navigate to="/kyb" replace />} />
+
+              {/* Concierge Supplier KYB Onboarding (Staff only) */}
+              <Route path="/admin/kyb" element={<AdminKybPage />} />
+
+              {/* Supplier Auth */}
+              <Route path="/auth/login" element={<AuthPage defaultTab="login" />} />
+              <Route path="/auth/supplier-signup" element={<AuthPage defaultTab="supplier" />} />
+              <Route path="/auth/signup" element={<Navigate to="/auth/supplier-signup" replace />} />
+
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </AppShell>
+        </AuthProvider>
+      </I18nProvider>
+    </BrowserRouter>
+  );
+}

@@ -1,4 +1,5 @@
 import { SharedProjects } from '@/components/contractor/SharedProjects';
+import { GuidedStartCard } from '@/components/onboarding/GuidedStartCard';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { AlertTriangle, ArrowRight, Camera, Check, Handshake, Landmark, Loader2, Plus, Search } from 'lucide-react';
@@ -259,6 +260,47 @@ export default function ContractorDashboard() {
         <p className="flex items-center gap-2 py-10 text-sm text-brand-mid-grey">
           <Loader2 className="size-4 animate-spin" /> {t('common.loading')}
         </p>
+      )}
+
+      {projects !== null && !error && (
+        <GuidedStartCard
+          audience="contractor"
+          steps={[
+            {
+              id: 'profile',
+              labelEn: 'Finish Profile & Terms',
+              labelFr: 'Finaliser profil et conditions',
+              hintEn: 'Complete your contractor profile, payout details, and partner agreement so projects unlock.',
+              hintFr: 'Complétez votre profil entrepreneur, vos coordonnées bancaires et votre accord pour démarrer.',
+              ctaEn: 'Complete Profile',
+              ctaFr: 'Compléter le profil',
+              to: '/work/onboarding',
+              done: onboarding === null ? true : onboarding.complete,
+            },
+            {
+              id: 'project',
+              labelEn: 'Create First Project or BOQ',
+              labelFr: 'Créer un projet ou importer le BOQ',
+              hintEn: 'Add your active build site, stages, and optional BOQ file in under 3 minutes.',
+              hintFr: 'Ajoutez votre chantier, vos étapes et votre devis quantitatif (BOQ) en moins de 3 minutes.',
+              ctaEn: 'Create Project',
+              ctaFr: 'Créer un projet',
+              to: '/work/clients/new',
+              done: projects.length > 0,
+            },
+            {
+              id: 'invite',
+              labelEn: 'Invite Your Client',
+              labelFr: 'Inviter votre client',
+              hintEn: 'Send your client a 1-tap WhatsApp or email invite link so they can track stages & approve work.',
+              hintFr: 'Envoyez un lien d’invitation WhatsApp ou email à votre client pour suivre le chantier.',
+              ctaEn: 'Invite Client',
+              ctaFr: 'Inviter le client',
+              to: projects[0] ? `/work/projects/${projects[0].project.id}?tab=people` : '/work/clients/new',
+              done: clients.size > 0,
+            },
+          ]}
+        />
       )}
 
       <SharedProjects assignedIds={(projects ?? []).map(row => row.project.id)} />

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { resolveNotificationText } from './notification-text';
+import { destinationFor } from './notification-destination';
 import { en } from './i18n/en';
 import { fr } from './i18n/fr';
 import { translate } from './i18n/translate';
@@ -111,5 +112,33 @@ describe('149 and the dictionary agree', () => {
 
   it('runs in one transaction', () => {
     expect(sql.replace(/--.*$/gm, '')).toMatch(/BEGIN;[\s\S]*COMMIT;/);
+  });
+});
+
+describe('client invitation accepted notifications (20261207000100)', () => {
+  const sql = readFileSync(
+    join(ROOT, 'supabase/migrations/20261207000100_notify_client_invitation_accepted.sql'),
+    'utf8',
+  );
+  const keys = [...sql.matchAll(/'(notifications\.item\.[A-Za-z]+)'/g)].map(m => m[1]);
+
+  it('resolves all trigger keys cleanly in EN and FR', () => {
+    expect(new Set(keys).size).toBe(4);
+    const sample = resolveNotificationText(t('fr'), {
+      title: 'Client joined · Villa Bonamoussadi',
+      body: 'Sanjo accepted the project invitation.',
+      title_key: 'notifications.item.clientInviteAccepted',
+      body_key: 'notifications.item.clientInviteAcceptedBody',
+      params: { name: 'Sanjo', project: 'Villa Bonamoussadi' },
+    });
+    expect(sample.title).toBe('Client rejoint sur Villa Bonamoussadi');
+    expect(sample.body).toContain('Sanjo');
+    expect(sample.body).toContain('Villa Bonamoussadi');
+  });
+
+  it('routes staff to /admin/projects/:id?tab=team and contractors to /work/projects/:id?tab=people', () => {
+    const data = { project_id: 'proj_123', project_tab: 'team', project_event: 'client_invitation_accepted' };
+    expect(destinationFor(data, { isAdmin: true, projectRole: 'staff' })).toBe('/admin/projects/proj_123?tab=team');
+    expect(destinationFor(data, { isContractor: true, projectRole: 'primary_contractor' })).toBe('/work/projects/proj_123?tab=people');
   });
 });

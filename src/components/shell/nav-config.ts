@@ -4,7 +4,7 @@ import {
   Settings, FolderArchive, HelpCircle, ClipboardCheck, Users, Wallet,
   FileText, Mailbox, FilePen, Radio, Clapperboard, LifeBuoy, MessagesSquare,
   ListChecks, Camera, UserRound, Handshake,
-  Inbox, MessageCircle, Mail, Phone, FileQuestion, BarChart3, Plug, ShieldCheck, ScrollText, ClipboardList } from 'lucide-react';
+  Inbox, MessageCircle, Mail, Phone, FileQuestion, BarChart3, Plug, ShieldCheck, ScrollText, ClipboardList, Package } from 'lucide-react';
 import type { TKey } from '@/lib/i18n';
 
 // =========================================================
@@ -55,6 +55,7 @@ export interface NavItem {
 export const CLIENT_NAV: NavItem[] = [
   { to: '/dashboard',     labelKey: 'nav.dashboard',                               icon: LayoutDashboard, exact: true },
   { to: '/projects',      labelKey: 'nav.myProjects', shortKey: 'nav.projects',    icon: FolderOpen },
+  { to: '/materials',     labelKey: 'nav.materials',                               icon: Package },
   { to: '/documents',     labelKey: 'nav.documents',                               icon: FolderArchive },
   { to: '/resources',     labelKey: 'nav.resources',                               icon: BookOpen },
   { to: '/profile',       labelKey: 'nav.settings',                                icon: Settings, exact: true },
@@ -71,6 +72,7 @@ export const ADMIN_NAV: NavItem[] = [
   { to: '/admin/action-center',      labelKey: 'nav.actionCenter',       icon: ListChecks },
 
   { to: '/admin/projects',           labelKey: 'nav.projects',           icon: FolderOpen,     section: 'nav.sectionWork' },
+  { to: '/admin/procurement',        labelKey: 'nav.procurementOps',     icon: Package },
   { to: '/admin/reviews',            labelKey: 'nav.reviewsApprovals',   icon: ClipboardCheck },
   { to: '/admin/site-updates',       labelKey: 'nav.siteUpdates',        icon: Camera },
 

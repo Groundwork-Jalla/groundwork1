@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { LayoutDashboard, FolderOpen, Handshake, UserRound, Landmark } from 'lucide-react';
+import { LayoutDashboard, FolderOpen, Handshake, UserRound, Landmark, Package } from 'lucide-react';
 import { PortalShell, type PortalLink } from './PortalShell';
 
 const links: PortalLink[] = [
   { to: '/work', label: 'contractor.nav.dashboard', icon: LayoutDashboard },
   { to: '/work/projects', label: 'contractor.nav.projects', icon: FolderOpen, matchPrefix: true },
+  { to: '/work/materials', label: 'contractor.nav.materials', icon: Package, matchPrefix: true },
   // "Needs action" is gone (29 Oct 2026, approved with the redesign). The lit dot on a
   // build's stage pipeline IS the work: a separate task list is a second copy of the
   // same truth, and a second copy is free to disagree with the first. Everything that

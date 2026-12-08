@@ -3,9 +3,9 @@ import { ProjectPaymentHistory } from '@/components/project/ProjectPaymentHistor
 import { ProjectBackLink } from '@/components/project/ProjectBackLink';
 import { ProjectNameEditor } from '@/components/project/ProjectNameEditor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { useProjectNotificationFocus } from '@/hooks/useProjectNotificationFocus';
-import { Archive, Camera, Check, FileText, Loader2, Lock, MessageSquare, Plus, Search, Send, Split, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { Archive, Camera, Check, FileText, Loader2, Lock, MessageSquare, Package, Plus, Search, Send, Split, Trash2, Upload, UserRound, X } from 'lucide-react';
 import {
   fetchAssignedProject, fetchSubstages, fetchProjectDocuments, fetchRework, fetchMyPayments,
   submitSiteUpdate,
@@ -298,10 +298,16 @@ export default function ContractorProjectDetail() {
               : t('contractor.projects.stageOf', { n: completedStages, total: totalStages })}</p>}
           {stages.length > 0 && <StageSegments stages={stages} currentId={current?.id} />}
         </div>
-        <button type="button" onClick={() => setTab('messages')} data-action="message-homeowner"
-          className="inline-flex items-center gap-2 rounded-xl border border-brand-border-grey bg-white px-4 py-2.5 text-sm font-semibold text-brand-near-black hover:border-brand-near-black dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white">
-          <MessageSquare className="size-4" aria-hidden />{t('contractorView.messageHomeowner')}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to={`/work/projects/${project.id}/materials`}
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-brand-green px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-95">
+            <Package className="size-4" aria-hidden />{t('contractor.nav.materials')}
+          </Link>
+          <button type="button" onClick={() => setTab('messages')} data-action="message-homeowner"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-brand-border-grey bg-white px-4 py-2.5 text-sm font-semibold text-brand-near-black hover:border-brand-near-black dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white">
+            <MessageSquare className="size-4" aria-hidden />{t('contractorView.messageHomeowner')}
+          </button>
+        </div>
       </header>
 
       {/* Five tabs do not fit across 390px, and a clipped row would put People out

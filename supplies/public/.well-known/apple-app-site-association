@@ -1,0 +1,19 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "YOUR_APPLE_TEAM_ID.com.tryjalla.supplies",
+        "paths": [
+          "/",
+          "/depot/*",
+          "/orders",
+          "/orders/*",
+          "/portal",
+          "/portal/*",
+          "/auth/*"
+        ]
+      }
+    ]
+  }
+}

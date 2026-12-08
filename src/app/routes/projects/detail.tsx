@@ -6,7 +6,7 @@ import { useProjectNotificationFocus } from '@/hooks/useProjectNotificationFocus
 import { motion } from 'framer-motion';
 import {
   MapPin, Building2, Layers, Home, Wrench,
-  CalendarDays, BadgeCheck, ShieldCheck, Briefcase,
+  CalendarDays, BadgeCheck, ShieldCheck, Briefcase, Package,
 } from 'lucide-react';
 import { useAuth }               from '@/contexts/AuthContext';
 import { useT, type TKey } from '@/lib/i18n';
@@ -539,6 +539,13 @@ export default function ProjectDetail() {
                   {t('project.header.percentComplete', { pct: completedPct })}
                 </span>
               )}
+              <Link
+                to={`/projects/${project.id}/materials`}
+                className="mt-1 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-brand-green px-3.5 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-95"
+              >
+                <Package className="size-3.5" aria-hidden />
+                {t('nav.materials')}
+              </Link>
             </div>
           </div>
 

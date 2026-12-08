@@ -46,7 +46,7 @@ export function allowedRolesForAdminPath(to: string): StaffRole[] {
   if (path.startsWith('/admin/finance') || path === '/admin/budgets') {
     return ['admin', 'finance'];
   }
-  if (path === '/admin/projects' || path.startsWith('/admin/projects/')) {
+  if (path === '/admin/projects' || path.startsWith('/admin/projects/') || path === '/admin/procurement') {
     return ['admin', 'ops', 'finance'];
   }
   if (

@@ -34,6 +34,12 @@ export function destinationFor(data: Record<string, unknown> | null | undefined,
   if (safeId(data.application_id)) return viewer?.isAdmin ? `/admin/applications/${data.application_id}` : null;
   if (s('ticket_id')) return viewer?.isAdmin ? '/admin/support' : null;
   if (s('inquiry_id')) return viewer?.isAdmin ? '/admin/inquiries' : null;
+  if (safeId(data.procurement_request_id)) {
+    if (viewer?.isAdmin) return `/admin/procurement?request=${encodeURIComponent(data.procurement_request_id)}`;
+    if (viewer?.isVerifier) return '/verifiers/deliveries';
+    if (viewer?.isContractor) return `/work/materials/${data.procurement_request_id}`;
+    return `/materials/${data.procurement_request_id}`;
+  }
   // An invitation must be accepted before its project can be read.
   if (safeId(data.invitation_token) && data.invitation_kind === 'contractor') return `/invite/${data.invitation_token}`;
   if (safeId(data.invitation_token) && data.invitation_kind === 'viewer') return `/share/${data.invitation_token}`;

@@ -19,6 +19,7 @@ import { useStageLabels } from '@/lib/stage-labels';
 import { useDomainLabels } from '@/lib/domain-labels';
 import { ProjectCoverImage } from '@/components/dashboard/ProjectCoverImage';
 import { ClientProjectNextAction } from '@/components/dashboard/ClientProjectNextAction';
+import { GuidedStartCard } from '@/components/onboarding/GuidedStartCard';
 import { currentProjectStage } from '@/lib/projects/stage-progression';
 
 // ── Types ──────────────────────────────────────────────────
@@ -491,6 +492,47 @@ export default function Dashboard() {
           <button type="button" onClick={() => setLoadAttempt(n => n + 1)}
             className="mt-2 font-semibold underline underline-offset-4">{t('common.retry')}</button>
         </div>
+      )}
+
+      {!loading && !isContractor && !viewerOnly && (
+        <GuidedStartCard
+          audience="homeowner"
+          steps={[
+            {
+              id: 'profile',
+              labelEn: 'Complete Your Profile',
+              labelFr: 'Compléter votre profil',
+              hintEn: 'Add your full name and phone number so your team and Groundwork Ops can reach you.',
+              hintFr: 'Ajoutez votre nom complet et votre téléphone pour faciliter le suivi de chantier.',
+              ctaEn: 'Update Profile',
+              ctaFr: 'Modifier le profil',
+              to: '/profile',
+              done: nameSet,
+            },
+            {
+              id: 'project',
+              labelEn: 'Create Project or Upload BOQ',
+              labelFr: 'Créer un projet ou importer le BOQ',
+              hintEn: 'Set up your build stages and upload your BOQ to track progress, photos, and materials.',
+              hintFr: 'Configurez vos étapes et importez votre BOQ pour suivre le chantier et les matériaux.',
+              ctaEn: 'Create Project',
+              ctaFr: 'Créer un projet',
+              to: '/projects/new',
+              done: ownedCount > 0,
+            },
+            {
+              id: 'materials',
+              labelEn: 'Invite Contractor or Order Materials',
+              labelFr: 'Inviter un entrepreneur ou commander',
+              hintEn: 'Invite your contractor or request stage materials with Groundwork 70/30 shared-savings offers.',
+              hintFr: 'Invitez votre entrepreneur ou demandez des matériaux d’étape avec offres vérifiées Groundwork.',
+              ctaEn: 'Open Project',
+              ctaFr: 'Ouvrir le projet',
+              to: activeProject ? `/projects/${activeProject.id}?tab=team` : '/projects/new',
+              done: ownedCount > 0 && documentCount > 0,
+            },
+          ]}
+        />
       )}
 
       {!loading && !isContractor && !viewerOnly && (

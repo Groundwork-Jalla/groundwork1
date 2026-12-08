@@ -58,6 +58,9 @@ export default [
     // because "here's my BQ" is a URL a contractor sends.
     route("projects/:id/takeoff",             "routes/projects/takeoff.tsx"),
     route("projects/:id/takeoff/:takeoffId",  "routes/projects/takeoff.detail.tsx"),
+    route("projects/:id/materials",           "routes/materials.tsx", { id: "project-materials" }),
+    route("materials",                        "routes/materials.tsx"),
+    route("materials/:requestId",             "routes/materials.detail.tsx"),
     route("resources",           "routes/resources.tsx"),
     route("resources/:slug",     "routes/resources.detail.tsx"),
     route("contractors",         "routes/contractors.tsx"),
@@ -95,6 +98,9 @@ export default [
     route("work/projects/:projectId","routes/work/projects.detail.tsx"),
     route("work/projects/:id/takeoff", "routes/work/projects.takeoff.tsx"),
     route("work/projects/:id/takeoff/:takeoffId", "routes/work/projects.takeoff.detail.tsx"),
+    route("work/projects/:projectId/materials", "routes/work/materials.tsx", { id: "work-project-materials" }),
+    route("work/materials",         "routes/work/materials.tsx"),
+    route("work/materials/:requestId", "routes/work/materials.detail.tsx"),
     // Where this contractor is paid. On the account, not on an assignment (099) — given
     // once, used on every project.
     route("work/payouts",           "routes/work/payouts.tsx"),
@@ -122,6 +128,7 @@ export default [
   // authority. The gate is the role; the isolation is RLS (086/087).
   layout("routes/verifiers/_layout.tsx", [
     route("verifiers",     "routes/verifiers/index.tsx"),
+    route("verifiers/deliveries", "routes/verifiers/deliveries.tsx"),
     route("verifiers/:id", "routes/verifiers/detail.tsx"),
     // `:id` above is a VERIFICATION. A message notification names a PROJECT, and
     // 123/125 have been building /verifiers/projects/<id> for one — a dead link
@@ -146,6 +153,7 @@ export default [
     route("admin/finance/inflows",        "routes/admin/finance.inflows.tsx"),
     route("admin/finance/disbursements",  "routes/admin/finance.disbursements.tsx"),
     route("admin/projects",      "routes/admin/projects.tsx"),
+    route("admin/procurement",   "routes/admin/procurement.tsx"),
     route("admin/projects/new",  "routes/admin/projects.new.tsx"),
     // The Project Workspace (Phase 5). Declared after /new so the literal segment wins;
     // tab, stage and conversation are search params, never nested routes (05 §5).

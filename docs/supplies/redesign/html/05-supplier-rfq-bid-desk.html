@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Supplier RFQ & Net Quote Desk — Groundwork v1.1 Redesign</title>
+<style>
+:root {
+  --dark: #122D2B;
+  --dark-2: #1A3E3B;
+  --teal: #006B5E;
+  --teal-soft: #E6F3F1;
+  --teal-border: #B9DDD7;
+  --bg: #F6F7F4;
+  --paper: #FFFFFF;
+  --border: #E2E5E1;
+  --ink: #122D2B;
+  --ink-70: #4A5A58;
+  --ink-50: #6F7F7D;
+  --amber: #9A5B00;
+  --amber-soft: #FEF5E4;
+  --amber-border: #F5D79E;
+  --red: #B42318;
+  --red-soft: #FEF3F2;
+  --red-border: #FECDCA;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.45;
+}
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.shell { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100vh; max-width: 1440px; margin: 0 auto; }
+.sidebar { background: #fff; border-right: 1px solid var(--border); padding: 18px 14px; display: flex; flex-direction: column; gap: 13px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--dark); color: #fff; font-weight: 900; display: grid; place-items: center; font-size: 16px; }
+.brand-mark.sup { background: var(--teal); }
+.brand-name { font-size: 16.5px; font-weight: 900; letter-spacing: -0.4px; line-height: 1.05; }
+.brand-sub { font-size: 10.5px; color: var(--ink-50); font-weight: 600; margin-top: 2px; }
+.role-chip { background: var(--teal-soft); border: 1px solid var(--teal-border); color: var(--teal); padding: 7px 10px; border-radius: 9px; font-size: 11px; font-weight: 700; }
+.app-tag { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; background: #122D2B; color: #B9DDD7; display: inline-block; }
+.app-tag.sup { background: #006B5E; color: #fff; }
+.nav-sec { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.65px; color: var(--ink-50); padding: 5px 8px 2px; }
+.nav-item { display: flex; align-items: center; justify-content: space-between; padding: 8.5px 10px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--ink-70); text-decoration: none; }
+.nav-item.active { background: var(--dark); color: #fff; }
+.nav-badge { background: var(--teal); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
+.side-foot { margin-top: auto; border-top: 1px solid var(--border); padding-top: 12px; font-size: 11px; color: var(--ink-50); }
+.top-strip { background: #fff; border-bottom: 1px solid var(--border); padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; flex-wrap: wrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); display: inline-block; margin-right: 6px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.pill-teal { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal-border); }
+.pill-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+.pill-dark { background: var(--dark); color: #fff; }
+.pill-red { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); }
+.pill-neutral { background: var(--bg); color: var(--ink-70); border: 1px solid var(--border); }
+.main { padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; }
+.hero { background: linear-gradient(135deg, #122D2B 0%, #163E3A 62%, #006B5E 100%); color: #fff; border-radius: 18px; padding: 22px 24px; }
+.hero h1 { font-size: 23px; font-weight: 900; letter-spacing: -0.4px; margin-top: 8px; }
+.hero p { font-size: 12.8px; color: rgba(255,255,255,0.84); margin-top: 5px; max-width: 720px; }
+.hero-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
+.hero-step { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 10px 12px; }
+.hero-step b { font-size: 12px; color: #B9DDD7; display: block; margin-bottom: 3px; }
+.hero-step span { font-size: 11.3px; color: rgba(255,255,255,0.8); }
+.card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+.card-highlight { background: #fff; border: 2px solid var(--teal); border-radius: 16px; padding: 20px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.split-main { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 18px; align-items: start; }
+.split-ops { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 18px; align-items: start; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: 11px; font-size: 12.5px; font-weight: 800; border: none; cursor: pointer; text-decoration: none; }
+.btn-teal { background: var(--teal); color: #fff; }
+.btn-dark { background: var(--dark); color: #fff; }
+.btn-outline { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+.btn-red { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); }
+.btn-full { width: 100%; padding: 12px 16px; font-size: 13px; }
+.field { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; background: #fff; color: var(--ink); }
+.label { display: block; font-size: 11px; font-weight: 700; color: var(--ink-70); margin-bottom: 4px; }
+.table-list { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.table-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.table-row:last-child { border-bottom: none; }
+.kpi { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 13px 14px; }
+.kpi-label { font-size: 10.8px; font-weight: 700; color: var(--ink-50); }
+.kpi-val { font-size: 19px; font-weight: 900; margin-top: 3px; }
+.stepper { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 14px; }
+.step-bar { height: 6px; border-radius: 99px; background: var(--border); margin-bottom: 5px; }
+.step-bar.done { background: var(--teal); }
+.step-lbl { font-size: 10.5px; font-weight: 700; color: var(--ink-50); }
+.step-lbl.done { color: var(--ink); }
+.photo-thumb { width: 68px; height: 52px; border-radius: 9px; border: 1px solid var(--border); background: linear-gradient(135deg, #274c47, #0d211f); color: #b4d8bf; font-size: 9.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; }
+
+.mob-header { display: none; }
+.mob-tabs { display: none; }
+@media (max-width: 860px) {
+  .shell { display: block; }
+  .sidebar { display: none; }
+  .mob-header { display: flex; align-items: center; justify-content: space-between; background: var(--dark); color: #fff; padding: 12px 16px; position: sticky; top: 0; z-index: 30; }
+  .mob-header.sup { background: #0D3A34; }
+  .top-strip { padding: 8px 14px; font-size: 11.5px; }
+  .main { padding: 14px 14px 20px; gap: 14px; }
+  .hero { padding: 16px; border-radius: 14px; }
+  .hero h1 { font-size: 19.5px; }
+  .hero-steps, .split-main, .split-ops, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .stepper { grid-template-columns: repeat(3, 1fr); }
+  .mob-tabs { display: grid; position: sticky; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); padding: 6px 8px 10px; z-index: 40; box-shadow: 0 -4px 14px rgba(18,45,43,0.06); }
+  .mob-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 9px; font-size: 10.5px; font-weight: 700; color: var(--ink-50); text-decoration: none; }
+  .mob-tab.active { background: var(--teal-soft); color: var(--teal); }
+}
+</style>
+</head>
+<body>
+<div class="mob-header sup">
+  <div>
+    <div style="font-size:15px;font-weight:900;letter-spacing:-0.3px;">Groundwork Supplies</div>
+    <div style="font-size:10.5px;color:rgba(255,255,255,0.78);">Supplier · Amabu Construction Supplies</div>
+  </div>
+  <span style="background:rgba(255,255,255,0.16);padding:4px 9px;border-radius:7px;font-size:11px;font-weight:800;">EN / FR</span>
+</div>
+<div class="shell">
+  <aside class="sidebar">
+    <div><span class="app-tag sup">APP 2 · SUPPLIER-ONLY APP</span></div>
+    <div class="brand">
+      <div class="brand-mark sup">G</div>
+      <div>
+        <div class="brand-name">Groundwork Supplies</div>
+        <div class="brand-sub">by Jalla · Supplier Partner App</div>
+      </div>
+    </div>
+    <div class="role-chip">Supplier · Amabu Construction Supplies</div>
+    <div class="nav-sec">Supplier Partner Portal</div><a class="nav-item active" href="05-supplier-rfq-bid-desk.html"><span>RFQs & Net Quotes</span><span class="nav-badge">2 Open</span></a><a class="nav-item" href="06-supplier-payouts-50-50.html"><span>Funded Orders & 50/50</span><span class="nav-badge">1 Active</span></a><a class="nav-item" href="01b-supplier-onboarding.html"><span>KYB & Stock Directory</span><span class="nav-badge">Approved</span></a>
+    <div class="side-foot">
+      <strong style="color:#122D2B;">Framework v1.1 Compliant</strong>
+      <p style="margin-top:4px;">100% of your accepted net project quote · Zero listing fees or sales commissions · Corporate XAF bank settlement</p>
+      <div style="margin-top:8px;"><a href="../index.html" style="color:#006B5E;font-weight:700;text-decoration:none;">← All v1.1 Screens</a></div>
+    </div>
+  </aside>
+  <div>
+    <div class="top-strip"><div><span class="dot"></span><strong>Amabu Construction Supplies SARL</strong> · Douala · KYB Approved ✓</div><span class="pill pill-teal">0% Commission · Receive 100% of Accepted Net Price</span></div>
+    <main class="main">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="font-size:21px;font-weight:900;">Open Groundwork RFQs &amp; Net Quotes</h1>
+        <p style="font-size:12.5px;color:#6F7F7D;margin-top:3px;">Set the net project price that works profitably for your business. Zero listing fees or sales commissions deducted from your accepted quote.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <span class="btn btn-dark">Open RFQs (2)</span>
+        <a href="06-supplier-payouts-50-50.html" class="btn btn-outline">Funded Orders (1)</a>
+      </div>
+    </div>
+
+    <section class="card" style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <strong class="mono">PRQ-20261207-4A9C</strong>
+            <span class="pill pill-amber">Open RFQ · Respond within 18h</span>
+          </div>
+          <h2 style="font-size:15.5px;font-weight:900;margin-top:6px;">Stage 4 Foundation Basket · Delivery to Douala (Bonamoussadi)</h2>
+          <p style="font-size:12px;color:#6F7F7D;">Standardized RFQ: 100 bags 42.5R cement + 68 bars FE500 HA12 rebar. Include VAT &amp; Bonamoussadi truck delivery.</p>
+        </div>
+        <div style="background:#122D2B;color:#fff;border-radius:12px;padding:10px 14px;text-align:right;">
+          <div style="font-size:10px;text-transform:uppercase;color:#B9DDD7;">Your Net Quote vs. Store Retail (1,500,000)</div>
+          <div class="mono" style="font-size:18px;font-weight:900;">1,000,000 XAF</div>
+          <div class="mono" style="font-size:10.5px;color:#9ED3C7;">100% Yours · 0% Commission · 50/50 Split</div>
+        </div>
+      </div>
+
+      <div style="background:#F6F7F4;border:1px solid var(--teal-border);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:12px;font-weight:800;">Local Benchmark: Quote Below Your Catalog Retail Rate to Win Funded Stage Volume</div>
+
+        <div class="card" style="padding:12px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:8px;">
+            <span>Portland Cement 42.5R (50kg Bag) · <span style="color:#6F7F7D;font-weight:600;">Your Retail: 5,300 XAF</span></span><span class="mono" style="color:#006B5E;">180 bags</span>
+          </div>
+          <div class="grid-3">
+            <div><span class="label">Brand Name *</span><input class="field" value="Dangote Cement" /></div>
+            <div><span class="label">Grade / Spec *</span><input class="field" value="42.5R Fresh Mill Batch" /></div>
+            <div><span class="label">Negotiated Net Unit (XAF) *</span><input class="field mono" style="font-weight:800;" value="4,200" /></div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:12px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:8px;">
+            <span>High-Yield Deformed Rebar HA12 (12m) · <span style="color:#6F7F7D;font-weight:600;">Your Retail: 7,100 XAF</span></span><span class="mono" style="color:#006B5E;">80 bars</span>
+          </div>
+          <div class="grid-3">
+            <div><span class="label">Brand Name *</span><input class="field" value="Prometal Cameroun" /></div>
+            <div><span class="label">Grade / Spec *</span><input class="field" value="12mm FE500 Certified" /></div>
+            <div><span class="label">Negotiated Net Unit (XAF) *</span><input class="field mono" style="font-weight:800;" value="3,050" /></div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div><span class="label">Delivery Fee Included (XAF)</span><input class="field mono" value="20,000" /></div>
+          <div><span class="label">Dispatch Lead Time</span><input class="field" value="24 hours after funding" /></div>
+          <div><span class="label">Warranty / Returns</span><input class="field" value="Standard mill spec warranty" /></div>
+        </div>
+
+        <div style="background:#fff;border:1px solid var(--teal-border);border-radius:11px;padding:10px 12px;font-size:12px;font-weight:700;">
+          ☑ I confirm physical stock availability for the exact brands &amp; grades above, will issue our commercial invoice as Seller of Record, and agree to depot loading photos + 24h site delivery verification.
+        </div>
+
+        <div><span class="btn btn-teal">✓ Submit Net Project Quote (920,000 XAF)</span></div>
+      </div>
+    </section>
+    </main>
+  </div>
+</div>
+<nav class="mob-tabs" style="grid-template-columns:repeat(3,1fr);"><a class="mob-tab active" href="05-supplier-rfq-bid-desk.html"><span>RFQs</span></a><a class="mob-tab " href="06-supplier-payouts-50-50.html"><span>Orders & 50/50</span></a><a class="mob-tab " href="01b-supplier-onboarding.html"><span>KYB & Stock</span></a></nav>
+</body>
+</html>
