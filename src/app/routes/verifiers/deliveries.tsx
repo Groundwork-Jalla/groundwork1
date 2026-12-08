@@ -20,6 +20,7 @@ import {
   type VerifierLineCheck,
 } from '@/lib/supabase/procurement';
 import { cn } from '@/lib/utils';
+import { OrderProgressStrip } from '@/components/procurement/OrderProgressStrip';
 
 // =========================================================
 // Verifier Pool 2 — Mobile Delivery Inspection Queue
@@ -200,6 +201,19 @@ export default function VerifierDeliveriesPage() {
               onSubmit={handleSubmitCheck}
               className="space-y-5 rounded-2xl border border-brand-border-grey bg-white p-5 lg:col-span-8 dark:border-white/10 dark:bg-[#1a1a1a]"
             >
+              <OrderProgressStrip
+                status={
+                  active.delivery.status === 'disputed'
+                    ? 'disputed'
+                    : active.delivery.status === 'dispatched'
+                      ? 'dispatched'
+                      : active.delivery.status === 'verified_aligned'
+                        ? 'verified_ready_payout'
+                        : 'delivered_verifying'
+                }
+                role="verifier"
+                fr={fr}
+              />
               <div className="flex flex-wrap items-start justify-between gap-2 border-b border-brand-border-grey pb-4 dark:border-white/10">
                 <div>
                   <span className="font-mono text-xs font-bold text-brand-green">{active.requestNumber}</span>

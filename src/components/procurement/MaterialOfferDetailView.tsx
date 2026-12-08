@@ -32,6 +32,7 @@ import {
   type VerifierLineCheck,
 } from '@/lib/supabase/procurement';
 import { cn } from '@/lib/utils';
+import { OrderProgressStrip } from './OrderProgressStrip';
 
 export interface MaterialOfferDetailViewProps {
   requestId: string;
@@ -213,6 +214,7 @@ export function MaterialOfferDetailView({ requestId, backPath }: MaterialOfferDe
   }
 
   const { request, items, linkedDocument, projectName, stageName } = bundle;
+  const viewerRole = backPath === '/work/materials' ? 'contractor' : 'homeowner';
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
@@ -223,6 +225,11 @@ export function MaterialOfferDetailView({ requestId, backPath }: MaterialOfferDe
         <ArrowLeft className="size-4" />
         {fr ? 'Retour aux commandes matériaux' : 'Back to Stage Materials'}
       </Link>
+
+      {/* Unified Cross-Role Live Stepper & Next-Action Cue */}
+      <div className="mt-3">
+        <OrderProgressStrip status={request.status} role={viewerRole} fr={fr} />
+      </div>
 
       {/* Request Summary Header */}
       <div className="mt-3 rounded-2xl border border-brand-border-grey bg-white p-5 dark:border-white/10 dark:bg-[#1a1a1a]">

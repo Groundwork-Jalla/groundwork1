@@ -12,6 +12,7 @@ import {
 } from '@/lib/procurement';
 import { supabase } from '@/lib/supabase';
 import { uploadSupplierAsset } from '@/lib/suppliers';
+import { OrderProgressStrip } from '@/components/OrderProgressStrip';
 
 /**
  * Dedicated 2-Step Driver & Dispatch Screen for Supplier-Only App.
@@ -173,6 +174,7 @@ export default function SupplierDriverDispatchPage() {
 
             return (
               <article key={rfq.id} className="rounded-2xl border border-[#E2E5E1] bg-white p-4 sm:p-5 space-y-3">
+                {req?.status && <OrderProgressStrip status={req.status} isFr={isFr} />}
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">

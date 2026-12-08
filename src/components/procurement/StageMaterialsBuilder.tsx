@@ -33,6 +33,7 @@ import {
   type ProjectProcurementContext,
 } from '@/lib/supabase/procurement';
 import { cn } from '@/lib/utils';
+import { OrderProgressStrip } from './OrderProgressStrip';
 
 interface DraftLine {
   key: string;
@@ -441,6 +442,9 @@ export function StageMaterialsBuilder({
                         : req.boq_file_name || (fr ? 'DQE attaché' : 'Attached BOQ')}{' '}
                       · {new Date(req.created_at).toLocaleDateString()}
                     </p>
+                    <div className="mt-2.5">
+                      <OrderProgressStrip status={req.status} role={role} fr={fr} compact />
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between gap-4 sm:justify-end">

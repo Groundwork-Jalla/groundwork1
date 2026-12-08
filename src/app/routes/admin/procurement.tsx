@@ -43,6 +43,7 @@ import {
   type ProcurementBidRow,
 } from '@/lib/supabase/procurement';
 import { getSignedDocumentUrl } from '@/lib/supabase/documents';
+import { OrderProgressStrip } from '@/components/procurement/OrderProgressStrip';
 import { cn } from '@/lib/utils';
 
 export default function AdminProcurementPage() {
@@ -620,6 +621,9 @@ export default function AdminProcurementPage() {
                   <p className="mt-0.5 text-xs text-brand-mid-grey">
                     {rec.items.length} lines · {rec.rfqs.length} RFQs · {rec.bids.length} bids
                   </p>
+                  <div className="mt-2.5">
+                    <OrderProgressStrip status={rec.request.status} role="admin" fr={fr} compact />
+                  </div>
                 </button>
               );
             })}
@@ -628,42 +632,11 @@ export default function AdminProcurementPage() {
           {/* Active Procurement Workspace */}
           {active && (
             <div className="space-y-5 lg:col-span-8">
-              {/* Glanceable 4-Step Action Strip — highlights exact next action at a glance */}
-              {(() => {
-                const s1Done = active.items.length > 0;
-                const s2Done = active.rfqs.length > 0;
-                const s3Done = Boolean(active.quote);
-                const s4Done = active.request.status === 'completed';
-                const currentStep = !s1Done ? 1 : !s2Done ? 2 : !s3Done ? 3 : 4;
-                const pills = [
-                  { n: 1, label: fr ? 'Lignes RFQ' : 'Line Items', done: s1Done },
-                  { n: 2, label: fr ? 'Envoyer RFQ' : 'Send RFQs', done: s2Done },
-                  { n: 3, label: fr ? 'Publier Offre' : 'Publish Offer', done: s3Done },
-                  { n: 4, label: fr ? 'Fonds & Solde' : 'Fund & Settle', done: s4Done },
-                ];
-                return (
-                  <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-brand-border-grey bg-white p-3 dark:border-white/10 dark:bg-[#1a1a1a]">
-                    {pills.map((p, idx) => (
-                      <div key={p.n} className="flex items-center gap-2">
-                        <span
-                          className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold',
-                            p.done
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                              : currentStep === p.n
-                                ? 'bg-brand-green text-white shadow-sm'
-                                : 'bg-brand-off-white text-brand-mid-grey dark:bg-white/10',
-                          )}
-                        >
-                          <span>{p.done ? '✓' : p.n}</span>
-                          <span>{p.label}</span>
-                        </span>
-                        {idx < pills.length - 1 && <span className="text-xs text-brand-mid-grey">→</span>}
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
+              {/* Unified Cross-Role 6-Step Progress & Next-Action Cue */}
+              <OrderProgressStrip status={active.request.status} role="admin" fr={fr} />
+
+              {/* Unified Cross-Role 6-Step Progress & Next-Action Cue */}
+              <OrderProgressStrip status={active.request.status} role="admin" fr={fr} />
 
               {/* STEP A: Split-Screen BOQ Preview + Quick RFQ Line Standardizer */}
               <section className="rounded-2xl border border-brand-border-grey bg-white p-5 dark:border-white/10 dark:bg-[#1a1a1a]">

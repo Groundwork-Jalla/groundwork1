@@ -15,6 +15,7 @@ import {
   submitSupplierBid,
   type ProcurementRfq,
 } from '@/lib/procurement';
+import { OrderProgressStrip } from '@/components/OrderProgressStrip';
 
 const BRAND_CHIPS = ['Dangote', 'Cimencam', 'Prometal', 'Alucam', 'Local Quarry', 'Other'] as const;
 
@@ -279,6 +280,12 @@ export default function SupplierRfqDeskPage() {
                     </div>
                   )}
                 </div>
+
+                {!isEditing && req?.status && (
+                  <div className="mt-3">
+                    <OrderProgressStrip status={req.status} isFr={isFr} />
+                  </div>
+                )}
 
                 {!isEditing && (
                   <div className="mt-3 divide-y divide-[#E2E5E1] rounded-xl border border-[#E2E5E1] bg-[#F6F7F4]">

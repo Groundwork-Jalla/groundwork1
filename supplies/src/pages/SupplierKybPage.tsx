@@ -155,9 +155,9 @@ export default function SupplierKybPage() {
     <div className="mx-auto max-w-4xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-[10.5px] font-extrabold uppercase tracking-[0.65px] text-[#006B5E]">Trust &amp; Governance Layer · Anti-Fraud KYB</div>
-          <h1 className="mt-0.5 text-[23px] font-extrabold tracking-[-0.5px] text-[#122D2B]">4-Step Supplier KYB Onboarding</h1>
-          <p className="mt-1 text-[12.5px] text-[#4A5A58]">Every supplier passes identity, depot yard, corporate bank-match, and fleet verification before appearing on the marketplace.</p>
+          <div className="text-[10.5px] font-extrabold uppercase tracking-[0.65px] text-[#006B5E]">Supplier Onboarding · 4 Steps</div>
+          <h1 className="mt-0.5 text-[23px] font-extrabold tracking-[-0.5px] text-[#122D2B]">Verify Your Depot</h1>
+          <p className="mt-1 text-xs font-medium text-[#4A5A58]">Complete steps 1–4 to start receiving funded RFQs.</p>
         </div>
         <span className="rounded-full bg-[#122D2B] px-3 py-1 text-[10.5px] font-bold uppercase text-white">
           Status: {mySupplier.kyb_status.replace('_', ' ')}
