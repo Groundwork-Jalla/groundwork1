@@ -67,14 +67,25 @@ describe('signup metadata carries contact details and nothing privileged', () =>
     expect(genderField).not.toContain('prefer_not_to_say');
   });
 
-  it('the page sends exactly that to signUp', () => {
-    // The third argument is the role door (none on this form); the fourth is the person's
-    // optional gender choice (20261130000000), which is a contact preference, not a privilege.
-    expect(page).toContain('data: signupMetadata(fullName, canonicalPhone, null, gender || null),');
+  it('the page sends contact metadata without asking for gender at initial signup', () => {
+    // Dec 8 product alignment: gender is moved behind signup (into contractor onboarding
+    // and optional homeowner title on /onboarding) to avoid upfront signup friction.
+    expect(page).toContain('data: signupMetadata(fullName, canonicalPhone),');
+    expect(page).not.toContain('<GenderField');
     expect(page).not.toContain("account_type");
     // Normalised before it is sent. `handle_new_user` drops anything that is not E.164, so a
     // page that passed the raw value would lose numbers silently.
     expect(page).toMatch(/normalisePhone\(phone/);
+
+    // Gender now lives behind signup in contractor onboarding, and optional title on homeowner onboarding.
+    const contractorOnboarding = code('src/app/routes/work/onboarding.tsx');
+    expect(contractorOnboarding).toContain('<GenderField');
+    const homeownerOnboarding = code('src/app/routes/onboarding.tsx');
+    expect(homeownerOnboarding).toContain('data-onboarding-title');
+
+    // Auth layout logo links back to homepage.
+    const authLayout = code('src/app/routes/_auth-layout.tsx');
+    expect(authLayout).toContain('linkTo="/"');
   });
 
   it('no trigger reads signup metadata for a role any more', () => {
@@ -160,7 +171,7 @@ describe('what the account-type choice actually does', () => {
   // the radio there invites somebody to switch role after signing up.
   it('the heading and the role radio go away once the form has been sent', () => {
     expect(page).toContain('{!roleFormSent && (');
-    expect(page).toContain('{!isInviteFlow && !roleFormSent && (');
+    expect(page).toContain('{!isInviteFlow && !roleFormSent && (cameFromStep1 || !isContractorSignup) && (');
     expect(code('src/components/auth/RoleSignup.tsx'))
       .toContain('useEffect(() => { onSubmitted?.(submitted); }, [submitted, onSubmitted]);');
   });

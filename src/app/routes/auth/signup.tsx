@@ -16,9 +16,8 @@ import { rememberEmailRequest } from "@/lib/auth/last-email-request";
 import { PENDING_REDIRECT } from "@/lib/auth/post-auth-path";
 import { signupAccountType, signupMetadata, signupGoesToPartnerDoor,
          signupRoleExplicitlyChosen, isExistingAccount,
-         type SignupAccountType, type SignupGender } from "@/lib/auth/signup-account";
+         type SignupAccountType } from "@/lib/auth/signup-account";
 import RoleSignup from "@/components/auth/RoleSignup";
-import { GenderField } from "@/components/auth/GenderField";
 import { PasswordField } from '@/components/ui/PasswordField';
 import { projectAuthCallbackUrl, readProjectInvitation, rememberProjectInvitation, safeAuthReturn, withProjectInvitation } from '@/lib/auth/project-invitation';
 import { useProjectInvitationRole } from '@/hooks/useProjectInvitationRole';
@@ -47,7 +46,7 @@ export default function Signup() {
 
   const [fullName,        setFullName]        = useState("");
   const [pendingRole,     setPendingRole]     = useState<SignupAccountType | null>(null);
-  const [gender,          setGender]          = useState<SignupGender | "">("");
+  const [cameFromStep1,   setCameFromStep1]   = useState(false);
   const [phone,           setPhone]           = useState("");
   const [email,           setEmail]           = useState(inviteEmail);
   const [password,        setPassword]        = useState("");
@@ -126,11 +125,6 @@ export default function Signup() {
       return;
     }
 
-    if (!gender) {
-      setError(lang === 'fr' ? 'Veuillez sélectionner votre genre.' : 'Please select your gender.');
-      return;
-    }
-
     // Normalised here, where the typed value still is. A number that cannot be placed is
     // refused now rather than stored as provider-ready data that is not — `handle_new_user`
     // would drop it silently and the person would believe we had it.
@@ -156,7 +150,7 @@ export default function Signup() {
       email,
       password,
       options: {
-        data: signupMetadata(fullName, canonicalPhone, null, gender || null),
+        data: signupMetadata(fullName, canonicalPhone),
         emailRedirectTo: projectAuthCallbackUrl(authCallbackOrigin(), searchParams.toString()),
       },
     });
@@ -271,6 +265,7 @@ export default function Signup() {
       if (!pendingRole) return;
       const next = new URLSearchParams(searchParams);
       next.set('role', pendingRole);
+      setCameFromStep1(true);
       setSearchParams(next);
       setError(null);
     };
@@ -375,7 +370,7 @@ export default function Signup() {
     <div data-signup-step="details">
       {!roleFormSent && (
         <>
-          {!isInviteFlow && !roleFormSent && (
+          {!isInviteFlow && !roleFormSent && (cameFromStep1 || !isContractorSignup) && (
             <div className="mb-2 flex items-center justify-between gap-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-brand-green">
                 {lang === 'fr' ? 'Étape 2 sur 2' : 'Step 2 of 2'}
@@ -388,6 +383,7 @@ export default function Signup() {
                   const next = new URLSearchParams(searchParams);
                   next.delete('role');
                   setPendingRole(null);
+                  setCameFromStep1(false);
                   setSearchParams(next, { replace: true });
                   setError(null);
                 }}
@@ -448,12 +444,6 @@ export default function Signup() {
             required
           />
         </div>
-
-        <GenderField
-          id="gender"
-          value={gender}
-          onChange={(v) => { setGender(v); setError(null); }}
-        />
 
         {/* How Groundwork reaches them on WhatsApp — the channel the product actually uses
             to tell a contractor, verifier or client that something needs them. Stored

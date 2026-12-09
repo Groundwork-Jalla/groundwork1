@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { categoryLabel, kybStatusLabel, useI18n } from '@/i18n';
 import {
   SUPPLIER_CATEGORIES,
   submitSupplierKyb,
@@ -9,14 +10,15 @@ import {
 } from '@/lib/suppliers';
 
 const STEPS = [
-  { n: 1, title: 'Legal Registration (RCCM & NIU)' },
-  { n: 2, title: 'Physical Depot & Yard Photos' },
-  { n: 3, title: 'Bank / MoMo Name-Match' },
-  { n: 4, title: 'Delivery Fleet & Submit' },
+  { n: 1, en: 'Legal Registration (RCCM & NIU)', fr: 'Légal (RCCM & NIU)' },
+  { n: 2, en: 'Physical Depot & Yard Photos', fr: 'Dépôt & Photos Parc' },
+  { n: 3, en: 'Bank / MoMo Name-Match', fr: 'RIB Banque / Nom légal' },
+  { n: 4, en: 'Delivery Fleet & Submit', fr: 'Flotte & Validation' },
 ] as const;
 
 export default function SupplierKybPage() {
   const { mySupplier, refreshAccount } = useAuth();
+  const { isFr } = useI18n();
   const [step, setStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -90,9 +92,9 @@ export default function SupplierKybPage() {
       else if (target === 'niu') setNiuDocUrl(urls[0] ?? null);
       else if (target === 'director') setDirectorIdUrl(urls[0] ?? null);
       else setYardPhotos(prev => [...prev, ...urls]);
-      setFeedback('Uploaded cleanly.');
+      setFeedback(isFr ? 'Document téléversé avec succès.' : 'Uploaded cleanly.');
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Upload failed');
+      setFeedback(err instanceof Error ? err.message : (isFr ? 'Échec du téléversement' : 'Upload failed'));
     } finally {
       setUploading(false);
     }
@@ -134,33 +136,51 @@ export default function SupplierKybPage() {
 
       if (submitForReview) {
         await submitSupplierKyb(mySupplier.id);
-        setFeedback('KYB dossier submitted! Groundwork Admins will verify and publish your storefront live.');
+        setFeedback(
+          isFr
+            ? 'Dossier KYB soumis ! Les administrateurs Groundwork vont vérifier et activer votre compte.'
+            : 'KYB dossier submitted! Groundwork Admins will verify and publish your storefront live.',
+        );
       } else {
-        setFeedback('Saved progress.');
+        setFeedback(isFr ? 'Progression enregistrée.' : 'Saved progress.');
         setStep(s => Math.min(4, s + 1));
       }
       await refreshAccount();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Save failed');
+      setFeedback(err instanceof Error ? err.message : (isFr ? 'Échec de l’enregistrement' : 'Save failed'));
     } finally {
       setSaving(false);
     }
   }
 
   if (!mySupplier) {
-    return <div className="rounded-[14px] border border-[#E2E5E1] bg-white p-8 text-center text-xs text-[#6F7F7D]">Sign in with a supplier account to complete KYB verification.</div>;
+    return (
+      <div className="rounded-[14px] border border-[#E2E5E1] bg-white p-8 text-center text-xs text-[#6F7F7D]">
+        {isFr
+          ? 'Connectez-vous avec un compte fournisseur pour compléter la vérification KYB.'
+          : 'Sign in with a supplier account to complete KYB verification.'}
+      </div>
+    );
   }
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-[10.5px] font-extrabold uppercase tracking-[0.65px] text-[#006B5E]">Supplier Onboarding · 4 Steps</div>
-          <h1 className="mt-0.5 text-[23px] font-extrabold tracking-[-0.5px] text-[#122D2B]">Verify Your Depot</h1>
-          <p className="mt-1 text-xs font-medium text-[#4A5A58]">Complete steps 1–4 to start receiving funded RFQs.</p>
+          <div className="text-[10.5px] font-extrabold uppercase tracking-[0.65px] text-[#006B5E]">
+            {isFr ? 'Onboarding Fournisseur · 4 Étapes' : 'Supplier Onboarding · 4 Steps'}
+          </div>
+          <h1 className="mt-0.5 text-[23px] font-extrabold tracking-[-0.5px] text-[#122D2B]">
+            {isFr ? 'Vérifier votre dépôt' : 'Verify Your Depot'}
+          </h1>
+          <p className="mt-1 text-xs font-medium text-[#4A5A58]">
+            {isFr
+              ? 'Complétez les étapes 1–4 pour recevoir les appels d’offres financés.'
+              : 'Complete steps 1–4 to start receiving funded RFQs.'}
+          </p>
         </div>
         <span className="rounded-full bg-[#122D2B] px-3 py-1 text-[10.5px] font-bold uppercase text-white">
-          Status: {mySupplier.kyb_status.replace('_', ' ')}
+          {isFr ? 'Statut :' : 'Status:'} {kybStatusLabel(mySupplier.kyb_status, isFr)}
         </span>
       </div>
 
@@ -180,7 +200,7 @@ export default function SupplierKybPage() {
             }`}>
               {s.n}
             </span>
-            <span className="leading-tight">{s.title}</span>
+            <span className="leading-tight">{isFr ? s.fr : s.en}</span>
           </button>
         ))}
       </div>
@@ -194,28 +214,30 @@ export default function SupplierKybPage() {
       <div className="space-y-4 rounded-[14px] border border-[#E2E5E1] bg-white p-5">
         {step === 1 && (
           <div className="space-y-3">
-            <strong className="text-[14.5px] text-[#122D2B]">1. Legal Registration (RCCM &amp; NIU Tax ID)</strong>
+            <strong className="text-[14.5px] text-[#122D2B]">
+              {isFr ? '1. Immatriculation Légale (RCCM & NIU)' : '1. Legal Registration (RCCM & NIU Tax ID)'}
+            </strong>
             <div className="grid gap-3 sm:grid-cols-2">
-              <input value={legalName} onChange={e => setLegalName(e.target.value)} placeholder="Registered Legal Name (SARL/SA) *" className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
-              <input value={tradeName} onChange={e => setTradeName(e.target.value)} placeholder="Storefront Display Name" className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={legalName} onChange={e => setLegalName(e.target.value)} placeholder={isFr ? 'Raison sociale légale (SARL/SA) *' : 'Registered Legal Name (SARL/SA) *'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={tradeName} onChange={e => setTradeName(e.target.value)} placeholder={isFr ? 'Nom commercial (enseigne)' : 'Storefront Display Name'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
               <select value={category} onChange={e => setCategory(e.target.value as SupplierCategory)} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm font-semibold">
-                {SUPPLIER_CATEGORIES.map(c => <option key={c} value={c}>{c.replace('_', ' & ')}</option>)}
+                {SUPPLIER_CATEGORIES.map(c => <option key={c} value={c}>{categoryLabel(c, isFr)}</option>)}
               </select>
-              <input value={contactPhone} onChange={e => setContactPhone(e.target.value)} placeholder="Business WhatsApp Phone" className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
-              <input value={rccmNumber} onChange={e => setRccmNumber(e.target.value)} placeholder="RCCM Number (e.g. RC/DLA/2023/B/4192)" className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
-              <input value={niuNumber} onChange={e => setNiuNumber(e.target.value)} placeholder="NIU Tax ID (e.g. M042318944012A)" className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
-              <textarea rows={2} value={description} onChange={e => setDescription(e.target.value)} placeholder="Short 2–3 line storefront description" className="rounded-[10px] border border-[#E2E5E1] px-3 py-2 text-sm sm:col-span-2" />
+              <input value={contactPhone} onChange={e => setContactPhone(e.target.value)} placeholder={isFr ? 'Téléphone WhatsApp pro' : 'Business WhatsApp Phone'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={rccmNumber} onChange={e => setRccmNumber(e.target.value)} placeholder={isFr ? 'Numéro RCCM (ex. RC/DLA/2023/B/4192)' : 'RCCM Number (e.g. RC/DLA/2023/B/4192)'} className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={niuNumber} onChange={e => setNiuNumber(e.target.value)} placeholder={isFr ? 'Numéro NIU (ex. M042318944012A)' : 'NIU Tax ID (e.g. M042318944012A)'} className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <textarea rows={2} value={description} onChange={e => setDescription(e.target.value)} placeholder={isFr ? 'Courte description de votre dépôt (2–3 lignes)' : 'Short 2–3 line storefront description'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2 text-sm sm:col-span-2" />
             </div>
             <div className="grid gap-2.5 sm:grid-cols-3">
               {([
-                ['rccm', 'Upload RCCM (PDF/Photo)', rccmDocUrl],
-                ['niu', 'Upload NIU Tax Card', niuDocUrl],
-                ['director', 'Upload Director ID', directorIdUrl],
-              ] as const).map(([key, label, url]) => (
+                ['rccm', isFr ? 'Téléverser RCCM (PDF/Photo)' : 'Upload RCCM (PDF/Photo)', isFr ? 'RCCM ajouté' : 'RCCM Ready', rccmDocUrl],
+                ['niu', isFr ? 'Téléverser Carte NIU' : 'Upload NIU Tax Card', isFr ? 'NIU ajouté' : 'NIU Ready', niuDocUrl],
+                ['director', isFr ? 'Téléverser CNI Gérant' : 'Upload Director ID', isFr ? 'CNI ajoutée' : 'Director ID Ready', directorIdUrl],
+              ] as const).map(([key, label, doneLabel, url]) => (
                 <label key={key} className={`cursor-pointer rounded-[11px] border-[1.5px] p-3 text-center text-xs font-bold ${
                   url ? 'border-solid border-[#006B5E] bg-[#DEF2EE] text-[#122D2B]' : 'border-dashed border-[#B9DDD7] bg-[#E6F3F1] text-[#122D2B]'
                 }`}>
-                  {url ? `✓ ${label.replace('Upload ', '')}` : label}
+                  {url ? `✓ ${doneLabel}` : label}
                   <input type="file" accept="image/*,.pdf" className="hidden" onChange={e => void handleUpload(e.target.files, key)} />
                 </label>
               ))}
@@ -225,18 +247,22 @@ export default function SupplierKybPage() {
 
         {step === 2 && (
           <div className="space-y-3">
-            <strong className="text-[14.5px] text-[#122D2B]">2. Physical Depot GPS &amp; Yard Photos</strong>
+            <strong className="text-[14.5px] text-[#122D2B]">
+              {isFr ? '2. Adresse du dépôt & photos du parc' : '2. Physical Depot GPS & Yard Photos'}
+            </strong>
             <div className="grid gap-3 sm:grid-cols-2">
-              <input value={city} onChange={e => setCity(e.target.value)} placeholder="Primary City (Douala / Yaoundé)" className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
-              <input value={depotAddress} onChange={e => setDepotAddress(e.target.value)} placeholder="Warehouse / Yard Address" className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={city} onChange={e => setCity(e.target.value)} placeholder={isFr ? 'Ville principale (Douala / Yaoundé)' : 'Primary City (Douala / Yaoundé)'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={depotAddress} onChange={e => setDepotAddress(e.target.value)} placeholder={isFr ? 'Adresse de l’entrepôt / dépôt' : 'Warehouse / Yard Address'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
             </div>
             <label className="block cursor-pointer rounded-[11px] border-[1.5px] border-dashed border-[#B9DDD7] bg-[#E6F3F1] p-5 text-center text-xs font-bold text-[#122D2B]">
-              {uploading ? 'Uploading & compressing…' : '📷 Capture or Upload 2–3 Warehouse / Yard Photos'}
+              {uploading
+                ? (isFr ? 'Téléversement & compression…' : 'Uploading & compressing…')
+                : (isFr ? '📷 Prendre ou importer 2–3 photos du dépôt' : '📷 Capture or Upload 2–3 Warehouse / Yard Photos')}
               <input type="file" accept="image/*" multiple capture="environment" className="hidden" onChange={e => void handleUpload(e.target.files, 'yard')} />
             </label>
             {yardPhotos.length > 0 && (
               <div className="grid grid-cols-3 gap-2">
-                {yardPhotos.map(u => <img key={u} src={u} alt="Depot yard" className="h-24 w-full rounded-lg border border-[#E2E5E1] object-cover" />)}
+                {yardPhotos.map(u => <img key={u} src={u} alt={isFr ? 'Dépôt' : 'Depot yard'} className="h-24 w-full rounded-lg border border-[#E2E5E1] object-cover" />)}
               </div>
             )}
           </div>
@@ -244,49 +270,57 @@ export default function SupplierKybPage() {
 
         {step === 3 && (
           <div className="space-y-3">
-            <strong className="text-[14.5px] text-[#122D2B]">3. Business Bank / MoMo Name Match</strong>
-            <p className="text-xs text-[#4A5A58]">Beneficiary name must match your registered company name before appearing on buyer checkout.</p>
+            <strong className="text-[14.5px] text-[#122D2B]">
+              {isFr ? '3. Compte bancaire entreprise (correspondance RCCM)' : '3. Business Bank / MoMo Name Match'}
+            </strong>
+            <p className="text-xs text-[#4A5A58]">
+              {isFr
+                ? 'Le titulaire du compte doit correspondre à la raison sociale RCCM avant activation.'
+                : 'Beneficiary name must match your registered company name before appearing on buyer checkout.'}
+            </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <input value={bankName} onChange={e => setBankName(e.target.value)} placeholder="Bank Name (Afriland / BICEC / UBA)" className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
-              <input value={bankHolder} onChange={e => setBankHolder(e.target.value)} placeholder="Account Beneficiary Name" className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={bankName} onChange={e => setBankName(e.target.value)} placeholder={isFr ? 'Banque (Afriland / BICEC / UBA)' : 'Bank Name (Afriland / BICEC / UBA)'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={bankHolder} onChange={e => setBankHolder(e.target.value)} placeholder={isFr ? 'Nom du titulaire du compte' : 'Account Beneficiary Name'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
               <input value={bankRib} onChange={e => setBankRib(e.target.value)} placeholder="RIB / IBAN" className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm sm:col-span-2" />
-              <input value={bankSwift} onChange={e => setBankSwift(e.target.value)} placeholder="SWIFT Code (Optional)" className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={bankSwift} onChange={e => setBankSwift(e.target.value)} placeholder={isFr ? 'Code SWIFT (optionnel)' : 'SWIFT Code (Optional)'} className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
               <select value={momoProvider} onChange={e => setMomoProvider(e.target.value as 'mtn_momo' | 'orange_money' | 'both' | '')} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm font-semibold">
-                <option value="">Mobile Money: None</option>
-                <option value="mtn_momo">MTN MoMo Merchant</option>
-                <option value="orange_money">Orange Money Merchant</option>
-                <option value="both">Both MTN &amp; Orange</option>
+                <option value="">{isFr ? 'Mobile Money : Aucun' : 'Mobile Money: None'}</option>
+                <option value="mtn_momo">{isFr ? 'MTN MoMo Marchand' : 'MTN MoMo Merchant'}</option>
+                <option value="orange_money">{isFr ? 'Orange Money Marchand' : 'Orange Money Merchant'}</option>
+                <option value="both">{isFr ? 'MTN & Orange' : 'Both MTN & Orange'}</option>
               </select>
-              <input value={momoCode} onChange={e => setMomoCode(e.target.value)} placeholder="Merchant Code" className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
-              <input value={momoPhone} onChange={e => setMomoPhone(e.target.value)} placeholder="Merchant Phone" className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={momoCode} onChange={e => setMomoCode(e.target.value)} placeholder={isFr ? 'Code marchand' : 'Merchant Code'} className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={momoPhone} onChange={e => setMomoPhone(e.target.value)} placeholder={isFr ? 'Téléphone marchand' : 'Merchant Phone'} className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
             </div>
           </div>
         )}
 
         {step === 4 && (
           <div className="space-y-3">
-            <strong className="text-[14.5px] text-[#122D2B]">4. Delivery Fleet &amp; SLA Commitment</strong>
+            <strong className="text-[14.5px] text-[#122D2B]">
+              {isFr ? '4. Flotte de livraison & délais' : '4. Delivery Fleet & SLA Commitment'}
+            </strong>
             <div className="grid gap-3 sm:grid-cols-2">
-              <input value={zonesText} onChange={e => setZonesText(e.target.value)} placeholder="Delivery Cities/Zones (comma-separated)" className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm sm:col-span-2" />
-              <input type="number" min={0} value={deliveryFeeXaf} onChange={e => setDeliveryFeeXaf(e.target.value)} placeholder="Standard Delivery Fee (XAF)" className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
-              <input type="number" min={0} value={freeThresholdXaf} onChange={e => setFreeThresholdXaf(e.target.value)} placeholder="Free Delivery Order Threshold (XAF, optional)" className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
-              <input value={leadTimeLabel} onChange={e => setLeadTimeLabel(e.target.value)} placeholder="Lead Time (Same-day flatbed / 24h)" className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
-              <input value={fleetSummary} onChange={e => setFleetSummary(e.target.value)} placeholder="Fleet (e.g. 4× 20T Tipper & Flatbed Crane)" className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={zonesText} onChange={e => setZonesText(e.target.value)} placeholder={isFr ? 'Zones livrées (séparées par des virgules)' : 'Delivery Cities/Zones (comma-separated)'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm sm:col-span-2" />
+              <input type="number" min={0} value={deliveryFeeXaf} onChange={e => setDeliveryFeeXaf(e.target.value)} placeholder={isFr ? 'Frais de livraison standard (XAF)' : 'Standard Delivery Fee (XAF)'} className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input type="number" min={0} value={freeThresholdXaf} onChange={e => setFreeThresholdXaf(e.target.value)} placeholder={isFr ? 'Seuil livraison gratuite (XAF, optionnel)' : 'Free Delivery Order Threshold (XAF, optional)'} className="mono rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={leadTimeLabel} onChange={e => setLeadTimeLabel(e.target.value)} placeholder={isFr ? 'Délai (Même jour / 24h)' : 'Lead Time (Same-day flatbed / 24h)'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
+              <input value={fleetSummary} onChange={e => setFleetSummary(e.target.value)} placeholder={isFr ? 'Flotte (ex. 4× Benne 20T & Plateau grue)' : 'Fleet (e.g. 4× 20T Tipper & Flatbed Crane)'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
             </div>
           </div>
         )}
 
         <div className="flex flex-wrap justify-between gap-2 border-t border-[#E2E5E1] pt-4">
           <button type="button" disabled={step === 1 || saving} onClick={() => setStep(s => Math.max(1, s - 1))} className="rounded-[9px] border border-[#E2E5E1] px-4 py-2 text-xs font-bold disabled:opacity-40">
-            ← Previous
+            {isFr ? '← Précédent' : '← Previous'}
           </button>
           {step < 4 ? (
             <button type="button" disabled={saving || uploading} onClick={() => void save(false)} className="rounded-[9px] bg-[#006B5E] px-5 py-2 text-xs font-bold text-white hover:bg-[#00574D]">
-              {saving ? 'Saving…' : 'Save & Continue →'}
+              {saving ? (isFr ? 'Enregistrement…' : 'Saving…') : (isFr ? 'Enregistrer & Continuer →' : 'Save & Continue →')}
             </button>
           ) : (
             <button type="button" disabled={saving || uploading} onClick={() => void save(true)} className="rounded-[9px] bg-[#122D2B] px-5 py-2 text-xs font-bold text-white hover:bg-[#1A3E3B]">
-              {saving ? 'Submitting…' : 'Submit KYB Pack for Verification ✓'}
+              {saving ? (isFr ? 'Envoi…' : 'Submitting…') : (isFr ? 'Soumettre le dossier KYB ✓' : 'Submit KYB Pack for Verification ✓')}
             </button>
           )}
         </div>

@@ -8,7 +8,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useI18n } from '@/i18n';
+import { kybStatusLabel, useI18n } from '@/i18n';
 import { formatXaf } from '@/lib/suppliers';
 import {
   fetchSupplierRfqs,
@@ -173,7 +173,7 @@ export default function SupplierRfqDeskPage() {
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-2.5 py-1 text-[11px] font-bold text-[#B9DDD7]">
               <ShieldCheck className="size-3.5" />
-              {mySupplier?.trade_name || mySupplier?.legal_name || 'Supplier Portal'} · KYB {mySupplier?.kyb_status ?? 'draft'}
+              {mySupplier?.trade_name || mySupplier?.legal_name || (isFr ? 'Portail Fournisseur' : 'Supplier Portal')} · KYB {kybStatusLabel(mySupplier?.kyb_status, isFr)}
             </span>
             <h1 className="mt-2 text-2xl font-black tracking-tight">
               {isFr ? 'Appels d’offres ouverts' : 'Open RFQs'}
@@ -254,10 +254,10 @@ export default function SupplierRfqDeskPage() {
                       </span>
                     </div>
                     <h2 className="mt-1 text-sm font-black text-[#122D2B]">
-                      {req?.city} · {req?.delivery_address || 'Site address confirmed on funding'}
+                      {req?.city} · {req?.delivery_address || (isFr ? 'Adresse confirmée au financement' : 'Site address confirmed on funding')}
                     </h2>
                     {rfq.notes_to_supplier && (
-                      <p className="mt-0.5 text-xs text-[#6F7F7D]">Ops: {rfq.notes_to_supplier}</p>
+                      <p className="mt-0.5 text-xs text-[#6F7F7D]">{isFr ? 'Notes Ops :' : 'Ops:'} {rfq.notes_to_supplier}</p>
                     )}
                   </div>
 
@@ -350,7 +350,11 @@ export default function SupplierRfqDeskPage() {
                                       : 'border border-[#E2E5E1] bg-[#F6F7F4] text-[#4A5A58]'
                                   }`}
                                 >
-                                  {chip}
+                                  {chip === 'Local Quarry'
+                                    ? (isFr ? 'Carrière locale' : 'Local Quarry')
+                                    : chip === 'Other'
+                                      ? (isFr ? 'Autre' : 'Other')
+                                      : chip}
                                 </button>
                               );
                             })}
@@ -415,10 +419,10 @@ export default function SupplierRfqDeskPage() {
                           onChange={e => setLeadTime(e.target.value)}
                           className="min-h-[44px] w-full rounded-lg border border-[#E2E5E1] bg-white px-3 text-sm font-semibold"
                         >
-                          <option value="Same day">Same day</option>
-                          <option value="24 hours">24 hours</option>
+                          <option value="Same day">{isFr ? 'Même jour' : 'Same day'}</option>
+                          <option value="24 hours">{isFr ? '24 heures' : '24 hours'}</option>
                           <option value="24–48h">24–48h</option>
-                          <option value="3–5 business days">3–5 business days</option>
+                          <option value="3–5 business days">{isFr ? '3–5 jours ouvrés' : '3–5 business days'}</option>
                         </select>
                       </div>
                     </div>

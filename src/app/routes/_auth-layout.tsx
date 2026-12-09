@@ -111,7 +111,7 @@ export default function AuthLayout() {
       <div className="safe-top relative bg-brand-near-black text-white shrink-0 overflow-hidden
                       md:w-1/2 md:h-full md:block md:p-0">
         <div className="flex items-center justify-between px-5 py-3.5 md:hidden">
-          <GroundworkLogo variant="light" size="md" />
+          <GroundworkLogo linkTo="/" variant="light" size="md" />
           <div className="flex items-center gap-1.5">
             <LanguageToggle compact onDark />
             <ThemeToggle compact onDark />
@@ -139,7 +139,7 @@ export default function AuthLayout() {
           transition={{ duration: 0.5, ease: "easeOut" }}
           className="hidden md:block relative z-10 md:absolute md:top-0 md:left-0 md:px-6 md:py-4"
         >
-          <GroundworkLogo variant="light" size="lg" className="inline-flex" />
+          <GroundworkLogo linkTo="/" variant="light" size="lg" className="inline-flex" />
         </motion.div>
 
         {/* Tagline — bottom-right, desktop only */}
@@ -149,12 +149,14 @@ export default function AuthLayout() {
       </div>
 
       {/* Right — form panel */}
-      <div className="flex-1 md:w-1/2 bg-white overflow-y-auto relative">
-        <div className="hidden md:flex absolute top-4 right-4 z-10 items-center gap-1.5">
-          <LanguageToggle segmented />
-          <ThemeToggle compact />
+      <div className="flex-1 md:w-1/2 bg-white dark:bg-[#141414] overflow-y-auto flex flex-col">
+        <div className="hidden md:flex sticky top-0 z-10 justify-end bg-white/95 dark:bg-[#141414]/95 backdrop-blur-xs px-4 pt-4 pb-2">
+          <div className="flex items-center gap-1.5">
+            <LanguageToggle segmented />
+            <ThemeToggle compact />
+          </div>
         </div>
-        <div className="safe-bottom-bar min-h-full flex items-center justify-center px-5 py-7 sm:px-6 sm:py-8">
+        <div className="safe-bottom-bar flex-1 flex items-center justify-center px-5 py-7 sm:px-6 md:pt-2 md:pb-10">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}

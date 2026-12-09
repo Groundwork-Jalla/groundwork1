@@ -196,7 +196,7 @@ export default function SupplierDriverDispatchPage() {
                     </h2>
                     {req?.site_contact_name && (
                       <p className="text-xs text-[#6F7F7D]">
-                        Site contact: <strong>{req.site_contact_name}</strong> ({req.site_contact_phone || '—'})
+                        {isFr ? 'Contact chantier :' : 'Site contact:'} <strong>{req.site_contact_name}</strong> ({req.site_contact_phone || '—'})
                       </p>
                     )}
                   </div>
@@ -283,7 +283,7 @@ export default function SupplierDriverDispatchPage() {
                           <Camera className="size-4 text-[#006B5E]" />
                           <span>
                             {loadingPhotos.length > 0
-                              ? `${loadingPhotos.length} depot loading photo(s) ready`
+                              ? (isFr ? `${loadingPhotos.length} photo(s) de chargement prête(s)` : `${loadingPhotos.length} depot loading photo(s) ready`)
                               : (isFr ? 'Prendre les photos de chargement (marques visibles)' : 'Snap Depot Loading Photos (Brands Visible)')}
                           </span>
                           <input
@@ -320,7 +320,7 @@ export default function SupplierDriverDispatchPage() {
                       <Camera className="size-4 text-[#006B5E]" />
                       <span>
                         {proofPhotos.length > 0
-                          ? `${proofPhotos.length} site offload photo(s) ready`
+                          ? (isFr ? `${proofPhotos.length} photo(s) de livraison prête(s)` : `${proofPhotos.length} site offload photo(s) ready`)
                           : (isFr ? 'Prendre les photos de livraison chantier' : 'Snap On-Site Offload Photos *')}
                       </span>
                       <input

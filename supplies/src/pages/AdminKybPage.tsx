@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FileSpreadsheet, Loader2, Plus, Upload } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { categoryLabel, kybStatusLabel, useI18n } from '@/i18n';
 import {
   adminReviewSupplierKyb,
   bulkImportSupplierProducts,
@@ -18,6 +19,7 @@ import {
 
 export default function AdminKybPage() {
   const { isAdmin, isStaff } = useAuth();
+  const { isFr } = useI18n();
   const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
   const [selected, setSelected] = useState<SupplierRecord | null>(null);
   const [products, setProducts] = useState<SupplierProduct[]>([]);
@@ -26,7 +28,6 @@ export default function AdminKybPage() {
   const [notes, setNotes] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Concierge Provision Supplier (for onboarding Supplier #1!)
   const [showCreate, setShowCreate] = useState(false);
   const [legalName, setLegalName] = useState('');
   const [city, setCity] = useState('Douala');
@@ -63,7 +64,9 @@ export default function AdminKybPage() {
   if (!isAdmin && !isStaff) {
     return (
       <div className="rounded-[14px] border border-[#E2E5E1] bg-white p-10 text-center text-xs text-[#6F7F7D]">
-        Groundwork Admin / Staff access is required to review supplier KYB applications.
+        {isFr
+          ? 'Accès Admin / Staff Groundwork requis pour examiner les dossiers KYB fournisseurs.'
+          : 'Groundwork Admin / Staff access is required to review supplier KYB applications.'}
       </div>
     );
   }
@@ -86,11 +89,15 @@ export default function AdminKybPage() {
       setLegalName('');
       setEmail('');
       setPhone('');
-      setFeedback(`Provisioned ${created.legal_name}. Import their Excel/CSV catalogue or approve KYB below.`);
+      setFeedback(
+        isFr
+          ? `${created.legal_name} créé. Importez son catalogue Excel/CSV ou approuvez le KYB ci-dessous.`
+          : `Provisioned ${created.legal_name}. Import their Excel/CSV catalogue or approve KYB below.`,
+      );
       await loadSuppliers();
       setSelected(created);
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Provision failed');
+      setFeedback(err instanceof Error ? err.message : (isFr ? 'Échec de création' : 'Provision failed'));
     } finally {
       setBusy(false);
     }
@@ -104,12 +111,12 @@ export default function AdminKybPage() {
       const updated = await adminReviewSupplierKyb(selected.id, decision, notes.trim() || undefined);
       setFeedback(
         decision === 'approved'
-          ? `${updated.legal_name} approved & published live to the Supplies Marketplace!`
-          : `Requested changes from ${updated.legal_name}.`,
+          ? (isFr ? `${updated.legal_name} approuvé et activé sur Groundwork !` : `${updated.legal_name} approved & published live to the Supplies Marketplace!`)
+          : (isFr ? `Modifications demandées à ${updated.legal_name}.` : `Requested changes from ${updated.legal_name}.`),
       );
       await loadSuppliers();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Review failed');
+      setFeedback(err instanceof Error ? err.message : (isFr ? 'Échec de validation' : 'Review failed'));
     } finally {
       setBusy(false);
     }
@@ -120,12 +127,16 @@ export default function AdminKybPage() {
     try {
       const parsed = parseCatalogSpreadsheet(await file.arrayBuffer());
       if (!parsed.length) {
-        setFeedback('No valid product rows found (ensure Product Name and Price columns exist).');
+        setFeedback(
+          isFr
+            ? 'Aucune ligne produit valide trouvée (vérifiez les colonnes Nom Produit et Prix).'
+            : 'No valid product rows found (ensure Product Name and Price columns exist).',
+        );
         return;
       }
       setImportRows(parsed);
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Spreadsheet parse error');
+      setFeedback(err instanceof Error ? err.message : (isFr ? 'Erreur de lecture du fichier' : 'Spreadsheet parse error'));
     }
   }
 
@@ -135,10 +146,14 @@ export default function AdminKybPage() {
     try {
       const added = await bulkImportSupplierProducts(selected.id, importRows);
       setImportRows([]);
-      setFeedback(`Imported ${added.length} products into ${selected.legal_name}'s storefront!`);
+      setFeedback(
+        isFr
+          ? `${added.length} produit(s) importé(s) pour ${selected.legal_name} !`
+          : `Imported ${added.length} products into ${selected.legal_name}'s storefront!`,
+      );
       setProducts(await fetchSupplierProducts(selected.id));
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Import failed');
+      setFeedback(err instanceof Error ? err.message : (isFr ? 'Échec de l’import' : 'Import failed'));
     } finally {
       setBusy(false);
     }
@@ -150,21 +165,29 @@ export default function AdminKybPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-[10.5px] font-extrabold uppercase tracking-[0.65px] text-[#006B5E]">Governance &amp; Trust · Anti-Fraud KYB</div>
-          <h1 className="mt-0.5 text-[23px] font-extrabold tracking-[-0.5px] text-[#122D2B]">Admin KYB Review Queue</h1>
-          <p className="mt-1 text-[12.5px] text-[#4A5A58]">Approve verified suppliers to publish them live on the Marketplace, or concierge-import a partner’s Excel/CSV catalogue.</p>
+          <div className="text-[10.5px] font-extrabold uppercase tracking-[0.65px] text-[#006B5E]">
+            {isFr ? 'Gouvernance & Confiance · KYB Anti-Fraude' : 'Governance & Trust · Anti-Fraud KYB'}
+          </div>
+          <h1 className="mt-0.5 text-[23px] font-extrabold tracking-[-0.5px] text-[#122D2B]">
+            {isFr ? 'File de Validation KYB Admin' : 'Admin KYB Review Queue'}
+          </h1>
+          <p className="mt-1 text-[12.5px] text-[#4A5A58]">
+            {isFr
+              ? 'Approuvez les fournisseurs vérifiés ou importez leur catalogue Excel/CSV en mode conciergerie.'
+              : 'Approve verified suppliers to publish them live on the Marketplace, or concierge-import a partner’s Excel/CSV catalogue.'}
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-[#FEF5E4] px-3 py-1 text-[11px] font-bold text-[#9A5B00]">
-            {pendingCount} Pending Approval
+            {pendingCount} {isFr ? 'En attente' : 'Pending Approval'}
           </span>
           <button
             type="button"
             onClick={() => setShowCreate(v => !v)}
             className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#006B5E] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#00574D]"
           >
-            <Plus className="size-4" /> Provision Supplier
+            <Plus className="size-4" /> {isFr ? 'Créer Fournisseur' : 'Provision Supplier'}
           </button>
         </div>
       </div>
@@ -177,19 +200,25 @@ export default function AdminKybPage() {
 
       {showCreate && (
         <form onSubmit={e => void handleCreate(e)} className="space-y-3 rounded-[14px] border border-[#006B5E] bg-[#E6F3F1] p-4">
-          <strong className="text-sm text-[#122D2B]">Provision New Supplier (Concierge Onboarding)</strong>
+          <strong className="text-sm text-[#122D2B]">
+            {isFr ? 'Créer un fournisseur (Onboarding Conciergerie)' : 'Provision New Supplier (Concierge Onboarding)'}
+          </strong>
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-            <input required value={legalName} onChange={e => setLegalName(e.target.value)} placeholder="Legal Company Name *" className="rounded-[9px] border border-[#E2E5E1] bg-white px-3 py-2 text-xs lg:col-span-2" />
-            <input value={city} onChange={e => setCity(e.target.value)} placeholder="City (Douala)" className="rounded-[9px] border border-[#E2E5E1] bg-white px-3 py-2 text-xs" />
+            <input required value={legalName} onChange={e => setLegalName(e.target.value)} placeholder={isFr ? 'Raison sociale légale *' : 'Legal Company Name *'} className="rounded-[9px] border border-[#E2E5E1] bg-white px-3 py-2 text-xs lg:col-span-2" />
+            <input value={city} onChange={e => setCity(e.target.value)} placeholder={isFr ? 'Ville (Douala)' : 'City (Douala)'} className="rounded-[9px] border border-[#E2E5E1] bg-white px-3 py-2 text-xs" />
             <select value={cat} onChange={e => setCat(e.target.value as SupplierCategory)} className="rounded-[9px] border border-[#E2E5E1] bg-white px-3 py-2 text-xs font-semibold">
-              {SUPPLIER_CATEGORIES.map(c => <option key={c} value={c}>{c.replace('_', ' & ')}</option>)}
+              {SUPPLIER_CATEGORIES.map(c => <option key={c} value={c}>{categoryLabel(c, isFr)}</option>)}
             </select>
-            <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="WhatsApp Phone" className="rounded-[9px] border border-[#E2E5E1] bg-white px-3 py-2 text-xs" />
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Contact Email" className="rounded-[9px] border border-[#E2E5E1] bg-white px-3 py-2 text-xs sm:col-span-2" />
+            <input value={phone} onChange={e => setPhone(e.target.value)} placeholder={isFr ? 'Téléphone WhatsApp' : 'WhatsApp Phone'} className="rounded-[9px] border border-[#E2E5E1] bg-white px-3 py-2 text-xs" />
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder={isFr ? 'E-mail de contact' : 'Contact Email'} className="rounded-[9px] border border-[#E2E5E1] bg-white px-3 py-2 text-xs sm:col-span-2" />
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowCreate(false)} className="rounded-[8px] border border-[#E2E5E1] bg-white px-3 py-1.5 text-xs font-bold">Cancel</button>
-            <button type="submit" disabled={busy} className="rounded-[8px] bg-[#122D2B] px-4 py-1.5 text-xs font-bold text-white">Create Supplier Dossier</button>
+            <button type="button" onClick={() => setShowCreate(false)} className="rounded-[8px] border border-[#E2E5E1] bg-white px-3 py-1.5 text-xs font-bold">
+              {isFr ? 'Annuler' : 'Cancel'}
+            </button>
+            <button type="submit" disabled={busy} className="rounded-[8px] bg-[#122D2B] px-4 py-1.5 text-xs font-bold text-white">
+              {isFr ? 'Créer le dossier' : 'Create Supplier Dossier'}
+            </button>
           </div>
         </form>
       )}
@@ -198,11 +227,12 @@ export default function AdminKybPage() {
         <div className="flex justify-center py-14"><Loader2 className="size-6 animate-spin text-[#006B5E]" /></div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-          {/* Left: Queue */}
           <div className="space-y-2.5">
             {suppliers.length === 0 ? (
               <div className="rounded-[14px] border border-dashed border-[#CDD5D2] bg-white p-8 text-center text-xs text-[#6F7F7D]">
-                No suppliers yet. Click <strong>Provision Supplier</strong> to onboard Supplier #1.
+                {isFr
+                  ? <>Aucun fournisseur. Cliquez sur <strong>Créer Fournisseur</strong> pour démarrer.</>
+                  : <>No suppliers yet. Click <strong>Provision Supplier</strong> to onboard Supplier #1.</>}
               </div>
             ) : (
               suppliers.map(s => (
@@ -219,55 +249,61 @@ export default function AdminKybPage() {
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                       s.kyb_status === 'approved' ? 'bg-white text-[#006B5E]' : 'bg-[#FEF5E4] text-[#9A5B00]'
                     }`}>
-                      {s.kyb_status.replace('_', ' ')}
+                      {kybStatusLabel(s.kyb_status, isFr)}
                     </span>
                   </div>
-                  <div className="mt-1 text-xs text-[#4A5A58]">{s.city} · {s.primary_category} {s.rccm_number ? `· ${s.rccm_number}` : ''}</div>
+                  <div className="mt-1 text-xs text-[#4A5A58]">
+                    {s.city} · {categoryLabel(s.primary_category, isFr)} {s.rccm_number ? `· ${s.rccm_number}` : ''}
+                  </div>
                 </button>
               ))
             )}
           </div>
 
-          {/* Right: Live Admin KYB Review Card (Exact Screen 09 right column) */}
           {selected && (
             <div className="flex flex-col gap-3.5 rounded-[14px] border-2 border-[#006B5E] bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong className="text-[16px] text-[#122D2B]">{selected.legal_name}</strong>
                 <span className="rounded-full bg-[#E6F3F1] px-2.5 py-0.5 text-[11px] font-bold uppercase text-[#006B5E]">
-                  {selected.kyb_status.replace('_', ' ')}
+                  {kybStatusLabel(selected.kyb_status, isFr)}
                 </span>
               </div>
 
               <div className="rounded-[11px] border border-[#E2E5E1] bg-[#F6F7F4] p-3.5 text-xs leading-relaxed text-[#4A5A58]">
-                <div>· <strong>RCCM:</strong> {selected.rccm_number || 'Pending'} · <strong>NIU:</strong> {selected.niu_number || 'Pending'}</div>
-                <div>· <strong>Depot:</strong> {selected.city} {selected.depot_address ? `— ${selected.depot_address}` : ''}</div>
-                <div>· <strong>Bank Match:</strong> {selected.bank_name || 'Pending'} — {selected.bank_account_holder || selected.legal_name} {selected.bank_rib_iban ? `(${selected.bank_rib_iban})` : ''}</div>
-                <div>· <strong>Fleet &amp; Lead Time:</strong> {selected.fleet_summary || selected.lead_time_label}</div>
+                <div>· <strong>RCCM :</strong> {selected.rccm_number || (isFr ? 'En attente' : 'Pending')} · <strong>NIU :</strong> {selected.niu_number || (isFr ? 'En attente' : 'Pending')}</div>
+                <div>· <strong>{isFr ? 'Dépôt :' : 'Depot:'}</strong> {selected.city} {selected.depot_address ? `— ${selected.depot_address}` : ''}</div>
+                <div>· <strong>{isFr ? 'Banque :' : 'Bank Match:'}</strong> {selected.bank_name || (isFr ? 'En attente' : 'Pending')} — {selected.bank_account_holder || selected.legal_name} {selected.bank_rib_iban ? `(${selected.bank_rib_iban})` : ''}</div>
+                <div>· <strong>{isFr ? 'Flotte & délai :' : 'Fleet & Lead Time:'}</strong> {selected.fleet_summary || selected.lead_time_label}</div>
                 <div className="mt-2 flex flex-wrap gap-3">
-                  {selected.rccm_doc_url && <a href={selected.rccm_doc_url} target="_blank" rel="noreferrer" className="font-bold text-[#006B5E] underline">Open RCCM ↗</a>}
-                  {selected.niu_doc_url && <a href={selected.niu_doc_url} target="_blank" rel="noreferrer" className="font-bold text-[#006B5E] underline">Open NIU ↗</a>}
-                  {selected.director_id_url && <a href={selected.director_id_url} target="_blank" rel="noreferrer" className="font-bold text-[#006B5E] underline">Open Director ID ↗</a>}
+                  {selected.rccm_doc_url && <a href={selected.rccm_doc_url} target="_blank" rel="noreferrer" className="font-bold text-[#006B5E] underline">{isFr ? 'Ouvrir RCCM ↗' : 'Open RCCM ↗'}</a>}
+                  {selected.niu_doc_url && <a href={selected.niu_doc_url} target="_blank" rel="noreferrer" className="font-bold text-[#006B5E] underline">{isFr ? 'Ouvrir NIU ↗' : 'Open NIU ↗'}</a>}
+                  {selected.director_id_url && <a href={selected.director_id_url} target="_blank" rel="noreferrer" className="font-bold text-[#006B5E] underline">{isFr ? 'Ouvrir CNI Gérant ↗' : 'Open Director ID ↗'}</a>}
                 </div>
               </div>
 
-              {/* Concierge Excel/CSV Catalogue Import */}
               <div className="rounded-[11px] border border-[#B9DDD7] bg-[#E6F3F1] p-3.5 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs">
-                    <strong className="text-[#122D2B]">Storefront Catalogue ({products.length} items)</strong>
-                    <div className="text-[11px] text-[#4A5A58]">Upload Supplier’s Excel or CSV sheet directly here.</div>
+                    <strong className="text-[#122D2B]">
+                      {isFr ? `Catalogue magasin (${products.length} articles)` : `Storefront Catalogue (${products.length} items)`}
+                    </strong>
+                    <div className="text-[11px] text-[#4A5A58]">
+                      {isFr ? 'Importez le fichier Excel ou CSV du fournisseur ici.' : 'Upload Supplier’s Excel or CSV sheet directly here.'}
+                    </div>
                   </div>
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#B9DDD7] bg-white px-3 py-1.5 text-xs font-bold text-[#006B5E]">
-                    <FileSpreadsheet className="size-4" /> Import Excel / CSV
+                    <FileSpreadsheet className="size-4" /> {isFr ? 'Importer Excel / CSV' : 'Import Excel / CSV'}
                     <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={e => void handleSheet(e.target.files?.[0] ?? null)} />
                   </label>
                 </div>
 
                 {importRows.length > 0 && (
                   <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs">
-                    <span><strong>{importRows.length}</strong> rows parsed &amp; ready</span>
+                    <span>
+                      <strong>{importRows.length}</strong> {isFr ? 'lignes prêtes' : 'rows parsed & ready'}
+                    </span>
                     <button type="button" disabled={busy} onClick={() => void confirmImport()} className="inline-flex items-center gap-1 rounded-[7px] bg-[#006B5E] px-3 py-1 font-bold text-white">
-                      <Upload className="size-3.5" /> Publish Items
+                      <Upload className="size-3.5" /> {isFr ? 'Publier' : 'Publish Items'}
                     </button>
                   </div>
                 )}
@@ -288,7 +324,7 @@ export default function AdminKybPage() {
                 rows={2}
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
-                placeholder="Admin review notes (spot-check confirmation or requested revisions)…"
+                placeholder={isFr ? 'Notes de validation Admin (contrôle ou révisions demandées)…' : 'Admin review notes (spot-check confirmation or requested revisions)…'}
                 className="w-full rounded-[10px] border border-[#E2E5E1] px-3 py-2 text-xs"
               />
 
@@ -299,7 +335,7 @@ export default function AdminKybPage() {
                   onClick={() => void handleReview('approved')}
                   className="flex-1 rounded-[10px] bg-[#006B5E] py-2.5 text-xs font-bold text-white hover:bg-[#00574D] disabled:opacity-50"
                 >
-                  Approve &amp; Publish to Marketplace ✓
+                  {isFr ? 'Approuver & Publier ✓' : 'Approve & Publish to Marketplace ✓'}
                 </button>
                 <button
                   type="button"
@@ -307,11 +343,13 @@ export default function AdminKybPage() {
                   onClick={() => void handleReview('rejected')}
                   className="rounded-[10px] border border-[#F5D79E] bg-[#FEF5E4] px-3.5 py-2.5 text-xs font-bold text-[#9A5B00]"
                 >
-                  Request Changes
+                  {isFr ? 'Demander modifications' : 'Request Changes'}
                 </button>
               </div>
               <p className="text-[11px] text-[#6F7F7D]">
-                Approving immediately publishes this supplier with a verified KYB badge on the Marketplace.
+                {isFr
+                  ? 'L’approbation active immédiatement le fournisseur avec badge KYB vérifié.'
+                  : 'Approving immediately publishes this supplier with a verified KYB badge on the Marketplace.'}
               </p>
             </div>
           )}

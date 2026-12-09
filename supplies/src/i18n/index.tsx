@@ -73,8 +73,61 @@ const COPY = {
 
 export type CopyKey = keyof (typeof COPY)['en'];
 
+export function kybStatusLabel(status: string | null | undefined, isFr: boolean): string {
+  switch (status) {
+    case 'approved':
+      return isFr ? 'Approuvé' : 'Approved';
+    case 'pending_review':
+      return isFr ? 'En vérification' : 'Pending Review';
+    case 'rejected':
+      return isFr ? 'Modifications requises' : 'Changes Needed';
+    case 'suspended':
+      return isFr ? 'Suspendu' : 'Suspended';
+    default:
+      return isFr ? 'Brouillon' : 'Draft';
+  }
+}
+
+export function categoryLabel(category: string, isFr: boolean): string {
+  const map: Record<string, { en: string; fr: string }> = {
+    cement: { en: 'Cement & Blocks', fr: 'Ciment & Parpaings' },
+    steel: { en: 'Steel & Rebar', fr: 'Fer & Acier' },
+    aggregates: { en: 'Sand & Gravel', fr: 'Sable & Gravier' },
+    roofing: { en: 'Roofing', fr: 'Toiture' },
+    finishing: { en: 'Tiles & Paint', fr: 'Carrelage & Peinture' },
+    plumbing_electrical: { en: 'Plumbing & Electrical', fr: 'Plomberie & Élec.' },
+    general: { en: 'General Hardware', fr: 'Quincaillerie' },
+  };
+  const hit = map[category];
+  return hit ? (isFr ? hit.fr : hit.en) : category.replace(/_/g, ' & ');
+}
+
+export function staffRoleLabel(role: string, isFr: boolean): string {
+  const map: Record<string, { en: string; fr: string }> = {
+    owner: { en: 'Owner', fr: 'Propriétaire' },
+    finance: { en: 'Finance', fr: 'Finance' },
+    sales: { en: 'Sales', fr: 'Ventes' },
+    dispatch: { en: 'Dispatch', fr: 'Expédition' },
+  };
+  const hit = map[role];
+  return hit ? (isFr ? hit.fr : hit.en) : role;
+}
+
+export function payoutStatusLabel(status: string, isFr: boolean): string {
+  const map: Record<string, { en: string; fr: string }> = {
+    paid: { en: 'Paid', fr: 'Payé' },
+    eligible: { en: 'Eligible', fr: 'Éligible' },
+    pending: { en: 'Pending', fr: 'En attente' },
+    processing: { en: 'Processing', fr: 'En cours' },
+    held: { en: 'On Hold', fr: 'Suspendu' },
+  };
+  const hit = map[status];
+  return hit ? (isFr ? hit.fr : hit.en) : status;
+}
+
 interface I18nCtx {
   lang: Lang;
+  isFr: boolean;
   setLang: (lang: Lang) => void;
   t: (key: CopyKey) => string;
 }
@@ -103,7 +156,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <I18nContext.Provider value={{ lang, setLang, t: key => COPY[lang][key] }}>
+    <I18nContext.Provider value={{ lang, isFr: lang === 'fr', setLang, t: key => COPY[lang][key] }}>
       {children}
     </I18nContext.Provider>
   );

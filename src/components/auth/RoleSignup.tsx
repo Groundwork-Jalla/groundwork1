@@ -13,11 +13,10 @@ import { normalisePhone, isValidPhone } from '@/lib/phone';
 import { PhoneField } from '@/components/ui/PhoneField';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/countries';
 import { rememberEmailRequest } from '@/lib/auth/last-email-request';
-import { signupMetadata, isExistingAccount, type SignupGender, type SignupIntent } from '@/lib/auth/signup-account';
-import { GenderField } from '@/components/auth/GenderField';
+import { signupMetadata, isExistingAccount, type SignupIntent } from '@/lib/auth/signup-account';
 import { getClaimPreview, rememberClaim, rememberContractorRegistration, registerContractorAccount } from '@/lib/supabase/contractor-claim';
 import { getVerifierInvitePreview, rememberVerifierClaim, rememberVerifierRegistration, registerVerifierAccount } from '@/lib/supabase/verifier-claim';
-import { useLanguage, useT, type TKey } from '@/lib/i18n';
+import { useT, type TKey } from '@/lib/i18n';
 import { useAuth } from '@/contexts/AuthContext';
 import { authCallbackOrigin } from '@/lib/mobile/runtime';
 
@@ -150,7 +149,6 @@ export default function RoleSignup({ role, embedded = false, onSubmitted }: {
 }) {
   const cfg = CONFIG[role];
   const t = useT();
-  const { lang } = useLanguage();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('t') ?? '';
 
@@ -184,7 +182,6 @@ export default function RoleSignup({ role, embedded = false, onSubmitted }: {
   }
 
   const [fullName,        setFullName]        = useState('');
-  const [gender,          setGender]          = useState<SignupGender | ''>('');
   const [email,           setEmail]           = useState('');
   const [phone,           setPhone]           = useState('');
   const [password,        setPassword]        = useState('');
@@ -215,7 +212,6 @@ export default function RoleSignup({ role, embedded = false, onSubmitted }: {
     setError(null);
 
     if (fullName.trim().length < 2) { setError(t('admin.provision.errName')); return; }
-    if (!gender) { setError(lang === 'fr' ? 'Veuillez sélectionner votre genre.' : 'Please select your gender.'); return; }
     if (!isPasswordAcceptable(password)) { setError(t('auth.password.errRequirements')); return; }
     if (password !== confirmPassword)    { setError(t('auth.password.errMismatch')); return; }
 
@@ -242,7 +238,7 @@ export default function RoleSignup({ role, embedded = false, onSubmitted }: {
         // the confirmation mail. The localStorage marker below is absent when that is a
         // different browser, so the door is recorded on the account as well — see
         // signupMetadata. Without it they land in client onboarding holding no role.
-        data: signupMetadata(fullName.trim(), canonicalPhone, role as SignupIntent, gender || null),
+        data: signupMetadata(fullName.trim(), canonicalPhone, role as SignupIntent),
         emailRedirectTo: `${authCallbackOrigin()}/auth/callback`,
       },
     });
@@ -395,12 +391,6 @@ export default function RoleSignup({ role, embedded = false, onSubmitted }: {
           <Input id="fullName" autoComplete="name" value={fullName}
             onChange={e => setFullName(e.target.value)} />
         </div>
-
-        <GenderField
-          id="role-gender"
-          value={gender}
-          onChange={v => { setGender(v); setError(null); }}
-        />
 
         <div className="space-y-1.5">
           <Label htmlFor="email">{t('auth.signup.email')}</Label>

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase/client';
 import { trackEvent } from '@/lib/analytics';
-import { useT } from '@/lib/i18n';
+import { useLanguage, useT } from '@/lib/i18n';
 import { loadClientContact, saveClientPhone, syncPhoneToCrm } from '@/lib/supabase/client-contact';
 import { DEFAULT_COUNTRY_CODE } from '@/lib/countries';
 import { PhoneField } from '@/components/ui/PhoneField';
@@ -27,6 +27,8 @@ function WelcomeStep({
   needPhone,
   phone,
   onPhone,
+  title,
+  onTitle,
   country,
   problem,
   onStart,
@@ -36,12 +38,15 @@ function WelcomeStep({
   needPhone: boolean;
   phone: string;
   onPhone: (v: string) => void;
+  title: string;
+  onTitle: (v: string) => void;
   /** The project's build country, when one is known. Seeds the phone field's default. */
   country: string | null;
   problem: string | null;
   onStart: () => void;
 }) {
   const t = useT();
+  const { lang } = useLanguage();
 
   return (
     <div className="w-full">
@@ -57,6 +62,24 @@ function WelcomeStep({
       <p className="text-brand-mid-grey text-sm leading-relaxed mb-8">
         {t('onboarding.body')}
       </p>
+
+      <div className="mb-5 space-y-1.5">
+        <label htmlFor="onboarding-title" className="text-sm font-medium text-brand-near-black dark:text-white">
+          {lang === 'fr' ? 'Civilité préférée (facultatif)' : 'Preferred title (optional)'}
+        </label>
+        <select
+          id="onboarding-title"
+          data-onboarding-title
+          value={title}
+          onChange={e => onTitle(e.target.value)}
+          className="h-11 w-full rounded-xl border border-brand-border-grey bg-white px-3 text-sm text-brand-near-black focus:border-brand-green focus:outline-none dark:border-[#333] dark:bg-[#1e1e1e] dark:text-white"
+        >
+          <option value="">{lang === 'fr' ? 'Aucune préférence' : 'No preference'}</option>
+          <option value="mr">{lang === 'fr' ? 'M.' : 'Mr.'}</option>
+          <option value="mrs">{lang === 'fr' ? 'Mme' : 'Mrs.'}</option>
+          <option value="ms">{lang === 'fr' ? 'Mlle / Mme' : 'Ms.'}</option>
+        </select>
+      </div>
 
       {needPhone && (
         <div className="mb-6 space-y-1.5">
@@ -105,6 +128,7 @@ export default function OnboardingPage() {
   const [loading, setLoading] = useState(false);
   const [needPhone, setNeedPhone] = useState(false);
   const [phone, setPhone] = useState('');
+  const [title, setTitle] = useState('');
   const [country, setCountry] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -153,8 +177,16 @@ export default function OnboardingPage() {
 
     setLoading(true);
     try {
+      const derivedGender = title === 'mr' ? 'male' : (title === 'mrs' || title === 'ms') ? 'female' : null;
+      if (derivedGender) {
+        await supabase.from('profiles').update({ gender: derivedGender }).eq('id', user.id);
+      }
       await supabase.auth.updateUser({
-        data: { tier: 'self_verify', onboarding_complete: true },
+        data: {
+          tier: 'self_verify',
+          onboarding_complete: true,
+          ...(title ? { salutation: title } : {}),
+        },
       });
       trackEvent('tier_selected', { tier: 'self_verify' });
       navigate('/dashboard', { replace: true });
@@ -170,6 +202,8 @@ export default function OnboardingPage() {
       needPhone={needPhone}
       phone={phone}
       onPhone={v => { setPhone(v); setProblem(null); }}
+      title={title}
+      onTitle={setTitle}
       country={country}
       problem={problem}
       onStart={handleStart}

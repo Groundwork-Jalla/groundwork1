@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Building2, CheckCircle2, Landmark, Loader2, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { payoutStatusLabel, staffRoleLabel, useI18n } from '@/i18n';
 import {
   addSupplierTeamMember,
   fetchSupplierTeam,
@@ -17,6 +18,7 @@ const ROLES: SupplierStaffRole[] = ['owner', 'finance', 'sales', 'dispatch'];
 
 export default function SupplierPayoutsPage() {
   const { mySupplier, refreshAccount } = useAuth();
+  const { isFr } = useI18n();
   const [payouts, setPayouts] = useState<ProcurementPayout[]>([]);
   const [team, setTeam] = useState<SupplierTeamMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,7 +31,6 @@ export default function SupplierPayoutsPage() {
   const [bankRib, setBankRib] = useState(mySupplier?.bank_rib_iban ?? '');
   const [bankSwift, setBankSwift] = useState(mySupplier?.bank_swift ?? '');
 
-  // Team invite form
   const [staffName, setStaffName] = useState('');
   const [staffEmail, setStaffEmail] = useState('');
   const [staffPhone, setStaffPhone] = useState('');
@@ -69,7 +70,9 @@ export default function SupplierPayoutsPage() {
   if (!mySupplier) {
     return (
       <div className="rounded-2xl border border-[#E2E5E1] bg-white p-6 text-sm font-bold text-[#122D2B]">
-        Sign in with an approved Supplier account to manage corporate bank payouts and team roles.
+        {isFr
+          ? 'Connectez-vous avec un compte fournisseur agréé pour gérer vos virements bancaires et votre équipe.'
+          : 'Sign in with an approved Supplier account to manage corporate bank payouts and team roles.'}
       </div>
     );
   }
@@ -86,15 +89,22 @@ export default function SupplierPayoutsPage() {
         bank_account_holder: bankHolder.trim() || null,
         bank_rib_iban: bankRib.trim() || null,
         bank_swift: bankSwift.trim() || null,
-        // Mobile Money intentionally cleared for high-ticket procurement payouts
         momo_provider: null,
         momo_merchant_code: null,
         momo_phone: null,
       });
       await refreshAccount();
-      setNotice('Corporate XAF bank details saved. Groundwork Finance will verify name-match against your RCCM.');
+      setNotice(
+        isFr
+          ? 'RIB bancaire entreprise enregistré. L’équipe Finance Groundwork vérifiera la correspondance avec votre RCCM.'
+          : 'Corporate XAF bank details saved. Groundwork Finance will verify name-match against your RCCM.',
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not update corporate bank account.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : (isFr ? 'Impossible de mettre à jour le compte bancaire.' : 'Could not update corporate bank account.'),
+      );
     } finally {
       setSavingBank(false);
     }
@@ -117,7 +127,7 @@ export default function SupplierPayoutsPage() {
       setStaffPhone('');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add team member.');
+      setError(err instanceof Error ? err.message : (isFr ? 'Impossible d’ajouter ce membre.' : 'Could not add team member.'));
     } finally {
       setAddingStaff(false);
     }
@@ -130,10 +140,12 @@ export default function SupplierPayoutsPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-black tracking-tight text-[#122D2B]">
-          Bank Settlements &amp; Payouts
+          {isFr ? 'Virements & Paiements Banque' : 'Bank Settlements & Payouts'}
         </h1>
         <p className="mt-0.5 text-xs font-medium text-[#6F7F7D]">
-          Corporate XAF bank only · 50/50 default (or 100% upfront for Tier-1 terms).
+          {isFr
+            ? 'Compte bancaire entreprise XAF · 50/50 par défaut (ou 100 % avant départ pour partenaires Tier-1).'
+            : 'Corporate XAF bank only · 50/50 default (or 100% upfront for Tier-1 terms).'}
         </p>
       </div>
 
@@ -148,36 +160,44 @@ export default function SupplierPayoutsPage() {
         </div>
       )}
 
-      {/* Payout KPIs */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-[#E2E5E1] bg-white p-4">
-          <div className="text-[11px] font-bold text-[#6F7F7D]">Disbursed to Corporate Bank</div>
+          <div className="text-[11px] font-bold text-[#6F7F7D]">
+            {isFr ? 'Viré sur compte entreprise' : 'Disbursed to Corporate Bank'}
+          </div>
           <div className="mono mt-1 text-xl font-black text-[#006B5E]">{formatXaf(paidTotalXaf)}</div>
         </div>
         <div className="rounded-2xl border border-[#E2E5E1] bg-white p-4">
-          <div className="text-[11px] font-bold text-[#6F7F7D]">Scheduled / In 24h Verification</div>
+          <div className="text-[11px] font-bold text-[#6F7F7D]">
+            {isFr ? 'Programmé / En vérif. 24h' : 'Scheduled / In 24h Verification'}
+          </div>
           <div className="mono mt-1 text-xl font-black text-[#9A5B00]">{formatXaf(pendingTotalXaf)}</div>
         </div>
         <div className="rounded-2xl border border-[#E2E5E1] bg-white p-4">
-          <div className="text-[11px] font-bold text-[#6F7F7D]">Corporate Bank Status</div>
+          <div className="text-[11px] font-bold text-[#6F7F7D]">
+            {isFr ? 'Statut RIB Entreprise' : 'Corporate Bank Status'}
+          </div>
           <div className="mt-1 flex items-center gap-1.5 text-sm font-black text-[#122D2B]">
             <ShieldCheck className={`size-4 ${mySupplier.bank_verified ? 'text-[#006B5E]' : 'text-[#9A5B00]'}`} />
-            {mySupplier.bank_verified ? 'Verified RIB Match' : 'Pending Finance Verification'}
+            {mySupplier.bank_verified
+              ? (isFr ? 'RIB Vérifié' : 'Verified RIB Match')
+              : (isFr ? 'Vérification Finance en cours' : 'Pending Finance Verification')}
           </div>
         </div>
       </div>
 
-      {/* 50/50 Payout Ledger */}
       <section className="rounded-2xl border border-[#E2E5E1] bg-white p-5">
         <h2 className="flex items-center gap-2 text-base font-black text-[#122D2B]">
           <Landmark className="size-4 text-[#006B5E]" />
-          Corporate Bank Disbursement Ledger
+          {isFr ? 'Journal des virements bancaires' : 'Corporate Bank Disbursement Ledger'}
         </h2>
         {loading ? (
           <div className="flex justify-center py-8"><Loader2 className="size-5 animate-spin text-[#6F7F7D]" /></div>
         ) : payouts.length === 0 ? (
           <p className="mt-2 text-xs text-[#6F7F7D]">
-            No payout tranches yet. Once you win an RFQ and the buyer settles their bank transfer, your 50% upfront and 50% final tranches appear here automatically.
+            {isFr
+              ? 'Aucune tranche de paiement pour le moment. Dès qu’un appel d’offres est remporté et financé, vos tranches 50 % acompte et 50 % solde apparaissent ici.'
+              : 'No payout tranches yet. Once you win an RFQ and the buyer settles their bank transfer, your 50% upfront and 50% final tranches appear here automatically.'}
           </p>
         ) : (
           <div className="mt-3 divide-y divide-[#E2E5E1] rounded-xl border border-[#E2E5E1]">
@@ -187,10 +207,10 @@ export default function SupplierPayoutsPage() {
                   <div className="flex items-center gap-2">
                     <span className="font-extrabold text-[#122D2B]">
                       {p.tranche === 'full_100'
-                        ? '100% Upfront Tranche (Tier-1 Terms)'
+                        ? (isFr ? 'Tranche 100 % Avant Départ (Tier-1)' : '100% Upfront Tranche (Tier-1 Terms)')
                         : p.tranche === 'upfront_50'
-                          ? '50% Upfront Tranche'
-                          : '50% Final Delivery Tranche'}
+                          ? (isFr ? 'Tranche Acompte 50 %' : '50% Upfront Tranche')
+                          : (isFr ? 'Tranche Solde Livraison 50 %' : '50% Final Delivery Tranche')}
                     </span>
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                       p.status === 'paid'
@@ -199,16 +219,16 @@ export default function SupplierPayoutsPage() {
                           ? 'bg-[#FEF5E4] text-[#9A5B00]'
                           : 'bg-[#F6F7F4] text-[#6F7F7D]'
                     }`}>
-                      {p.status}
+                      {payoutStatusLabel(p.status, isFr)}
                     </span>
                   </div>
                   <div className="mt-0.5 text-[11px] text-[#6F7F7D]">
-                    Rail: {p.rail.replace(/_/g, ' ')} {p.transfer_reference ? `· Ref: ${p.transfer_reference}` : ''}
+                    {isFr ? 'Canal :' : 'Rail:'} {p.rail.replace(/_/g, ' ')} {p.transfer_reference ? `· ${isFr ? 'Réf :' : 'Ref:'} ${p.transfer_reference}` : ''}
                     {p.receipt_url && (
                       <>
                         {' · '}
                         <a href={p.receipt_url} target="_blank" rel="noreferrer" className="font-bold text-[#006B5E] hover:underline">
-                          Bank Receipt ↗
+                          {isFr ? 'Reçu bancaire ↗' : 'Bank Receipt ↗'}
                         </a>
                       </>
                     )}
@@ -221,30 +241,31 @@ export default function SupplierPayoutsPage() {
         )}
       </section>
 
-      {/* Corporate XAF Bank Account Setup */}
       <form onSubmit={saveBank} className="rounded-2xl border border-[#E2E5E1] bg-white p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-base font-black text-[#122D2B]">
             <Building2 className="size-4 text-[#006B5E]" />
-            Corporate XAF Bank Account (CEMAC RIB / IBAN)
+            {isFr ? 'Compte Bancaire Entreprise XAF (RIB / IBAN CEMAC)' : 'Corporate XAF Bank Account (CEMAC RIB / IBAN)'}
           </h2>
           <span className="rounded-full bg-[#FEF5E4] px-2.5 py-0.5 text-[10.5px] font-bold text-[#9A5B00]">
-            Corporate Bank Only (No Mobile Money Caps)
+            {isFr ? 'Banque Entreprise Uniquement (Sans Plafond MoMo)' : 'Corporate Bank Only (No Mobile Money Caps)'}
           </span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-bold text-[#4A5A58]">Bank Name *</label>
+            <label className="mb-1 block text-xs font-bold text-[#4A5A58]">{isFr ? 'Nom de la banque *' : 'Bank Name *'}</label>
             <input
               required
               value={bankName}
               onChange={e => setBankName(e.target.value)}
-              placeholder="e.g. Afriland First Bank / SCB Cameroun / UBA"
+              placeholder={isFr ? 'ex. Afriland First Bank / SCB Cameroun / UBA' : 'e.g. Afriland First Bank / SCB Cameroun / UBA'}
               className="min-h-[44px] w-full rounded-xl border border-[#E2E5E1] px-3 text-sm"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold text-[#4A5A58]">Corporate Account Holder (RCCM Match) *</label>
+            <label className="mb-1 block text-xs font-bold text-[#4A5A58]">
+              {isFr ? 'Titulaire du compte (Nom RCCM) *' : 'Corporate Account Holder (RCCM Match) *'}
+            </label>
             <input
               required
               value={bankHolder}
@@ -253,7 +274,7 @@ export default function SupplierPayoutsPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-bold text-[#4A5A58]">CEMAC RIB / IBAN *</label>
+            <label className="mb-1 block text-xs font-bold text-[#4A5A58]">RIB / IBAN CEMAC *</label>
             <input
               required
               value={bankRib}
@@ -267,7 +288,7 @@ export default function SupplierPayoutsPage() {
             <input
               value={bankSwift}
               onChange={e => setBankSwift(e.target.value)}
-              placeholder="e.g. CCEICMCX"
+              placeholder={isFr ? 'ex. CCEICMCX' : 'e.g. CCEICMCX'}
               className="mono min-h-[44px] w-full rounded-xl border border-[#E2E5E1] px-3 text-sm"
             />
           </div>
@@ -278,22 +299,21 @@ export default function SupplierPayoutsPage() {
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#122D2B] px-5 text-xs font-extrabold text-white"
         >
           {savingBank ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
-          Save Corporate Bank Details
+          {isFr ? 'Enregistrer le RIB Entreprise' : 'Save Corporate Bank Details'}
         </button>
       </form>
 
-      {/* Supplier Team RBAC */}
       <section className="rounded-2xl border border-[#E2E5E1] bg-white p-5 space-y-3">
         <h2 className="flex items-center gap-2 text-base font-black text-[#122D2B]">
           <Users className="size-4 text-[#006B5E]" />
-          Depot Staff &amp; Dispatch Team
+          {isFr ? 'Équipe Dépôt & Expédition' : 'Depot Staff & Dispatch Team'}
         </h2>
         <form onSubmit={handleAddStaff} className="grid gap-2 sm:grid-cols-4">
           <input
             required
             value={staffName}
             onChange={e => setStaffName(e.target.value)}
-            placeholder="Full name"
+            placeholder={isFr ? 'Nom complet' : 'Full name'}
             className="min-h-[42px] rounded-xl border border-[#E2E5E1] px-3 text-sm"
           />
           <input
@@ -301,7 +321,7 @@ export default function SupplierPayoutsPage() {
             type="email"
             value={staffEmail}
             onChange={e => setStaffEmail(e.target.value)}
-            placeholder="Staff email"
+            placeholder={isFr ? 'E-mail collaborateur' : 'Staff email'}
             className="min-h-[42px] rounded-xl border border-[#E2E5E1] px-3 text-sm"
           />
           <select
@@ -310,7 +330,7 @@ export default function SupplierPayoutsPage() {
             className="min-h-[42px] rounded-xl border border-[#E2E5E1] px-3 text-sm font-semibold"
           >
             {ROLES.map(r => (
-              <option key={r} value={r}>{r}</option>
+              <option key={r} value={r}>{staffRoleLabel(r, isFr)}</option>
             ))}
           </select>
           <button
@@ -318,7 +338,7 @@ export default function SupplierPayoutsPage() {
             disabled={addingStaff}
             className="min-h-[42px] rounded-xl bg-[#006B5E] px-4 text-xs font-extrabold text-white"
           >
-            {addingStaff ? 'Adding...' : '+ Add Staff'}
+            {addingStaff ? (isFr ? 'Ajout…' : 'Adding...') : (isFr ? '+ Ajouter' : '+ Add Staff')}
           </button>
         </form>
 
@@ -337,13 +357,13 @@ export default function SupplierPayoutsPage() {
                     className="min-h-[36px] rounded-lg border border-[#E2E5E1] px-2 text-xs font-semibold"
                   >
                     {ROLES.map(r => (
-                      <option key={r} value={r}>{r}</option>
+                      <option key={r} value={r}>{staffRoleLabel(r, isFr)}</option>
                     ))}
                   </select>
                   <button
                     type="button"
                     onClick={() => void removeSupplierTeamMember(m.id).then(load)}
-                    aria-label="Remove staff member"
+                    aria-label={isFr ? 'Retirer le membre' : 'Remove staff member'}
                     className="rounded-lg p-1.5 text-[#6F7F7D] hover:bg-[#FEF3F2] hover:text-[#B42318]"
                   >
                     <Trash2 className="size-4" />

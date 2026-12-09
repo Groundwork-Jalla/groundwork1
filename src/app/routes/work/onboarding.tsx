@@ -11,7 +11,10 @@ import { Label } from '@/components/ui/label';
 import { PhoneField } from '@/components/ui/PhoneField';
 import { AgreementReader } from '@/components/contractor/AgreementReader';
 import { PayoutDialog } from '@/components/contractor/PayoutDialog';
-import { useT, type TKey } from '@/lib/i18n';
+import { useLanguage, useT, type TKey } from '@/lib/i18n';
+import { GenderField } from '@/components/auth/GenderField';
+import { supabase } from '@/lib/supabase/client';
+import { signupGenderOf, type SignupGender } from '@/lib/auth/signup-account';
 import { trackFunnel } from '@/lib/analytics/funnel';
 import { trackLifecycle } from '@/lib/analytics/lifecycle';
 import { isValidPhone } from '@/lib/phone';
@@ -622,7 +625,10 @@ function AgreementsPanel({ status, onSaved }: {
 
 function YouPanel({ onSaved }: { onSaved: (s: OnboardingStatus) => void }) {
   const t = useT();
-  const { busy, err, run } = useSave(onSaved);
+  const { lang } = useLanguage();
+  const { user } = useAuth();
+  const { busy, err, run, setErr } = useSave(onSaved);
+  const [gender, setGender] = useState<SignupGender | ''>('');
   const [dob, setDob] = useState('');
   const [address, setAddress] = useState('');
 
@@ -632,9 +638,44 @@ function YouPanel({ onSaved }: { onSaved: (s: OnboardingStatus) => void }) {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!user?.id) return;
+    let alive = true;
+    void supabase
+      .from('profiles')
+      .select('gender')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!alive) return;
+        const g = signupGenderOf(data?.gender);
+        if (g === 'male' || g === 'female') setGender(g);
+      });
+    return () => { alive = false; };
+  }, [user?.id]);
+
   return (
-    <form onSubmit={e => { e.preventDefault(); void run(() => saveIdentity(dob, address)); }}>
+    <form
+      onSubmit={e => {
+        e.preventDefault();
+        if (!gender) {
+          setErr(lang === 'fr' ? 'Veuillez sélectionner votre genre.' : 'Please select your gender.');
+          return;
+        }
+        void run(async () => {
+          if (user?.id) {
+            await supabase.from('profiles').update({ gender }).eq('id', user.id);
+          }
+          return saveIdentity(dob, address);
+        });
+      }}
+    >
       <div className="space-y-4">
+        <GenderField
+          id="onboarding-gender"
+          value={gender}
+          onChange={v => { setGender(v); setErr(null); }}
+        />
         <div className="space-y-1.5">
           <Label htmlFor="dob">{t('contractorOnboarding.dob')}</Label>
           {/* `max` is the first line — the picker will not offer a date under 18 years

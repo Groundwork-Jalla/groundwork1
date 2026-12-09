@@ -13,20 +13,20 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useI18n } from '@/i18n';
+import { kybStatusLabel, useI18n } from '@/i18n';
 import { MAIN_APP_URL } from '@/lib/supabase';
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { session, user, isAdmin, isStaff, mySupplier, signOut } = useAuth();
-  const { lang, setLang, t } = useI18n();
+  const { lang, isFr, setLang, t } = useI18n();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const roleChipText = mySupplier
-    ? `${mySupplier.trade_name || mySupplier.legal_name} · KYB ${mySupplier.kyb_status}`
+    ? `${mySupplier.trade_name || mySupplier.legal_name} · KYB ${kybStatusLabel(mySupplier.kyb_status, isFr)}`
     : isAdmin || isStaff
-      ? 'Staff · Supplier Concierge'
-      : lang === 'fr'
+      ? (isFr ? 'Staff · Conciergerie Fournisseur' : 'Staff · Supplier Concierge')
+      : isFr
         ? 'Portail Partenaire Fournisseur'
         : 'Supplier Partner App';
 
@@ -101,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {(isAdmin || isStaff) && (
         <div className="flex flex-col gap-1">
           <div className="px-2.5 pb-0.5 pt-1 text-[10px] font-extrabold uppercase tracking-[0.65px] text-[#6F7F7D]">
-            Staff Concierge
+            {isFr ? 'Conciergerie Staff' : 'Staff Concierge'}
           </div>
           <NavLink to="/admin/kyb" onClick={() => setDrawerOpen(false)} className={navLinkClass}>
             <span className="flex items-center gap-2">
@@ -178,13 +178,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
 
         <div className="text-[11px] leading-[1.45] text-[#6F7F7D]">
-          <strong className="text-[#122D2B]">0% Commission · 100% Net Quote</strong>
+          <strong className="text-[#122D2B]">
+            {isFr ? '0 % Commission · 100 % Prix Net' : '0% Commission · 100% Net Quote'}
+          </strong>
           <div className="mt-1 flex items-center justify-between gap-2">
             <span className="rounded-[6px] bg-[#E6F3F1] px-2 py-0.5 text-[10px] font-bold text-[#122D2B]">
-              50/50 Bank Settlement
+              {isFr ? 'Virement Banque 50/50' : '50/50 Bank Settlement'}
             </span>
             <Link to="/privacy" onClick={() => setDrawerOpen(false)} className="text-[10.5px] font-semibold text-[#6F7F7D] hover:text-[#006B5E] hover:underline">
-              Privacy
+              {isFr ? 'Confidentialité' : 'Privacy'}
             </Link>
           </div>
         </div>
