@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Admin Procurement Ops & 70/30 Calculator — Groundwork v1.1 Redesign</title>
+<title>Admin Procurement Desk — Groundwork</title>
 <style>
 :root {
   --dark: #122D2B;
@@ -94,16 +94,23 @@ body {
 
 .mob-header { display: none; }
 .mob-tabs { display: none; }
+.swipe-hint { display: none; }
+.showroom-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 860px) {
-  .shell { display: block; }
+  .shell { display: block; width: 100%; max-width: 100vw; overflow-x: hidden; }
   .sidebar { display: none; }
   .mob-header { display: flex; align-items: center; justify-content: space-between; background: var(--dark); color: #fff; padding: 12px 16px; position: sticky; top: 0; z-index: 30; }
   .mob-header.sup { background: #0D3A34; }
   .top-strip { padding: 8px 14px; font-size: 11.5px; }
-  .main { padding: 14px 14px 20px; gap: 14px; }
-  .hero { padding: 16px; border-radius: 14px; }
-  .hero h1 { font-size: 19.5px; }
-  .hero-steps, .split-main, .split-ops, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .main { padding: 14px 14px 20px; gap: 14px; width: 100%; max-width: 100vw; overflow-x: hidden; }
+  .hero { padding: 15px; border-radius: 14px; }
+  .hero h1 { font-size: 19px; }
+  .hero-steps { display: none; }
+  .split-main, .split-ops, .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .split-main > * { min-width: 0; max-width: 100%; }
+  .swipe-hint { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; color: var(--teal); padding: 0 2px; }
+  .showroom-cards { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; max-width: 100%; }
+  .showroom-cards > .card { flex: 0 0 264px; scroll-snap-align: start; }
   .stepper { grid-template-columns: repeat(3, 1fr); }
   .mob-tabs { display: grid; position: sticky; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); padding: 6px 8px 10px; z-index: 40; box-shadow: 0 -4px 14px rgba(18,45,43,0.06); }
   .mob-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 9px; font-size: 10.5px; font-weight: 700; color: var(--ink-50); text-decoration: none; }
@@ -115,111 +122,191 @@ body {
 <div class="mob-header ">
   <div>
     <div style="font-size:15px;font-weight:900;letter-spacing:-0.3px;">Groundwork</div>
-    <div style="font-size:10.5px;color:rgba(255,255,255,0.78);">Procurement Officer · Groundwork Admin</div>
+    <div style="font-size:10.5px;color:rgba(255,255,255,0.78);">Procurement Officer · Ruth I.</div>
   </div>
   <span style="background:rgba(255,255,255,0.16);padding:4px 9px;border-radius:7px;font-size:11px;font-weight:800;">EN / FR</span>
 </div>
 <div class="shell">
   <aside class="sidebar">
-    <div><span class="app-tag">APP 1 · GROUNDWORK MAIN APP</span></div>
+    <div><span class="app-tag">GROUNDWORK ADMIN</span></div>
     <div class="brand">
       <div class="brand-mark ">G</div>
       <div>
         <div class="brand-name">Groundwork</div>
-        <div class="brand-sub">by Jalla · Main App (v1.1)</div>
+        <div class="brand-sub">by Jalla · Admin Console</div>
       </div>
     </div>
-    <div class="role-chip">Procurement Officer · Groundwork Admin</div>
-    <div class="nav-sec">Homeowner & Contractor</div><a class="nav-item" href="02-buyer-stage-showroom.html"><span>Stage Material Showroom</span><span class="nav-badge">Stage 4</span></a><a class="nav-item" href="03-buyer-quote-ach-wire.html"><span>Groundwork Offer & Fund</span><span class="nav-badge">70/30</span></a><a class="nav-item" href="04-buyer-24h-delivery-verification.html"><span>24h Delivery & Ledger</span></a><div class="nav-sec">Admin & Field Ops</div><a class="nav-item active" href="07-admin-procurement-desk.html"><span>Procurement Ops & KPIs</span><span class="nav-badge">3 Bids</span></a><a class="nav-item" href="08-verifier-24h-onsite.html"><span>On-Site Verifier (Pool 2)</span><span class="nav-badge">24h</span></a>
+    <div class="role-chip">Procurement Officer · Ruth I.</div>
+    <div class="nav-sec">Admin Menu</div><a class="nav-item" href="../index.html"><span>Dashboard</span></a><a class="nav-item" href="../index.html"><span>Projects</span><span class="nav-badge">14</span></a><a class="nav-item active" href="07-admin-procurement-desk.html"><span>Procurement Desk</span><span class="nav-badge">3 Bids</span></a><a class="nav-item" href="01b-supplier-onboarding.html"><span>Suppliers & KYB</span><span class="nav-badge">3</span></a><a class="nav-item" href="../index.html"><span>Users & Roles</span></a>
     <div class="side-foot">
-      <strong style="color:#122D2B;">Framework v1.1 Compliant</strong>
-      <p style="margin-top:4px;">70/30 Shared Savings (3% cap) · Seller of Record named transparently · Linked to your Project Ledger</p>
-      <div style="margin-top:8px;"><a href="../index.html" style="color:#006B5E;font-weight:700;text-decoration:none;">← All v1.1 Screens</a></div>
+      <p>Local per-supplier retail benchmarking · 70/30 shared savings · 48h max quote validity</p>
     </div>
   </aside>
   <div>
-    <div class="top-strip"><div><span class="dot"></span><strong>Douala Pilot Ops</strong> · 3 Approved Suppliers · Single Source of Truth (§6.1)</div><span class="pill pill-dark">70/30 Shared Savings · 3% Cap Enforced</span></div>
+    <div class="top-strip"><div><span class="dot"></span><strong>Procurement Desk</strong> · Active Requests: <strong>6</strong> &nbsp;·&nbsp; Ready to Quote: <strong style="color:#006B5E;">3</strong> &nbsp;·&nbsp; 24h Checks: <strong style="color:#9A5B00;">2</strong></div><span class="pill pill-dark">70/30 Shared Savings · Max 48h Lock</span></div>
     <main class="main">
-    <div class="grid-4">
-      <div class="kpi"><div class="kpi-label">Avg Buyer Savings Rate (§7.3)</div><div class="kpi-val mono" style="color:#006B5E;">5.6%</div></div>
-      <div class="kpi"><div class="kpi-label">Supplier Quote Participation</div><div class="kpi-val mono">100% (3/3)</div></div>
-      <div class="kpi"><div class="kpi-label">Effective Groundwork Take</div><div class="kpi-val mono" style="color:#006B5E;">2.6% (&le;3%)</div></div>
-      <div class="kpi"><div class="kpi-label">Orders in 24h Verification</div><div class="kpi-val mono" style="color:#9A5B00;">2</div></div>
+    <!-- Coherent 3-Step Top Flow Bar -->
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#fff;border:1px solid var(--border);border-radius:16px;padding:14px 20px;">
+      <div>
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:#006B5E;">Active Order · PRQ-20261207-4A9C</div>
+        <h1 style="font-size:20px;font-weight:900;margin-top:2px;">Villa Bonamoussadi — Stage 4 Foundation Materials</h1>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800;">
+        <span class="pill pill-teal">✓ 1. Select Request</span>
+        <span style="color:#9BA6A4;">→</span>
+        <span class="pill pill-dark">2. Pick Winning Bid</span>
+        <span style="color:#9BA6A4;">→</span>
+        <span class="pill pill-neutral">3. Publish 3-Tier Offer</span>
+      </div>
     </div>
 
-    <div class="split-ops">
-      <div style="display:flex;flex-direction:column;gap:10px;">
-        <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#6F7F7D;">Procurement Queue</div>
-        <div class="card" style="background:#122D2B;color:#fff;border-color:#122D2B;padding:13px;">
-          <div style="display:flex;justify-content:space-between;"><strong class="mono" style="font-size:12px;">PRQ-20261207-4A9C</strong><span class="pill" style="background:rgba(255,255,255,0.18);color:#fff;">3 Bids</span></div>
-          <div style="font-size:12px;margin-top:5px;color:rgba(255,255,255,0.88);">Douala · Villa Bonamoussadi (Stage 4)</div>
-          <div style="font-size:10.5px;margin-top:3px;color:#9ED3C7;">Ops Owner: Ruth I.</div>
+    <div style="display:grid;grid-template-columns:288px minmax(0,1fr);gap:22px;align-items:start;">
+      <!-- STEP 1: Request Queue -->
+      <aside style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px;">
+          <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:#6F7F7D;">Step 1 · Requests (3)</span>
+          <span class="pill pill-teal">Douala</span>
         </div>
-        <div class="card" style="padding:13px;">
-          <div style="display:flex;justify-content:space-between;"><strong class="mono" style="font-size:12px;">PRQ-20261206-9E11</strong><span class="pill pill-amber">24h Verify</span></div>
-          <div style="font-size:12px;margin-top:5px;color:#4A5A58;">Douala · Makepe Duplex (Stage 5)</div>
-        </div>
-        <div class="card" style="padding:13px;">
-          <div style="display:flex;justify-content:space-between;"><strong class="mono" style="font-size:12px;">PRQ-20261205-7B02</strong><span class="pill pill-teal">Funded</span></div>
-          <div style="font-size:12px;margin-top:5px;color:#4A5A58;">Douala · Logpom Villa (Stage 3)</div>
-        </div>
-      </div>
 
-      <div style="display:flex;flex-direction:column;gap:14px;">
-        <section class="card">
-          <h2 style="font-size:15px;font-weight:900;margin-bottom:10px;">Normalized Supplier Bids (Local Per-Supplier Retail Benchmarking · Manual Ops Selection)</h2>
-          <div class="grid-3">
-            <div class="card" style="border:2px solid #006B5E;background:rgba(230,243,241,0.35);padding:12px;">
-              <span class="pill pill-teal" style="margin-bottom:6px;">★ Selected Value</span>
-              <div style="font-size:13px;font-weight:900;">Amabu Construction Supplies</div>
-              <div style="font-size:11px;color:#6F7F7D;">Stock ✓ · 24h · 98% Reliability · 50/50</div>
-              <div class="mono" style="font-size:17px;font-weight:900;color:#006B5E;margin-top:7px;">1,000,000 XAF</div>
-              <div style="font-size:11px;color:#4A5A58;margin-top:5px;">• Catalog Retail: <strong class="mono">1,500,000 XAF</strong><br/>• Dangote 42.5R + Prometal HA12</div>
+        <div class="card" style="background:#122D2B;color:#fff;border-color:#122D2B;padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong class="mono" style="font-size:12px;">PRQ-20261207-4A9C</strong>
+            <span class="pill" style="background:#006B5E;color:#fff;">3 Bids Ready</span>
+          </div>
+          <div style="font-size:13.5px;font-weight:800;margin-top:8px;">Villa Bonamoussadi</div>
+          <div style="font-size:11.5px;color:#B9DDD7;margin-top:2px;">Stage 4 · 100 Cement + 68 Rebar</div>
+        </div>
+
+        <div class="card" style="padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong class="mono" style="font-size:12px;">PRQ-20261206-9E11</strong>
+            <span class="pill pill-amber">24h Verify</span>
+          </div>
+          <div style="font-size:13px;font-weight:800;margin-top:8px;">Makepe Duplex</div>
+          <div style="font-size:11.5px;color:#6F7F7D;margin-top:2px;">Stage 5 · Delivered today</div>
+        </div>
+
+        <div class="card" style="padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong class="mono" style="font-size:12px;">PRQ-20261205-7B02</strong>
+            <span class="pill pill-neutral">Awaiting Bids</span>
+          </div>
+          <div style="font-size:13px;font-weight:800;margin-top:8px;">Logpom Villa</div>
+          <div style="font-size:11.5px;color:#6F7F7D;margin-top:2px;">Stage 3 · Sent to 3 suppliers</div>
+        </div>
+      </aside>
+
+      <!-- STEPS 2 & 3: Spacious Right Workspace -->
+      <div style="display:flex;flex-direction:column;gap:20px;">
+
+        <!-- STEP 2: Compare Supplier Bids -->
+        <section class="card" style="padding:22px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <div>
+              <span class="pill pill-teal" style="margin-bottom:6px;">Step 2</span>
+              <h2 style="font-size:16.5px;font-weight:900;">Compare Supplier Quotes vs. Each Supplier’s Store Retail</h2>
             </div>
-            <div class="card" style="background:#F6F7F4;padding:12px;">
-              <span class="pill pill-neutral" style="margin-bottom:6px;">Quote #2</span>
-              <div style="font-size:13px;font-weight:900;">Douala Steel &amp; Cement</div>
-              <div style="font-size:11px;color:#6F7F7D;">Stock ✓ · 48h · 92% Reliability · 50/50</div>
-              <div class="mono" style="font-size:17px;font-weight:900;margin-top:7px;">1,120,000 XAF</div>
-              <div style="font-size:11px;color:#4A5A58;margin-top:5px;">• Catalog Retail: <strong class="mono">1,450,000 XAF</strong><br/>• Cimencam 42.5R + Prometal HA12</div>
+            <span style="font-size:11.5px;font-weight:700;color:#6F7F7D;">Local per-supplier benchmarking</span>
+          </div>
+
+          <div class="grid-3" style="gap:14px;">
+            <div style="border:2px solid #006B5E;background:#F2FAF8;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="pill" style="background:#006B5E;color:#fff;">✓ Selected Winner</span>
+                <span style="font-size:11px;font-weight:700;color:#006B5E;">50/50 Split</span>
+              </div>
+              <div>
+                <div style="font-size:14px;font-weight:900;">Amabu Supplies</div>
+                <div style="font-size:11.5px;color:#4A5A58;margin-top:2px;">Dangote 42.5R · Prometal HA12</div>
+              </div>
+              <div style="border-top:1px solid #C8E5DF;padding-top:10px;">
+                <div style="font-size:10.5px;color:#6F7F7D;">Store Retail: <span class="mono" style="text-decoration:line-through;">1,500,000 XAF</span></div>
+                <div class="mono" style="font-size:20px;font-weight:900;color:#006B5E;margin-top:2px;">1,000,000 XAF</div>
+                <div style="font-size:11px;font-weight:800;color:#122D2B;margin-top:4px;">500,000 XAF below retail · 24h · 98% rel.</div>
+              </div>
             </div>
-            <div class="card" style="background:#F6F7F4;padding:12px;">
-              <span class="pill pill-amber" style="margin-bottom:6px;">Quote #3 (100% Upfront)</span>
-              <div style="font-size:13px;font-weight:900;">Cogeni Douala Depot</div>
-              <div style="font-size:11px;color:#6F7F7D;">Tier-1 Distributor · 100% Upfront Terms</div>
-              <div class="mono" style="font-size:17px;font-weight:900;margin-top:7px;">1,180,000 XAF</div>
-              <div style="font-size:11px;color:#4A5A58;margin-top:5px;">• Catalog Retail: <strong class="mono">1,520,000 XAF</strong><br/>• Full stock · 24h fleet</div>
+
+            <div style="border:1px solid var(--border);background:#FAFAFA;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="pill pill-neutral">Quote #2</span>
+                <span style="font-size:11px;font-weight:700;color:#6F7F7D;">50/50 Split</span>
+              </div>
+              <div>
+                <div style="font-size:14px;font-weight:900;">Douala Steel &amp; Cement</div>
+                <div style="font-size:11.5px;color:#6F7F7D;margin-top:2px;">Cimencam 42.5R · Prometal HA12</div>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:10px;">
+                <div style="font-size:10.5px;color:#6F7F7D;">Store Retail: <span class="mono" style="text-decoration:line-through;">1,450,000 XAF</span></div>
+                <div class="mono" style="font-size:20px;font-weight:900;color:#122D2B;margin-top:2px;">1,120,000 XAF</div>
+                <div style="font-size:11px;color:#6F7F7D;margin-top:4px;">330,000 XAF below retail · 48h · 92% rel.</div>
+              </div>
+            </div>
+
+            <div style="border:1px solid var(--border);background:#FAFAFA;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="pill pill-amber">Quote #3</span>
+                <span style="font-size:11px;font-weight:700;color:#9A5B00;">100% Upfront</span>
+              </div>
+              <div>
+                <div style="font-size:14px;font-weight:900;">Cogeni Douala Depot</div>
+                <div style="font-size:11.5px;color:#6F7F7D;margin-top:2px;">Dangote 42.5R · Prometal HA12</div>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:10px;">
+                <div style="font-size:10.5px;color:#6F7F7D;">Store Retail: <span class="mono" style="text-decoration:line-through;">1,520,000 XAF</span></div>
+                <div class="mono" style="font-size:20px;font-weight:900;color:#122D2B;margin-top:2px;">1,180,000 XAF</div>
+                <div style="font-size:11px;color:#6F7F7D;margin-top:4px;">340,000 XAF below retail · 24h · Tier-1</div>
+              </div>
             </div>
           </div>
         </section>
 
-        <section class="card" style="border-color:#B9DDD7;background:#F6F7F4;">
-          <h3 style="font-size:14.5px;font-weight:900;margin-bottom:10px;">3-Tier Offer Publisher &amp; 70/30 Calculator (Max 48h Validity)</h3>
-          <div class="grid-4">
-            <div><span class="label">1. Local Market Est.</span><input class="field mono" value="1,550,000" /></div>
-            <div><span class="label">2. Supplier Retail</span><input class="field mono" value="1,500,000" /></div>
-            <div><span class="label">Negotiated Net (100%)</span><input class="field mono" value="1,000,000" /></div>
-            <div><span class="label">Payout Terms</span><input class="field" value="50/50 Split (Default)" /></div>
+        <!-- STEP 3: Review Exact 3-Tier Homeowner Offer & Publish -->
+        <section class="card" style="padding:22px;border:1.5px solid #B9DDD7;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <div>
+              <span class="pill pill-teal" style="margin-bottom:6px;">Step 3</span>
+              <h2 style="font-size:16.5px;font-weight:900;">Preview 3-Tier Offer Shown to Homeowner</h2>
+            </div>
+            <span class="pill pill-amber">Valid 48 Hours Max</span>
           </div>
-          <div style="margin-top:10px;">
-            <span class="label">Local Benchmark &amp; Brand Confirmation Notes</span>
-            <input class="field" value="Amabu catalog retail updated Dec 7 (1.5M) · Contractor confirmed Dangote 42.5R &amp; Prometal HA12" />
+
+          <!-- 3-Tier Price Preview Row -->
+          <div class="grid-3" style="gap:14px;">
+            <div style="background:#F6F7F4;border:1px solid var(--border);border-radius:12px;padding:14px;">
+              <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#6F7F7D;">1. Local Market Est.</div>
+              <div class="mono" style="font-size:19px;font-weight:800;color:#6F7F7D;text-decoration:line-through;margin-top:5px;">1,550,000 XAF</div>
+              <div style="font-size:11px;color:#6F7F7D;margin-top:3px;">Douala market reference</div>
+            </div>
+            <div style="background:#FEF5E4;border:1px solid #F5D79E;border-radius:12px;padding:14px;">
+              <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#9A5B00;">2. Supplier Retail Price</div>
+              <div class="mono" style="font-size:19px;font-weight:800;color:#9A5B00;text-decoration:line-through;margin-top:5px;">1,500,000 XAF</div>
+              <div style="font-size:11px;color:#9A5B00;margin-top:3px;">Amabu catalog rate</div>
+            </div>
+            <div style="background:#122D2B;color:#fff;border-radius:12px;padding:14px;">
+              <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#9ED3C7;">3. Groundwork Price ✓</div>
+              <div class="mono" style="font-size:21px;font-weight:900;margin-top:5px;">1,150,000 XAF</div>
+              <div style="font-size:11px;color:#B9DDD7;margin-top:3px;">Homeowner saves 350,000 XAF</div>
+            </div>
           </div>
-          <div class="grid-3" style="margin-top:11px;">
-            <div class="card" style="padding:10px;"><div class="kpi-label">Homeowner Savings (70%)</div><div class="mono" style="font-size:14.5px;font-weight:900;color:#006B5E;">350,000 XAF</div></div>
-            <div class="card" style="padding:10px;"><div class="kpi-label">Groundwork Share (30%)</div><div class="mono" style="font-size:14.5px;font-weight:900;">150,000 XAF</div></div>
-            <div class="card" style="padding:10px;"><div class="kpi-label">3. Groundwork Buyer Price</div><div class="mono" style="font-size:14.5px;font-weight:900;color:#006B5E;">1,150,000 XAF</div></div>
+
+          <!-- Clean 70/30 Split Breakdown Bar -->
+          <div style="margin-top:16px;background:#F6F7F4;border-radius:12px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:12.5px;">
+            <div><strong>Supplier Net (100%):</strong> <span class="mono">1,000,000 XAF</span></div>
+            <div><strong>Groundwork 30% Share:</strong> <span class="mono">150,000 XAF</span></div>
+            <div style="color:#006B5E;"><strong>Homeowner 70% Savings:</strong> <span class="mono">350,000 XAF</span></div>
           </div>
-          <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-            <span style="font-size:11.5px;font-weight:700;color:#006B5E;">✓ Amabu named as Seller of Record · 3 Price Tiers visible · Max 48h Lock</span>
-            <span class="btn btn-teal">Publish 3-Tier Offer to Homeowner →</span>
+
+          <div style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <span style="font-size:12px;font-weight:700;color:#4A5A58;">Seller of Record: <strong style="color:#122D2B;">Amabu Construction Supplies</strong> · Terms: <strong>50/50 Split</strong></span>
+            <span class="btn btn-teal" style="padding:12px 22px;font-size:13px;">Publish 3-Tier Offer (48h Lock) →</span>
           </div>
         </section>
+
       </div>
     </div>
     </main>
   </div>
 </div>
-<nav class="mob-tabs" style="grid-template-columns:repeat(3,1fr);"><a class="mob-tab active" href="07-admin-procurement-desk.html"><span>Ops</span></a><a class="mob-tab " href="08-verifier-24h-onsite.html"><span>Verify</span></a><a class="mob-tab " href="02-buyer-stage-showroom.html"><span>Showroom</span></a></nav>
+<nav class="mob-tabs" style="grid-template-columns:repeat(2,1fr);"><a class="mob-tab active" href="07-admin-procurement-desk.html"><span>Desk</span></a><a class="mob-tab " href="01b-supplier-onboarding.html"><span>Suppliers</span></a></nav>
 </body>
 </html>

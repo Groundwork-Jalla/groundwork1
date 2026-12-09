@@ -414,9 +414,9 @@ export default function AdminProcurementPage() {
         </div>
       </div>
 
-      {/* §7.3 Pilot Metrics KPI Strip */}
+      {/* Pilot Metrics Summary Strip */}
       {kpis && (
-        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <div className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-5">
           {[
             {
               label: fr ? 'Économie moy. acheteur' : 'Avg Buyer Savings',
@@ -631,19 +631,19 @@ export default function AdminProcurementPage() {
 
           {/* Active Procurement Workspace */}
           {active && (
-            <div className="space-y-5 lg:col-span-8">
+            <div className="space-y-6 lg:col-span-8">
               {/* Unified Cross-Role 6-Step Progress & Next-Action Cue */}
               <OrderProgressStrip status={active.request.status} role="admin" fr={fr} />
 
-              {/* Unified Cross-Role 6-Step Progress & Next-Action Cue */}
-              <OrderProgressStrip status={active.request.status} role="admin" fr={fr} />
-
-              {/* STEP A: Split-Screen BOQ Preview + Quick RFQ Line Standardizer */}
-              <section className="rounded-2xl border border-brand-border-grey bg-white p-5 dark:border-white/10 dark:bg-[#1a1a1a]">
+              {/* STEP 1: Split-Screen BOQ Preview + Quick RFQ Line Standardizer */}
+              <section className="rounded-2xl border border-brand-border-grey bg-white p-6 dark:border-white/10 dark:bg-[#1a1a1a]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-brand-mid-grey">
-                      1. {fr ? 'Standardisation DQE → Lignes RFQ' : 'Split-Screen BOQ & RFQ Standardizer'}
+                    <span className="inline-flex rounded-full bg-brand-green/10 px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-brand-green dark:text-emerald-300">
+                      {fr ? 'Étape 1' : 'Step 1'}
+                    </span>
+                    <h2 className="mt-1 text-base font-bold text-brand-near-black dark:text-white">
+                      {fr ? 'Vérifier les lignes & DQE' : 'Verify Request Lines & BOQ'}
                     </h2>
                     <p className="mt-0.5 text-xs text-brand-mid-grey">
                       {active.request.city} · {active.request.delivery_address}
@@ -762,12 +762,17 @@ export default function AdminProcurementPage() {
                 </div>
               </section>
 
-              {/* STEP B: 1-Click Auto-Match Approved Suppliers & Dispatch RFQs */}
-              <section className="rounded-2xl border border-brand-border-grey bg-white p-5 dark:border-white/10 dark:bg-[#1a1a1a]">
+              {/* STEP 2: 1-Click Auto-Match Approved Suppliers & Dispatch RFQs */}
+              <section className="rounded-2xl border border-brand-border-grey bg-white p-6 dark:border-white/10 dark:bg-[#1a1a1a]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-brand-mid-grey">
-                    2. {fr ? 'Envoi RFQ aux fournisseurs agréés (≥ 2–3)' : 'Dispatch RFQs to Approved Suppliers (≥ 2–3)'}
-                  </h2>
+                  <div>
+                    <span className="inline-flex rounded-full bg-brand-green/10 px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-brand-green dark:text-emerald-300">
+                      {fr ? 'Étape 2' : 'Step 2'}
+                    </span>
+                    <h2 className="mt-1 text-base font-bold text-brand-near-black dark:text-white">
+                      {fr ? 'Envoyer l’appel d’offres aux fournisseurs' : 'Send RFQ to Approved Suppliers'}
+                    </h2>
+                  </div>
                   <button
                     type="button"
                     onClick={autoMatchSuppliers}

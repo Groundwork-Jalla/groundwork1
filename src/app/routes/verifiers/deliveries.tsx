@@ -69,6 +69,7 @@ export default function VerifierDeliveriesPage() {
         ordered_qty: li.quantity,
         delivered_qty: li.quantity,
         brand_ok: true,
+        grade_ok: true,
         unit: li.unit,
       })),
     );
@@ -120,15 +121,19 @@ export default function VerifierDeliveriesPage() {
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-brand-mid-grey">
             <span className="rounded-full bg-brand-off-white px-2.5 py-1 text-brand-near-black dark:bg-white/10 dark:text-white">
-              1. {fr ? 'Marque OK ?' : 'Check Brand'}
+              1. {fr ? 'Marque' : 'Brand'}
             </span>
             <span>→</span>
             <span className="rounded-full bg-brand-off-white px-2.5 py-1 text-brand-near-black dark:bg-white/10 dark:text-white">
-              2. {fr ? 'Compter qté' : 'Count Qty'}
+              2. {fr ? 'Grade' : 'Grade'}
             </span>
             <span>→</span>
             <span className="rounded-full bg-brand-off-white px-2.5 py-1 text-brand-near-black dark:bg-white/10 dark:text-white">
-              3. {fr ? 'Photo & valider' : 'Snap Photo & Submit'}
+              3. {fr ? 'Quantité' : 'Count'}
+            </span>
+            <span>→</span>
+            <span className="rounded-full bg-brand-off-white px-2.5 py-1 text-brand-near-black dark:bg-white/10 dark:text-white">
+              4. {fr ? 'Photo' : 'Photo'}
             </span>
           </div>
         </div>
@@ -267,26 +272,33 @@ export default function VerifierDeliveriesPage() {
                 <div className="mt-2.5 space-y-3">
                   {lineChecks.map((line, idx) => {
                     const qtyOk = line.delivered_qty >= line.ordered_qty;
+                    const gradeOk = line.grade_ok !== false;
                     return (
                       <div
                         key={idx}
                         className={cn(
-                          'rounded-xl border p-3.5 transition-colors',
-                          line.brand_ok && qtyOk
+                          'rounded-xl border p-4 space-y-3 transition-colors',
+                          line.brand_ok && gradeOk && qtyOk
                             ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-800/40 dark:bg-emerald-950/20'
                             : 'border-rose-300 bg-rose-50/50 dark:border-rose-800/50 dark:bg-rose-950/20',
                         )}
                       >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-bold text-brand-near-black dark:text-white">
-                              {line.item_name}
-                            </p>
-                            <p className="text-xs font-medium text-brand-mid-grey">
-                              {fr ? 'Attendu :' : 'Locked Spec:'} {line.expected_brand} · {line.expected_grade}
-                            </p>
+                        <div>
+                          <p className="text-sm font-bold text-brand-near-black dark:text-white">
+                            {line.item_name}
+                          </p>
+                          <div className="mt-1 flex flex-wrap gap-2 text-xs font-medium text-brand-mid-grey">
+                            <span className="rounded-md bg-white/80 px-2 py-0.5 dark:bg-white/10">
+                              {fr ? 'Marque :' : 'Brand:'} <strong className="text-brand-near-black dark:text-white">{line.expected_brand}</strong>
+                            </span>
+                            <span className="rounded-md bg-white/80 px-2 py-0.5 dark:bg-white/10">
+                              {fr ? 'Grade :' : 'Grade:'} <strong className="text-brand-near-black dark:text-white">{line.expected_grade}</strong>
+                            </span>
                           </div>
+                        </div>
 
+                        {/* Individual Verification Points: 1. Brand, 2. Grade */}
+                        <div className="grid gap-2 sm:grid-cols-2">
                           <button
                             type="button"
                             onClick={() =>
@@ -295,7 +307,7 @@ export default function VerifierDeliveriesPage() {
                               )
                             }
                             className={cn(
-                              'inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold',
+                              'inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold',
                               line.brand_ok
                                 ? 'bg-brand-green text-white'
                                 : 'bg-rose-600 text-white',
@@ -304,26 +316,53 @@ export default function VerifierDeliveriesPage() {
                             {line.brand_ok ? (
                               <>
                                 <CheckCircle2 className="size-4" />
-                                {fr ? 'Marque OK' : 'Brand/Grade OK'}
+                                {fr ? '1. Marque conforme' : '1. Brand Match'}
                               </>
                             ) : (
                               <>
                                 <XCircle className="size-4" />
-                                {fr ? 'Marque non conforme' : 'Wrong Brand/Grade'}
+                                {fr ? '1. Mauvaise marque' : '1. Wrong Brand'}
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLineChecks(prev =>
+                                prev.map((l, i) => (i === idx ? { ...l, grade_ok: l.grade_ok === false } : l)),
+                              )
+                            }
+                            className={cn(
+                              'inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold',
+                              gradeOk
+                                ? 'bg-brand-green text-white'
+                                : 'bg-rose-600 text-white',
+                            )}
+                          >
+                            {gradeOk ? (
+                              <>
+                                <CheckCircle2 className="size-4" />
+                                {fr ? '2. Grade conforme' : '2. Grade Match'}
+                              </>
+                            ) : (
+                              <>
+                                <XCircle className="size-4" />
+                                {fr ? '2. Mauvais grade' : '2. Wrong Grade'}
                               </>
                             )}
                           </button>
                         </div>
 
-                        <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3 border-t border-brand-border-grey/50 pt-2.5 dark:border-white/10">
                           <span className="text-xs font-semibold text-brand-mid-grey">
-                            {fr ? 'Commandé :' : 'Ordered:'}{' '}
+                            {fr ? '3. Commandé :' : '3. Ordered:'}{' '}
                             <strong className="font-mono text-brand-near-black dark:text-white">
                               {line.ordered_qty} {line.unit}
                             </strong>
                           </span>
                           <label className="flex items-center gap-2 text-xs font-semibold">
-                            <span>{fr ? 'Compté sur site :' : 'Counted on site:'}</span>
+                            <span>{fr ? 'Compté :' : 'Counted:'}</span>
                             <input
                               type="number"
                               inputMode="numeric"

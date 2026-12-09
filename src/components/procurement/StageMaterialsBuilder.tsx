@@ -617,15 +617,15 @@ export function StageMaterialsBuilder({
               </label>
             </div>
 
-            {/* Category filter chips */}
-            <div className="mt-4 flex flex-wrap gap-2">
+            {/* Category filter chips (horizontal scroll on mobile) */}
+            <div className="mt-4 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
               {(['all', 'cement', 'rebar', 'aggregates', 'blocks', 'roofing'] as const).map(cat => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setCategoryFilter(cat)}
                   className={cn(
-                    'min-h-[38px] rounded-full px-3.5 text-xs font-semibold capitalize transition-colors',
+                    'min-h-[38px] shrink-0 rounded-full px-3.5 text-xs font-semibold capitalize transition-colors',
                     categoryFilter === cat
                       ? 'bg-brand-green text-white'
                       : 'bg-brand-off-white text-brand-mid-grey hover:text-brand-near-black dark:bg-white/10 dark:text-white/70',
@@ -636,8 +636,13 @@ export function StageMaterialsBuilder({
               ))}
             </div>
 
-            {/* Material cards */}
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-3 flex items-center justify-between text-[11px] font-semibold text-brand-mid-grey sm:hidden">
+              <span>{fr ? 'Glissez horizontalement pour parcourir →' : 'Swipe left/right to browse →'}</span>
+              <span>{filteredCatalog.length} {fr ? 'articles' : 'items'}</span>
+            </div>
+
+            {/* Material cards: horizontal swipe carousel on mobile, grid on tablet/desktop */}
+            <div className="mt-2 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mt-4 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
               {filteredCatalog.map(item => {
                 const bench = benchmarkUnitPriceForCity(item, city);
                 const inList = lines.some(l => l.key === item.id);
@@ -645,7 +650,7 @@ export function StageMaterialsBuilder({
                   <div
                     key={item.id}
                     className={cn(
-                      'flex flex-col justify-between rounded-xl border p-3.5 transition-colors',
+                      'flex w-[256px] shrink-0 snap-start flex-col justify-between rounded-xl border p-3.5 transition-colors sm:w-auto',
                       inList
                         ? 'border-brand-green bg-brand-green/[0.04] dark:border-emerald-500/60'
                         : 'border-brand-border-grey bg-brand-off-white/40 dark:border-white/10 dark:bg-[#141414]',

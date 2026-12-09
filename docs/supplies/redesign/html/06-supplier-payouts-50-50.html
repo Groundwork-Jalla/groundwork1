@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Funded Orders, Dispatch & 50/50 Settlements — Groundwork v1.1 Redesign</title>
+<title>Funded Orders, Dispatch & 50/50 Settlements — Groundwork</title>
 <style>
 :root {
   --dark: #122D2B;
@@ -94,16 +94,23 @@ body {
 
 .mob-header { display: none; }
 .mob-tabs { display: none; }
+.swipe-hint { display: none; }
+.showroom-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 860px) {
-  .shell { display: block; }
+  .shell { display: block; width: 100%; max-width: 100vw; overflow-x: hidden; }
   .sidebar { display: none; }
   .mob-header { display: flex; align-items: center; justify-content: space-between; background: var(--dark); color: #fff; padding: 12px 16px; position: sticky; top: 0; z-index: 30; }
   .mob-header.sup { background: #0D3A34; }
   .top-strip { padding: 8px 14px; font-size: 11.5px; }
-  .main { padding: 14px 14px 20px; gap: 14px; }
-  .hero { padding: 16px; border-radius: 14px; }
-  .hero h1 { font-size: 19.5px; }
-  .hero-steps, .split-main, .split-ops, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .main { padding: 14px 14px 20px; gap: 14px; width: 100%; max-width: 100vw; overflow-x: hidden; }
+  .hero { padding: 15px; border-radius: 14px; }
+  .hero h1 { font-size: 19px; }
+  .hero-steps { display: none; }
+  .split-main, .split-ops, .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .split-main > * { min-width: 0; max-width: 100%; }
+  .swipe-hint { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; color: var(--teal); padding: 0 2px; }
+  .showroom-cards { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; max-width: 100%; }
+  .showroom-cards > .card { flex: 0 0 264px; scroll-snap-align: start; }
   .stepper { grid-template-columns: repeat(3, 1fr); }
   .mob-tabs { display: grid; position: sticky; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); padding: 6px 8px 10px; z-index: 40; box-shadow: 0 -4px 14px rgba(18,45,43,0.06); }
   .mob-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 9px; font-size: 10.5px; font-weight: 700; color: var(--ink-50); text-decoration: none; }
@@ -121,20 +128,18 @@ body {
 </div>
 <div class="shell">
   <aside class="sidebar">
-    <div><span class="app-tag sup">APP 2 · SUPPLIER-ONLY APP</span></div>
+    <div><span class="app-tag sup">SUPPLIER PARTNER APP</span></div>
     <div class="brand">
       <div class="brand-mark sup">G</div>
       <div>
         <div class="brand-name">Groundwork Supplies</div>
-        <div class="brand-sub">by Jalla · Supplier Partner App</div>
+        <div class="brand-sub">by Jalla · Supplier App</div>
       </div>
     </div>
     <div class="role-chip">Supplier · Amabu Construction Supplies</div>
-    <div class="nav-sec">Supplier Partner Portal</div><a class="nav-item" href="05-supplier-rfq-bid-desk.html"><span>RFQs & Net Quotes</span><span class="nav-badge">2 Open</span></a><a class="nav-item active" href="06-supplier-payouts-50-50.html"><span>Funded Orders & 50/50</span><span class="nav-badge">1 Active</span></a><a class="nav-item" href="01b-supplier-onboarding.html"><span>KYB & Stock Directory</span><span class="nav-badge">Approved</span></a>
+    <div class="nav-sec">Workspace</div><a class="nav-item" href="05-supplier-rfq-bid-desk.html"><span>Open RFQs & Quotes</span><span class="nav-badge">2 Open</span></a><a class="nav-item active" href="06-supplier-payouts-50-50.html"><span>Dispatch & Payouts</span><span class="nav-badge">1 Active</span></a><a class="nav-item" href="01b-supplier-onboarding.html"><span>Onboarding & Retail Catalog</span><span class="nav-badge">Approved</span></a>
     <div class="side-foot">
-      <strong style="color:#122D2B;">Framework v1.1 Compliant</strong>
-      <p style="margin-top:4px;">100% of your accepted net project quote · Zero listing fees or sales commissions · Corporate XAF bank settlement</p>
-      <div style="margin-top:8px;"><a href="../index.html" style="color:#006B5E;font-weight:700;text-decoration:none;">← All v1.1 Screens</a></div>
+      <p>0% commission · Keep 100% of your net quote · Direct corporate bank settlement</p>
     </div>
   </aside>
   <div>

@@ -64,6 +64,9 @@ export function MaterialOfferDetailView({ requestId, backPath }: MaterialOfferDe
   const [paymentMethod, setPaymentMethod] = useState<'ach' | 'wire' | 'sepa'>('wire');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [clientBrandOk, setClientBrandOk] = useState(false);
+  const [clientGradeOk, setClientGradeOk] = useState(false);
+  const [clientQtyOk, setClientQtyOk] = useState(false);
   const [disputeMode, setDisputeMode] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -680,7 +683,7 @@ export function MaterialOfferDetailView({ requestId, backPath }: MaterialOfferDe
                   {verifierDetail.lineChecks.map((lc, i) => (
                     <li key={i} className="flex justify-between">
                       <span className="truncate">{lc.item_name}</span>
-                      <span className={lc.delivered_qty >= lc.ordered_qty && lc.brand_ok ? 'font-mono text-emerald-700' : 'font-mono text-rose-600'}>
+                      <span className={lc.delivered_qty >= lc.ordered_qty && lc.brand_ok && lc.grade_ok !== false ? 'font-mono text-emerald-700' : 'font-mono text-rose-600'}>
                         {lc.delivered_qty}/{lc.ordered_qty} {lc.unit}
                       </span>
                     </li>
@@ -692,11 +695,11 @@ export function MaterialOfferDetailView({ requestId, backPath }: MaterialOfferDe
             {/* Pool 3 */}
             <div className="rounded-xl border border-brand-border-grey p-3.5 dark:border-white/10">
               <p className="text-[11px] font-bold uppercase text-brand-mid-grey">
-                {fr ? 'Contrôle 3 · Votre validation (24h)' : 'Pool 3 · Your Window (24h)'}
+                {fr ? 'Contrôle 3 · Client / Entrepreneur (24h)' : 'Pool 3 · Homeowner / Contractor Check'}
               </p>
               <p className="mt-1 text-sm font-bold text-brand-near-black dark:text-white">
                 {delivery.client_confirmed_at
-                  ? fr ? 'Confirmé par vos soins' : 'Confirmed by You'
+                  ? fr ? 'Marque, grade & qté confirmés' : 'Brand, Grade & Count Confirmed'
                   : delivery.client_dispute_reason
                     ? fr ? 'Écart signalé (paiement gelé)' : 'Discrepancy Held'
                     : deliveryGate.hoursRemaining > 0
@@ -709,47 +712,77 @@ export function MaterialOfferDetailView({ requestId, backPath }: MaterialOfferDe
             </div>
           </div>
 
-          {/* Client Action Buttons during 24h Window */}
+          {/* Client / Contractor 3-Point On-Site Check during 24h Window */}
           {delivery.supplier_verified_at && !delivery.client_confirmed_at && !delivery.client_dispute_reason && (
-            <div className="mt-4 flex flex-col gap-3 border-t border-brand-border-grey pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleClientConfirm}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-green px-5 text-sm font-bold text-white hover:opacity-95 disabled:opacity-50"
-              >
-                <CheckCircle2 className="size-4" />
-                {fr ? 'Confirmer la bonne réception' : 'Confirm Delivery Received'}
-              </button>
+            <div className="mt-4 space-y-3 border-t border-brand-border-grey pt-4 dark:border-white/10">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-mid-grey">
+                  {fr ? 'Vérification Client / Entrepreneur (3 points)' : 'Homeowner / Contractor On-Site Check (3 Points)'}
+                </p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                  {([
+                    [clientBrandOk, setClientBrandOk, fr ? '1. Marque conforme' : '1. Brand Match'],
+                    [clientGradeOk, setClientGradeOk, fr ? '2. Grade conforme' : '2. Grade Match'],
+                    [clientQtyOk, setClientQtyOk, fr ? '3. Quantité exacte' : '3. Count Match'],
+                  ] as const).map(([checked, setter, label], idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setter(v => !v)}
+                      className={cn(
+                        'flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors',
+                        checked
+                          ? 'border-brand-green bg-brand-green text-white'
+                          : 'border-brand-border-grey bg-brand-off-white/50 text-brand-near-black dark:border-white/15 dark:bg-[#141414] dark:text-white',
+                      )}
+                    >
+                      <CheckCircle2 className="size-4" />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-              {!disputeMode ? (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <button
                   type="button"
-                  onClick={() => setDisputeMode(true)}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-rose-300 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300"
+                  disabled={busy || !(clientBrandOk && clientGradeOk && clientQtyOk)}
+                  onClick={handleClientConfirm}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand-green px-5 text-sm font-bold text-white hover:opacity-95 disabled:opacity-45"
                 >
-                  <AlertTriangle className="size-4" />
-                  {fr ? 'Signaler un écart / problème' : 'Flag Quantity or Brand Issue'}
+                  <CheckCircle2 className="size-4" />
+                  {fr ? 'Confirmer la bonne réception' : 'Confirm Delivery Received'}
                 </button>
-              ) : (
-                <div className="flex flex-1 flex-col gap-2 sm:flex-row">
-                  <input
-                    type="text"
-                    value={disputeReason}
-                    onChange={e => setDisputeReason(e.target.value)}
-                    placeholder={fr ? 'Décrivez l’écart constaté...' : 'Describe missing quantity or wrong brand...'}
-                    className="min-h-[44px] flex-1 rounded-xl border border-rose-300 px-3 text-base dark:bg-[#141414]"
-                  />
+
+                {!disputeMode ? (
                   <button
                     type="button"
-                    disabled={busy || !disputeReason.trim()}
-                    onClick={handleClientDispute}
-                    className="min-h-[44px] rounded-xl bg-rose-600 px-4 text-sm font-bold text-white disabled:opacity-50"
+                    onClick={() => setDisputeMode(true)}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-rose-300 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300"
                   >
-                    {fr ? 'Geler le solde' : 'Hold Settlement'}
+                    <AlertTriangle className="size-4" />
+                    {fr ? 'Signaler un écart / problème' : 'Flag Brand, Grade or Count Issue'}
                   </button>
-                </div>
-              )}
+                ) : (
+                  <div className="flex flex-1 flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      value={disputeReason}
+                      onChange={e => setDisputeReason(e.target.value)}
+                      placeholder={fr ? 'Décrivez l’écart constaté...' : 'Describe wrong brand, grade, or shortage...'}
+                      className="min-h-[44px] flex-1 rounded-xl border border-rose-300 px-3 text-base dark:bg-[#141414]"
+                    />
+                    <button
+                      type="button"
+                      disabled={busy || !disputeReason.trim()}
+                      onClick={handleClientDispute}
+                      className="min-h-[44px] rounded-xl bg-rose-600 px-4 text-sm font-bold text-white disabled:opacity-50"
+                    >
+                      {fr ? 'Geler le solde' : 'Hold Settlement'}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </section>

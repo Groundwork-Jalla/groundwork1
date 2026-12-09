@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Stage Material Request Builder — Groundwork v1.1 Redesign</title>
+<title>Stage Material Request Builder — Groundwork</title>
 <style>
 :root {
   --dark: #122D2B;
@@ -94,16 +94,23 @@ body {
 
 .mob-header { display: none; }
 .mob-tabs { display: none; }
+.swipe-hint { display: none; }
+.showroom-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 860px) {
-  .shell { display: block; }
+  .shell { display: block; width: 100%; max-width: 100vw; overflow-x: hidden; }
   .sidebar { display: none; }
   .mob-header { display: flex; align-items: center; justify-content: space-between; background: var(--dark); color: #fff; padding: 12px 16px; position: sticky; top: 0; z-index: 30; }
   .mob-header.sup { background: #0D3A34; }
   .top-strip { padding: 8px 14px; font-size: 11.5px; }
-  .main { padding: 14px 14px 20px; gap: 14px; }
-  .hero { padding: 16px; border-radius: 14px; }
-  .hero h1 { font-size: 19.5px; }
-  .hero-steps, .split-main, .split-ops, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .main { padding: 14px 14px 20px; gap: 14px; width: 100%; max-width: 100vw; overflow-x: hidden; }
+  .hero { padding: 15px; border-radius: 14px; }
+  .hero h1 { font-size: 19px; }
+  .hero-steps { display: none; }
+  .split-main, .split-ops, .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .split-main > * { min-width: 0; max-width: 100%; }
+  .swipe-hint { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; color: var(--teal); padding: 0 2px; }
+  .showroom-cards { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; max-width: 100%; }
+  .showroom-cards > .card { flex: 0 0 264px; scroll-snap-align: start; }
   .stepper { grid-template-columns: repeat(3, 1fr); }
   .mob-tabs { display: grid; position: sticky; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); padding: 6px 8px 10px; z-index: 40; box-shadow: 0 -4px 14px rgba(18,45,43,0.06); }
   .mob-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 9px; font-size: 10.5px; font-weight: 700; color: var(--ink-50); text-decoration: none; }
@@ -121,20 +128,18 @@ body {
 </div>
 <div class="shell">
   <aside class="sidebar">
-    <div><span class="app-tag">APP 1 · GROUNDWORK MAIN APP</span></div>
+    <div><span class="app-tag">GROUNDWORK PROJECT</span></div>
     <div class="brand">
       <div class="brand-mark ">G</div>
       <div>
         <div class="brand-name">Groundwork</div>
-        <div class="brand-sub">by Jalla · Main App (v1.1)</div>
+        <div class="brand-sub">by Jalla · Project App</div>
       </div>
     </div>
     <div class="role-chip">Contractor / Homeowner · Villa Bonamoussadi</div>
-    <div class="nav-sec">Homeowner & Contractor</div><a class="nav-item active" href="02-buyer-stage-showroom.html"><span>Stage Material Showroom</span><span class="nav-badge">Stage 4</span></a><a class="nav-item" href="03-buyer-quote-ach-wire.html"><span>Groundwork Offer & Fund</span><span class="nav-badge">70/30</span></a><a class="nav-item" href="04-buyer-24h-delivery-verification.html"><span>24h Delivery & Ledger</span></a><div class="nav-sec">Admin & Field Ops</div><a class="nav-item" href="07-admin-procurement-desk.html"><span>Procurement Ops & KPIs</span><span class="nav-badge">3 Bids</span></a><a class="nav-item" href="08-verifier-24h-onsite.html"><span>On-Site Verifier (Pool 2)</span><span class="nav-badge">24h</span></a>
+    <div class="nav-sec">Villa Bonamoussadi</div><a class="nav-item" href="../index.html"><span>Project Overview</span></a><a class="nav-item" href="../index.html"><span>Construction Stages</span><span class="nav-badge">Stage 4</span></a><a class="nav-item active" href="02-buyer-stage-showroom.html"><span>Request Materials</span></a><a class="nav-item" href="03-buyer-quote-ach-wire.html"><span>Material Offers</span><span class="nav-badge">1 Ready</span></a><a class="nav-item" href="04-buyer-24h-delivery-verification.html"><span>Delivery Verification</span><span class="nav-badge">24h</span></a><a class="nav-item" href="../index.html"><span>Documents & Ledger</span></a>
     <div class="side-foot">
-      <strong style="color:#122D2B;">Framework v1.1 Compliant</strong>
-      <p style="margin-top:4px;">70/30 Shared Savings (3% cap) · Seller of Record named transparently · Linked to your Project Ledger</p>
-      <div style="margin-top:8px;"><a href="../index.html" style="color:#006B5E;font-weight:700;text-decoration:none;">← All v1.1 Screens</a></div>
+      <p>3-tier transparent pricing · 70% savings passed to you · Every delivery recorded in your ledger</p>
     </div>
   </aside>
   <div>
@@ -168,7 +173,12 @@ body {
           </div>
         </div>
 
-        <div class="grid-2">
+        <div class="swipe-hint">
+          <span>Swipe materials left / right →</span>
+          <span style="color:#6F7F7D;font-weight:700;">4 Stage Items</span>
+        </div>
+
+        <div class="showroom-cards">
           <div class="card" style="border-color:#006B5E;box-shadow:0 0 0 1px rgba(0,107,94,0.15);">
             <div style="display:flex;justify-content:space-between;gap:8px;"><span class="pill pill-teal">Cement &amp; Blocks</span><span class="pill pill-neutral">Foundation</span></div>
             <h3 style="font-size:14.5px;font-weight:800;margin-top:8px;">Portland Cement 42.5R (50kg Bag)</h3>

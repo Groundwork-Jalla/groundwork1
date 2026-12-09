@@ -322,6 +322,7 @@ export interface VerifierLineCheck {
   ordered_qty: number;
   delivered_qty: number;
   brand_ok: boolean;
+  grade_ok: boolean;
   unit: string;
 }
 
@@ -1550,7 +1551,7 @@ export async function submitVerifierDeliveryCheck(params: {
     }
   }
 
-  const allBrandsOk = params.lineChecks.every(l => l.brand_ok);
+  const allSpecsOk = params.lineChecks.every(l => l.brand_ok && l.grade_ok !== false);
   const allQtyOk = params.lineChecks.every(l => l.delivered_qty >= l.ordered_qty);
   const serializedNotes = JSON.stringify({
     summary: params.notes.trim(),
@@ -1563,18 +1564,18 @@ export async function submitVerifierDeliveryCheck(params: {
     .update({
       gw_verifier_user_id: params.verifierUserId,
       gw_verified_at: now,
-      gw_spec_match: allBrandsOk,
+      gw_spec_match: allSpecsOk,
       gw_qty_match: allQtyOk,
       gw_verification_notes: serializedNotes,
       gw_verification_photos: uploadedUrls,
-      status: allBrandsOk && allQtyOk ? 'arrived_verifying' : 'disputed',
+      status: allSpecsOk && allQtyOk ? 'arrived_verifying' : 'disputed',
       updated_at: now,
     })
     .eq('id', params.deliveryId);
 
   if (error) throw error;
 
-  if (!allBrandsOk || !allQtyOk) {
+  if (!allSpecsOk || !allQtyOk) {
     await supabase
       .from('procurement_requests')
       .update({ status: 'disputed', updated_at: now })
