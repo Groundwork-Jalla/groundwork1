@@ -27,10 +27,11 @@ describe('Groundwork Procurement Framework v1.1 Economics', () => {
     expect(res.supplierUpfront50Xaf + res.supplierFinal50Xaf).toBe(955_000);
   });
 
-  it('caps Groundwork revenue at 3% of supplier net material value and passes extra savings to buyer', () => {
+  it('supports optional 3% Groundwork revenue cap when applyCap is explicitly enabled', () => {
     const res = calculateOfferEconomics({
       marketBenchmarkXaf: 1_200_000,
       supplierNetXaf: 1_000_000,
+      applyCap: true,
     });
 
     // Raw 30% of 200,000 = 60,000 -> capped at 3% of 1,000,000 = 30,000
@@ -42,13 +43,12 @@ describe('Groundwork Procurement Framework v1.1 Economics', () => {
     expect(res.effectiveTakeRatePct).toBe(3);
   });
 
-  it('supports Dec 7 local per-supplier retail benchmarking (Philip worked example: 1.5M -> 1.0M -> 1.15M) and 100% upfront payout mode', () => {
+  it('defaults to uncapped 70/30 shared savings (Philip Dec 7/9 worked example: 1.5M -> 1.0M -> 1.15M) and 100% upfront payout mode', () => {
     const res = calculateOfferEconomics({
       localMarketEstimateXaf: 1_550_000,
       supplierRetailXaf: 1_500_000,
       marketBenchmarkXaf: 1_500_000,
       supplierNetXaf: 1_000_000,
-      applyCap: false,
       payoutSplitMode: '100_upfront',
     });
 

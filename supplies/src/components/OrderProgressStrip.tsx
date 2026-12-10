@@ -12,6 +12,7 @@ const STEPS = [
 function stepIndexForStatus(status: ProcurementStatus): number {
   switch (status) {
     case 'submitted':
+    case 'standardizing':
       return 1;
     case 'sourcing_bids':
       return 2;

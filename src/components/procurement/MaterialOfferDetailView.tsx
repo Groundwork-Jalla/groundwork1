@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Building2,
+  Camera,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -67,6 +68,7 @@ export function MaterialOfferDetailView({ requestId, backPath }: MaterialOfferDe
   const [clientBrandOk, setClientBrandOk] = useState(false);
   const [clientGradeOk, setClientGradeOk] = useState(false);
   const [clientQtyOk, setClientQtyOk] = useState(false);
+  const [clientPhotos, setClientPhotos] = useState<File[]>([]);
   const [disputeMode, setDisputeMode] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -175,7 +177,8 @@ export function MaterialOfferDetailView({ requestId, backPath }: MaterialOfferDe
     if (!delivery || !bundle || !user?.id) return;
     setBusy(true);
     try {
-      await confirmDeliveryByClient(delivery.id, bundle.request.id, user.id);
+      await confirmDeliveryByClient(delivery.id, bundle.request.id, user.id, clientPhotos);
+      setClientPhotos([]);
       await reload();
     } finally {
       setBusy(false);
@@ -741,6 +744,24 @@ export function MaterialOfferDetailView({ requestId, backPath }: MaterialOfferDe
                     </button>
                   ))}
                 </div>
+                <label className="mt-2.5 flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-brand-green/50 bg-brand-green/[0.03] px-3 text-xs font-bold text-brand-green hover:bg-brand-green/10 dark:text-emerald-300">
+                  <Camera className="size-4" />
+                  <span>
+                    {clientPhotos.length > 0
+                      ? `${clientPhotos.length} ${fr ? 'photo(s) de réception prête(s)' : 'on-site receipt photo(s) ready'}`
+                      : fr
+                        ? 'Ajouter une photo chantier (optionnel)'
+                        : 'Attach On-Site Receipt Photo (Optional)'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    multiple
+                    className="hidden"
+                    onChange={e => setClientPhotos(Array.from(e.target.files ?? []))}
+                  />
+                </label>
               </div>
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

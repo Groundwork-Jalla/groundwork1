@@ -12,6 +12,7 @@ import {
 
 export type ProcurementStatus =
   | 'submitted'
+  | 'standardizing'
   | 'sourcing_bids'
   | 'quote_ready'
   | 'awaiting_payment'
@@ -342,6 +343,7 @@ export const PROCUREMENT_STATUS_META: Record<
   { label: string; labelFr: string; tone: 'teal' | 'amber' | 'dark' | 'red' | 'neutral' }
 > = {
   submitted: { label: 'Request Submitted', labelFr: 'Demande soumise', tone: 'neutral' },
+  standardizing: { label: 'Standardizing BOQ', labelFr: 'Standardisation DQE', tone: 'neutral' },
   sourcing_bids: { label: 'Sourcing Supplier Bids', labelFr: 'Recherche de devis', tone: 'amber' },
   quote_ready: { label: 'Quote Ready (48h Lock)', labelFr: 'Devis prêt (48h)', tone: 'teal' },
   awaiting_payment: { label: 'Awaiting Bank Transfer', labelFr: 'En attente de virement', tone: 'amber' },

@@ -3,6 +3,8 @@ import type { RouteConfig } from "@react-router/dev/routes";
 
 export default [
   route("communication/preferences/:token", "routes/communication-preferences.tsx"),
+  // Public 2-step bilingual (EN/FR) contractor webinar registration page.
+  route("webinar", "routes/webinar.tsx"),
   // Public pages — all share the site navbar and footer
   layout("routes/_public-layout.tsx", [
     route("/",                 "routes/landing.tsx"),
@@ -180,6 +182,7 @@ export default [
     route("admin/crm",              "routes/admin/crm.tsx"),
     route("admin/integrations",     "routes/admin/integrations.tsx"),
     route("admin/waitlist",         "routes/admin/waitlist.tsx"),
+    route("admin/webinar",          "routes/admin/webinar.tsx"),
     route("admin/sequences",        "routes/admin/sequences.tsx"),
     route("admin/drafts",           "routes/admin/drafts.tsx"),
     route("admin/requests",         "routes/admin/requests.tsx"),

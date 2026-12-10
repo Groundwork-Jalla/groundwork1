@@ -58,7 +58,7 @@ export const fr: Mirror<EnDict> = {
       newerEdits:"Les modifications envoyées sont enregistrées. Vos nouvelles modifications restent à enregistrer.",
       titles:{contractorSignup:"Inscription de l’entrepreneur",contractorInvited:"Entrepreneur invité par un propriétaire",clientSignup:"Inscription du propriétaire",clientInvited:"Propriétaire invité par un entrepreneur"},
       outcomes:{contractorSignup:"Terminer l’inscription, créer un projet, inviter le propriétaire et connecter les deux personnes.",contractorInvited:"Accepter l’invitation et terminer les formalités requises pour rejoindre le projet existant.",clientSignup:"Créer un projet, puis inviter un entrepreneur ou demander de l’aide pour en trouver un.",clientInvited:"Accepter l’invitation de l’entrepreneur et rejoindre le projet existant."},
-      stages:{cs_signup:"Terminer l’inscription de l’entrepreneur",cs_onboarded:"Créer le premier projet",cs_project:"Inviter le propriétaire",cs_client_pending:"Attendre l’acceptation du propriétaire",cs_connected:"Propriétaire connecté",ci_invited:"Accepter l’invitation au projet",ci_onboarding:"Terminer les formalités requises",ci_connected_existing:"Rejoindre avec une inscription déjà terminée",ci_connected_new:"Rejoindre après avoir terminé l’inscription",cl_signup:"Créer le premier projet",cl_project:"Connecter un entrepreneur",cl_support:"Demande d’assistance reçue",cl_contractor_pending:"Attendre l’acceptation de l’entrepreneur",cl_connected:"Entrepreneur connecté",iv_invited:"Accepter l’invitation au projet",iv_connected:"Rejoindre le projet existant"},
+      stages:{cs_signup:"Terminer l’inscription de l’entrepreneur",cs_onboarded:"Créer le premier projet",cs_project:"Inviter le propriétaire",cs_client_pending:"Attendre l’acceptation du propriétaire",cs_connected:"Propriétaire connecté",ci_invited:"Accepter l’invitation au projet",ci_onboarding:"Terminer les formalités requises",ci_connected_existing:"Rejoindre avec une inscription déjà terminée",ci_connected_new:"Rejoindre après avoir terminé l’inscription",cl_signup:"Créer le premier projet",cl_project:"Connecter un entrepreneur",cl_support:"Demande d’assistance reçue",cl_contractor_pending:"Attendre l’acceptation de l’entrepreneur",cl_connected:"Entrepreneur connecté",iv_invited:"Accepter l’invitation au projet",iv_connected:"Rejoindre le projet existant",cl_project_completed:"Projet terminé — prochain projet"},
       branches:{onboardingNeeded:"Ce parcours s’applique lorsque l’inscription requise de l’entrepreneur est incomplète.",alreadyOnboarded:"Autre parcours : l’entrepreneur a déjà terminé son inscription.",afterOnboarding:"Autre parcours : l’entrepreneur termine son inscription après avoir accepté l’invitation.",supportRequested:"Ce parcours s’applique lorsque le propriétaire demande de l’aide pour trouver un entrepreneur.",contractorInvited:"Ce parcours s’applique lorsque le propriétaire invite directement un entrepreneur."},
     },
     setup: {
@@ -5137,6 +5137,7 @@ export const fr: Mirror<EnDict> = {
     admin:          'Administration',
     applications:   'Candidatures',
     waitlist:       'Liste d\'attente',
+    webinar:        'Webinaire',
     sequences:      'Communications',
     drafts:         'Candidatures commencées',
     requests:       'Demandes aux agents',

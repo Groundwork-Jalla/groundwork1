@@ -218,4 +218,53 @@ describe('direct transactional welcome & project activation emails (GHL-independ
     });
     expect(payload.reply_to).toBe('contact@tryjalla.com');
   });
+
+  it('skips generic CL01 Welcome when a homeowner joined a contractor project by user_id even if viewer email differs', async () => {
+    const db = fakeDb({
+      profiles: [{ id: 'u-invited-ho', welcome_email_sent_at: null }],
+      project_viewers: [{
+        id: 'pv-1',
+        project_id: 'proj-99',
+        user_id: 'u-invited-ho',
+        email: 'different-alias@work.cm',
+        is_client: true,
+        accepted_at: '2026-12-10T10:00:00Z',
+        revoked_at: null,
+      }],
+    });
+    const res = await sendDirectWelcomeEmail(db, {
+      userId: 'u-invited-ho',
+      email: 'personal@gmail.com',
+      fullName: 'Favour',
+      lang: 'en',
+      role: 'client',
+    });
+    expect(res).toMatchObject({ sent: false, alreadySent: false, skippedReason: 'invitation_context' });
+    expect(h.fetch).not.toHaveBeenCalled();
+  });
+
+  it('exits cl_signup immediately when invitation_accepted fires', async () => {
+    const now = new Date('2026-12-10T12:00:00Z');
+    const db = fakeDb({
+      lifecycle_sequences: [
+        { key: 'cl_signup', enabled: true, trigger_event: 'user_signup', audience: 'client', exit_events: ['project_created', 'invitation_accepted'], followup_after_days: 7 },
+      ],
+      lifecycle_enrollments: [
+        { id: 'enr-ho-1', sequence_key: 'cl_signup', email: 'ho@example.cm', subject_email: null, ref: '', status: 'active' },
+      ],
+      followup_queue: [],
+    });
+
+    const outcome = await enrollForEvent(db, 'invitation_accepted', { email: 'ho@example.cm', fullName: 'Favour' }, {
+      user_role: 'client',
+      project_id: 'proj-99',
+    }, now, { skipImmediateRun: true });
+
+    expect(outcome.exited).toBe(1);
+    expect(db.tables.lifecycle_enrollments[0]).toMatchObject({
+      status: 'exited',
+      exit_reason: 'invitation_accepted',
+      next_send_at: null,
+    });
+  });
 });

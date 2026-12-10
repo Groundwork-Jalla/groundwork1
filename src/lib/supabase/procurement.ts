@@ -674,8 +674,25 @@ export async function confirmDeliveryByClient(
   deliveryId: string,
   requestId: string,
   userId: string,
+  photoFiles: File[] = [],
 ): Promise<void> {
   const now = new Date().toISOString();
+  const uploadedUrls: string[] = [];
+  for (const rawFile of photoFiles) {
+    try {
+      const compressed = await compressImageForUpload(rawFile);
+      const safe = compressed.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `procurement-client/${deliveryId}/${Date.now()}_${safe}`;
+      const { error: upErr } = await supabase.storage.from('documents').upload(path, compressed, { upsert: false });
+      if (!upErr) {
+        const { data: signed } = await supabase.storage.from('documents').createSignedUrl(path, 60 * 60 * 24 * 7);
+        if (signed?.signedUrl) uploadedUrls.push(signed.signedUrl);
+      }
+    } catch {
+      // Optional client photo upload must never block delivery sign-off
+    }
+  }
+
   const { error } = await supabase
     .from('procurement_deliveries')
     .update({
@@ -687,6 +704,19 @@ export async function confirmDeliveryByClient(
     })
     .eq('id', deliveryId);
   if (error) throw error;
+
+  if (uploadedUrls.length > 0) {
+    await supabase
+      .from('procurement_messages')
+      .insert({
+        request_id: requestId,
+        sender_user_id: userId,
+        sender_role: 'homeowner',
+        visibility: 'all',
+        body: `Pool 3 Homeowner/Contractor On-Site Verification (Brand ✓ · Grade ✓ · Count ✓) with ${uploadedUrls.length} photo(s): ${uploadedUrls.join(' ')}`,
+      })
+      .then(() => {}, () => {});
+  }
 
   const { data: qRow } = await supabase
     .from('procurement_quotes')
@@ -1067,6 +1097,128 @@ export async function dispatchRfqsToSuppliers(params: {
     .eq('id', params.requestId);
 }
 
+/**
+ * Dec 9 Alignment: Allows Groundwork Ops to fulfill material requests even before
+ * a supplier formally completes self-onboarding (e.g. informal sand/gravel quarries
+ * or Tier-1 distributors negotiated via phone/WhatsApp). Defaults to 100% upfront terms.
+ */
+export async function recordOffPlatformSupplierBid(params: {
+  requestId: string;
+  city: string;
+  supplierName: string;
+  supplierPhone?: string;
+  brandName: string;
+  gradeSpec: string;
+  subtotalNetXaf: number;
+  deliveryFeeXaf: number;
+  leadTimeLabel?: string;
+  notes?: string;
+  requestItems: ProcurementRequestItemRow[];
+  opsOwnerId: string;
+}): Promise<{ supplierId: string; bidId: string }> {
+  const cleanName = params.supplierName.trim();
+  if (!cleanName) throw new Error('Enter supplier name');
+  const netXaf = Math.max(1, Math.round(params.subtotalNetXaf));
+  const deliveryXaf = Math.max(0, Math.round(params.deliveryFeeXaf || 0));
+
+  // Reuse existing supplier row by legal_name if present, else create lightweight concierge record
+  const { data: existingSup } = await supabase
+    .from('suppliers')
+    .select('id')
+    .ilike('legal_name', cleanName)
+    .limit(1)
+    .maybeSingle();
+
+  let supplierId = (existingSup as { id: string } | null)?.id ?? '';
+  if (!supplierId) {
+    const { data: createdSup, error: supErr } = await supabase
+      .from('suppliers')
+      .insert({
+        legal_name: cleanName,
+        trade_name: cleanName,
+        city: params.city.trim() || 'Douala',
+        primary_category: 'general',
+        contact_phone: params.supplierPhone?.trim() || null,
+        kyb_status: 'pending_review',
+        default_payout_split: '100_upfront',
+      })
+      .select('id')
+      .single();
+    if (supErr || !createdSup) throw supErr ?? new Error('Could not create off-platform supplier record');
+    supplierId = (createdSup as { id: string }).id;
+  }
+
+  // Upsert RFQ row for this request + supplier
+  const { data: rfq, error: rfqErr } = await supabase
+    .from('procurement_rfqs')
+    .upsert(
+      {
+        request_id: params.requestId,
+        supplier_id: supplierId,
+        status: 'bid_submitted',
+        notes_to_supplier: 'Off-platform concierge quote logged by Groundwork Ops',
+      },
+      { onConflict: 'request_id,supplier_id' },
+    )
+    .select('id')
+    .single();
+  if (rfqErr || !rfq) throw rfqErr ?? new Error('Could not create RFQ link');
+  const rfqId = (rfq as { id: string }).id;
+
+  const { data: bid, error: bidErr } = await supabase
+    .from('procurement_bids')
+    .insert({
+      rfq_id: rfqId,
+      request_id: params.requestId,
+      supplier_id: supplierId,
+      submitted_by_user_id: params.opsOwnerId,
+      subtotal_net_xaf: netXaf,
+      delivery_fee_xaf: deliveryXaf,
+      total_net_xaf: netXaf + deliveryXaf,
+      lead_time_label: params.leadTimeLabel?.trim() || '24–48h',
+      stock_confirmed: true,
+      supplier_notes: params.notes?.trim() || 'Unpartnered / on-demand supplier quote (100% upfront default)',
+    })
+    .select('id')
+    .single();
+  if (bidErr || !bid) throw bidErr ?? new Error('Could not save off-platform supplier quote');
+  const bidId = (bid as { id: string }).id;
+
+  const lineSource = params.requestItems.length > 0
+    ? params.requestItems
+    : [{ id: null as unknown as string, item_name: 'Stage Material Lot', unit: 'lot', quantity: 1 }];
+
+  const perLineNet = Math.max(1, Math.round(netXaf / lineSource.length));
+  const bidItems = lineSource.map((it, idx) => {
+    const qty = Math.max(1, Number(it.quantity) || 1);
+    const lineNet = idx === lineSource.length - 1 ? Math.max(1, netXaf - perLineNet * (lineSource.length - 1)) : perLineNet;
+    return {
+      bid_id: bidId,
+      request_item_id: it.id || null,
+      item_name: it.item_name,
+      brand_name: params.brandName.trim() || cleanName,
+      grade_spec: params.gradeSpec.trim() || 'Verified Spec',
+      unit: it.unit || 'unit',
+      quantity: qty,
+      unit_net_xaf: Math.max(1, Math.round(lineNet / qty)),
+      line_net_xaf: lineNet,
+    };
+  });
+
+  await supabase.from('procurement_bid_items').insert(bidItems);
+
+  await supabase
+    .from('procurement_requests')
+    .update({
+      status: 'sourcing_bids',
+      ops_owner_id: params.opsOwnerId,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', params.requestId);
+
+  return { supplierId, bidId };
+}
+
 export async function publishBuyerOffer(params: {
   requestId: string;
   bid: ProcurementBidRow;
@@ -1089,7 +1241,7 @@ export async function publishBuyerOffer(params: {
     marketBenchmarkXaf: params.supplierRetailXaf,
     deliveryFeeXaf: Number(params.bid.delivery_fee_xaf),
     taxesXaf: params.taxesXaf ?? 0,
-    applyCap: params.applyCap ?? true,
+    applyCap: params.applyCap ?? false,
     payoutSplitMode: params.payoutSplitMode ?? '50_50',
     fxRateXafPerUsd: params.fxRateXafPerUsd ?? DEFAULT_XAF_PER_USD,
   });

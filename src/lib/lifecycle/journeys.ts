@@ -4,7 +4,7 @@ export const ACTIVATION_JOURNEYS = [
   {id:'contractorSignup',name:'Contractor self-signup',sequences:['cs_signup','cs_onboarded','cs_project','cs_client_pending','cs_connected']},
   {id:'contractorInvited',name:'Contractor invited by a client',sequences:['ci_invited','ci_onboarding','ci_connected_existing','ci_connected_new']},
   {id:'clientSignup',name:'Client self-signup',sequences:['cl_signup','cl_project','cl_support','cl_contractor_pending','cl_connected']},
-  {id:'clientInvited',name:'Client invited by a contractor',sequences:['iv_invited','iv_connected']},
+  {id:'clientInvited',name:'Client invited by a contractor',sequences:['iv_invited','iv_connected','cl_project_completed']},
 ] as const;
 export type JourneyId=typeof ACTIVATION_JOURNEYS[number]['id'];
 export interface JourneySequence {

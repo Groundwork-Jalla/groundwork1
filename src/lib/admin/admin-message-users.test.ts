@@ -640,4 +640,57 @@ describe('enrollBroadcastRecipientsIntoLifecycle (7-day reactivation handoff)', 
       ['con-onb@example.cm', 'Dec 1 Reactivation'],
     ]);
   });
+
+  it('never enrolls a homeowner with a pending contractor invitation into cl_signup', async () => {
+    const enrolledRows: any[] = [];
+    const tables: Record<string, any[]> = {
+      user_roles: [],
+      contractor_onboarding: [],
+      projects: [],
+      project_viewers: [
+        { user_id: null, project_id: 'p-contractor-build', email: 'invited-ho@example.cm', is_client: true, accepted_at: null, revoked_at: null },
+      ],
+      contractor_invites: [],
+      lifecycle_sequences: [
+        { key: 'cl_signup', enabled: true, trigger_event: 'user_signup', exit_events: ['project_created', 'invitation_accepted'], audience: 'client', recipient: 'self', match: { entry_source: 'independent_signup' }, followup_after_days: 7, skip_if_active_in: [] },
+      ],
+      lifecycle_sequence_steps: [
+        { sequence_key: 'cl_signup', position: 1, delay_hours: 0, channel: 'email', code: 'CL01', subject_en: 'Welcome', body_en: 'Hi' },
+        { sequence_key: 'cl_signup', position: 2, delay_hours: 24, channel: 'email', code: 'CL02', subject_en: 'Create project', body_en: 'Hi' },
+      ],
+    };
+
+    const queryFor = (table: string) => {
+      const filters: ((r: any) => boolean)[] = [];
+      const chain: any = {
+        select: () => chain,
+        eq: (col: string, val: unknown) => { filters.push(r => r[col] === val); return chain; },
+        in: (col: string, vals: unknown[]) => { filters.push(r => vals.includes(r[col])); return chain; },
+        is: (col: string, val: unknown) => { filters.push(r => (r[col] ?? null) === val); return chain; },
+        order: () => chain,
+        limit: () => chain,
+        update: () => chain,
+        insert: () => Promise.resolve({ data: [], error: null }),
+        upsert: (row: any) => {
+          enrolledRows.push(row);
+          return { select: () => Promise.resolve({ data: [{ id: 'enr-1', ...row }], error: null }) };
+        },
+        then: (resolve: any, reject: any) => {
+          const rows = (tables[table] ?? []).filter(r => filters.every(fn => fn(r)));
+          return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
+        },
+      };
+      return chain;
+    };
+
+    const out = await enrollBroadcastRecipientsIntoLifecycle(
+      { from: (table: string) => queryFor(table), rpc: vi.fn().mockResolvedValue({ data: null, error: null }) },
+      [{ id: 'u-invited-pending', email: 'invited-ho@example.cm', fullName: 'Favour', lang: 'en' }],
+      'Dec 10 Reactivation',
+      new Date('2026-12-10T12:00:00Z'),
+    );
+
+    expect(out).toEqual({ enrolled: 0, skipped: 1 });
+    expect(enrolledRows).toHaveLength(0);
+  });
 });

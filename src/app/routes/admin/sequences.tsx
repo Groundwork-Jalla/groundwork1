@@ -57,8 +57,11 @@ const ago = (iso: string | null) => {
 };
 const until = (iso: string | null) => {
   if (!iso) return 'no more emails';
-  const h = Math.ceil((new Date(iso).getTime() - Date.now()) / 3_600_000);
-  return h <= 0 ? 'next email due now' : h < 48 ? `next email in ${h}h` : `next email in ${Math.ceil(h / 24)}d`;
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0) return 'next email due now';
+  if (ms < 3_600_000) return `next email in ${Math.max(1, Math.ceil(ms / 60_000))}m`;
+  const h = Math.ceil(ms / 3_600_000);
+  return h < 48 ? `next email in ${h}h` : `next email in ${Math.ceil(h / 24)}d`;
 };
 
 const field = 'w-full rounded-lg border border-brand-border-grey bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-blue/30';

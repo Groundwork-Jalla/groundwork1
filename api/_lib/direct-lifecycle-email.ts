@@ -92,13 +92,20 @@ async function isBlockedOrUnsubscribed(svc: Svc, email: string): Promise<boolean
   }
 }
 
-async function hasInvitationContext(svc: Svc, email: string): Promise<boolean> {
+async function hasInvitationContext(svc: Svc, email: string, userId?: string): Promise<boolean> {
   try {
-    const [ci, pv] = await Promise.all([
+    const queries: Promise<any>[] = [
       svc.from('contractor_invites').select('id').ilike('email', email).in('status', ['pending', 'accepted']).limit(1),
       svc.from('project_viewers').select('id').ilike('email', email).eq('is_client', true).is('revoked_at', null).limit(1),
-    ]);
-    return (ci.data?.length ?? 0) > 0 || (pv.data?.length ?? 0) > 0;
+    ];
+    if (userId) {
+      queries.push(
+        svc.from('contractor_invites').select('id').eq('contractor_user_id', userId).eq('status', 'accepted').limit(1),
+        svc.from('project_viewers').select('id').eq('user_id', userId).is('revoked_at', null).limit(1),
+      );
+    }
+    const results = await Promise.all(queries);
+    return results.some(r => (r?.data?.length ?? 0) > 0);
   } catch {
     return false;
   }
@@ -195,9 +202,10 @@ export async function sendDirectWelcomeEmail(
     return { sent: false, alreadySent: false, skippedReason: 'unsubscribed_or_blocked' };
   }
 
-  // An invited user already received their project invitation email; do not override
-  // their invitation context with a generic self-signup welcome.
-  if (await hasInvitationContext(svc, email)) {
+  // An invited user already received their project invitation email (or joined via
+  // a contractor's share link); do not override their invitation context with a
+  // generic "create your first project" self-signup welcome.
+  if (await hasInvitationContext(svc, email, opts.userId)) {
     return { sent: false, alreadySent: false, skippedReason: 'invitation_context' };
   }
 
@@ -226,8 +234,11 @@ export async function sendDirectWelcomeEmail(
   } else {
     let hasProject = false;
     try {
-      const { data: owned } = await svc.from('projects').select('id').eq('user_id', opts.userId).limit(1);
-      hasProject = (owned?.length ?? 0) > 0;
+      const [ownedRes, viewerRes] = await Promise.all([
+        svc.from('projects').select('id').eq('user_id', opts.userId).limit(1),
+        svc.from('project_viewers').select('id').eq('user_id', opts.userId).is('revoked_at', null).limit(1),
+      ]);
+      hasProject = (ownedRes.data?.length ?? 0) > 0 || (viewerRes.data?.length ?? 0) > 0;
     } catch {
       hasProject = false;
     }

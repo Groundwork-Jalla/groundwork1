@@ -37,7 +37,7 @@ export interface OfferEconomicsInput {
   deliveryFeeXaf?: number;
   taxesXaf?: number;
   optionalServiceFeeXaf?: number;
-  /** When true (v1.1 §3.1 default), caps Groundwork share at capPct (3%) of material value. Set false for uncapped 70/30. */
+  /** When false (Dec 9 default), applies uncapped 70/30 shared savings. Set true to optionally cap Groundwork share at capPct (3%). */
   applyCap?: boolean;
   capPct?: number;
   payoutSplitMode?: PayoutSplitMode;
@@ -90,7 +90,7 @@ export function calculateOfferEconomics(input: OfferEconomicsInput): OfferEconom
   const deliveryFeeXaf = Math.max(0, Math.round(input.deliveryFeeXaf ?? 0));
   const taxesXaf = Math.max(0, Math.round(input.taxesXaf ?? 0));
   const optionalServiceFeeXaf = Math.max(0, Math.round(input.optionalServiceFeeXaf ?? 0));
-  const applyCap = input.applyCap ?? true;
+  const applyCap = input.applyCap ?? false;
   const capPct = input.capPct ?? GROUNDWORK_REVENUE_CAP_PCT;
   const payoutSplitMode: PayoutSplitMode = input.payoutSplitMode ?? '50_50';
   const fx = input.fxRateXafPerUsd && input.fxRateXafPerUsd > 0 ? input.fxRateXafPerUsd : DEFAULT_XAF_PER_USD;

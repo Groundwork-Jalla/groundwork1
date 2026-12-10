@@ -44,7 +44,7 @@ export const en = {
       newerEdits:"The submitted changes are saved. Your newer edits still need saving.",
       titles:{contractorSignup:"Contractor signs up",contractorInvited:"Contractor invited by a Homeowner",clientSignup:"Homeowner signs up",clientInvited:"Homeowner invited by a contractor"},
       outcomes:{contractorSignup:"Complete onboarding, create a project, invite the Homeowner and connect both people.",contractorInvited:"Accept the invitation and complete any required onboarding to join the existing project.",clientSignup:"Create a project, then invite a contractor or request help connecting one.",clientInvited:"Accept the contractor's invitation and join the existing project."},
-      stages:{cs_signup:"Complete contractor onboarding",cs_onboarded:"Create the first project",cs_project:"Invite the Homeowner",cs_client_pending:"Await the Homeowner's acceptance",cs_connected:"Homeowner connected",ci_invited:"Accept the project invitation",ci_onboarding:"Complete required onboarding",ci_connected_existing:"Join with onboarding already complete",ci_connected_new:"Join after completing onboarding",cl_signup:"Create the first project",cl_project:"Connect a contractor",cl_support:"Support request received",cl_contractor_pending:"Await the contractor's acceptance",cl_connected:"Contractor connected",iv_invited:"Accept the project invitation",iv_connected:"Join the existing project"},
+      stages:{cs_signup:"Complete contractor onboarding",cs_onboarded:"Create the first project",cs_project:"Invite the Homeowner",cs_client_pending:"Await the Homeowner's acceptance",cs_connected:"Homeowner connected",ci_invited:"Accept the project invitation",ci_onboarding:"Complete required onboarding",ci_connected_existing:"Join with onboarding already complete",ci_connected_new:"Join after completing onboarding",cl_signup:"Create the first project",cl_project:"Connect a contractor",cl_support:"Support request received",cl_contractor_pending:"Await the contractor's acceptance",cl_connected:"Contractor connected",iv_invited:"Accept the project invitation",iv_connected:"Join the existing project",cl_project_completed:"Project completed — next build"},
       branches:{onboardingNeeded:"This path applies when required contractor onboarding is incomplete.",alreadyOnboarded:"Alternative path: the contractor has already completed onboarding.",afterOnboarding:"Alternative path: the contractor finishes onboarding after accepting the invitation.",supportRequested:"This path applies when the Homeowner requests help connecting a contractor.",contractorInvited:"This path applies when the Homeowner invites a contractor directly."},
     },
     setup: {
@@ -5217,6 +5217,7 @@ export const en = {
     admin:          'Admin',
     applications:   'Applications',
     waitlist:       'Waitlist',
+    webinar:        'Webinar',
     sequences:      'Communications',
     drafts:         'Started applications',
     requests:       'Agent Requests',

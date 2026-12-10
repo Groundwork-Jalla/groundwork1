@@ -35,6 +35,7 @@ import {
   fetchAdminProcurementWorkspace,
   markSupplierPayoutPaid,
   publishBuyerOffer,
+  recordOffPlatformSupplierBid,
   updateSupplierKybFromAdmin,
   type AdminProcurementRecord,
   type ApprovedSupplierWithMetrics,
@@ -74,11 +75,20 @@ export default function AdminProcurementPage() {
   const [selectedSupplierIds, setSelectedSupplierIds] = useState<string[]>([]);
   const [rfqNotes, setRfqNotes] = useState('');
 
-  // Buyer Offer Builder (3-Tier Pricing + 70/30 + Payout Split Mode)
+  // Off-Platform / Unpartnered Supplier Quote Entry (Dec 9 alignment: informal quarries & unpartnered distributors)
+  const [showOffPlatform, setShowOffPlatform] = useState(false);
+  const [offSupplierName, setOffSupplierName] = useState('');
+  const [offSupplierPhone, setOffSupplierPhone] = useState('');
+  const [offBrand, setOffBrand] = useState('');
+  const [offGrade, setOffGrade] = useState('');
+  const [offNetXaf, setOffNetXaf] = useState('');
+  const [offDeliveryXaf, setOffDeliveryXaf] = useState('0');
+
+  // Buyer Offer Builder (3-Tier Pricing + Uncapped 70/30 + Payout Split Mode)
   const [selectedBidId, setSelectedBidId] = useState<string>('');
   const [localMarketEstimateXaf, setLocalMarketEstimateXaf] = useState<string>('');
   const [supplierRetailXaf, setSupplierRetailXaf] = useState<string>('');
-  const [applyCap, setApplyCap] = useState<boolean>(true);
+  const [applyCap, setApplyCap] = useState<boolean>(false);
   const [payoutSplitMode, setPayoutSplitMode] = useState<PayoutSplitMode>('50_50');
   const [marketEvidenceNotes, setMarketEvidenceNotes] = useState<string>(
     'Supplier catalog retail price benchmarked against negotiated RFQ quote',
@@ -262,6 +272,43 @@ export default function AdminProcurementPage() {
     }
   }
 
+  async function handleLogOffPlatformBid(e: React.FormEvent) {
+    e.preventDefault();
+    if (!active || !user?.id || !offSupplierName.trim() || !Number(offNetXaf)) return;
+    setBusy(true);
+    try {
+      const { bidId } = await recordOffPlatformSupplierBid({
+        requestId: active.request.id,
+        city: active.request.city,
+        supplierName: offSupplierName,
+        supplierPhone: offSupplierPhone,
+        brandName: offBrand || offSupplierName,
+        gradeSpec: offGrade || 'Standard Spec',
+        subtotalNetXaf: Number(offNetXaf),
+        deliveryFeeXaf: Number(offDeliveryXaf) || 0,
+        requestItems: active.items,
+        opsOwnerId: user.id,
+      });
+      setShowOffPlatform(false);
+      setOffSupplierName('');
+      setOffSupplierPhone('');
+      setOffBrand('');
+      setOffGrade('');
+      setOffNetXaf('');
+      setOffDeliveryXaf('0');
+      setPayoutSplitMode('100_upfront');
+      setSelectedBidId(bidId);
+      setToast(
+        fr
+          ? 'Devis fournisseur hors plateforme enregistré (paiement 100 % avant départ par défaut).'
+          : 'Off-platform supplier quote logged (100% upfront default). Select it below to publish the 3-Tier Offer.',
+      );
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handlePublishOffer() {
     if (!active || !selectedBid || !user?.id || !previewEcon) return;
     setBusy(true);
@@ -426,7 +473,7 @@ export default function AdminProcurementPage() {
             {
               label: fr ? 'Taux net Groundwork' : 'Effective Take Rate',
               value: `${kpis.avgEffectiveTakeRatePct}%`,
-              sub: 'Hard Cap ≤ 3.0%',
+              sub: 'Uncapped 70/30 Split',
             },
             {
               label: fr ? 'Conversion Devis → Commande' : 'Quote-to-Order',
@@ -840,11 +887,98 @@ export default function AdminProcurementPage() {
                 </div>
               </section>
 
-              {/* STEP C: Normalized Bid Comparison & 3-Tier 70/30 Offer Publisher */}
-              <section className="rounded-2xl border border-brand-border-grey bg-white p-5 dark:border-white/10 dark:bg-[#1a1a1a]">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-brand-mid-grey">
-                  3. {fr ? 'Comparaison des offres & Calculateur 3 niveaux (Max 48h)' : 'Normalized Bids & 3-Tier 70/30 Offer Builder (Max 48h)'}
-                </h2>
+              {/* STEP 3: Normalized Bid Comparison & 3-Tier Uncapped 70/30 Offer Publisher */}
+              <section className="rounded-2xl border border-brand-border-grey bg-white p-6 dark:border-white/10 dark:bg-[#1a1a1a]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="inline-flex rounded-full bg-brand-green/10 px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-brand-green dark:text-emerald-300">
+                      {fr ? 'Étape 3' : 'Step 3'}
+                    </span>
+                    <h2 className="mt-1 text-base font-bold text-brand-near-black dark:text-white">
+                      {fr ? 'Comparer les devis & Publier l’offre 3 niveaux (Max 48h)' : 'Compare Quotes & Publish 3-Tier Offer (Max 48h)'}
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowOffPlatform(v => !v)}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-brand-green/40 bg-brand-green/[0.05] px-3 text-xs font-bold text-brand-green hover:bg-brand-green/10 dark:text-emerald-300"
+                  >
+                    <Plus className="size-3.5" />
+                    {fr ? 'Saisir devis hors plateforme (100 %)' : 'Log Off-Platform Quote (100% Upfront)'}
+                  </button>
+                </div>
+
+                {showOffPlatform && (
+                  <form
+                    onSubmit={handleLogOffPlatformBid}
+                    className="mt-4 space-y-3 rounded-2xl border border-amber-300/70 bg-amber-50/50 p-4 dark:border-amber-700/50 dark:bg-amber-950/20"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                        {fr
+                          ? 'Fournisseur non partenaire / carrière (ex. sable, gravier, Cogeni) — 100 % avant départ'
+                          : 'Unpartnered / On-Demand Supplier Quote (e.g. Quarry / Distributor) — Defaults to 100% Upfront'}
+                      </p>
+                      <button type="button" onClick={() => setShowOffPlatform(false)} className="text-amber-800 dark:text-amber-300">
+                        <X className="size-4" />
+                      </button>
+                    </div>
+                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                      <input
+                        required
+                        value={offSupplierName}
+                        onChange={e => setOffSupplierName(e.target.value)}
+                        placeholder={fr ? 'Nom du fournisseur / carrière *' : 'Supplier / Quarry Name *'}
+                        className="min-h-[40px] rounded-xl border border-brand-border-grey bg-white px-3 text-sm dark:border-white/15 dark:bg-[#1a1a1a]"
+                      />
+                      <input
+                        value={offSupplierPhone}
+                        onChange={e => setOffSupplierPhone(e.target.value)}
+                        placeholder={fr ? 'Téléphone WhatsApp' : 'WhatsApp / Phone'}
+                        className="min-h-[40px] rounded-xl border border-brand-border-grey bg-white px-3 text-sm dark:border-white/15 dark:bg-[#1a1a1a]"
+                      />
+                      <input
+                        required
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        value={offNetXaf}
+                        onChange={e => setOffNetXaf(e.target.value)}
+                        placeholder={fr ? 'Prix net négocié (XAF) *' : 'Negotiated Net Price (XAF) *'}
+                        className="min-h-[40px] rounded-xl border border-brand-border-grey bg-white px-3 font-mono text-sm font-bold dark:border-white/15 dark:bg-[#1a1a1a]"
+                      />
+                      <input
+                        value={offBrand}
+                        onChange={e => setOffBrand(e.target.value)}
+                        placeholder={fr ? 'Marque (ex. Dangote / Sanaga)' : 'Brand (e.g. Dangote / Sanaga)'}
+                        className="min-h-[40px] rounded-xl border border-brand-border-grey bg-white px-3 text-sm dark:border-white/15 dark:bg-[#1a1a1a]"
+                      />
+                      <input
+                        value={offGrade}
+                        onChange={e => setOffGrade(e.target.value)}
+                        placeholder={fr ? 'Grade / Spec (ex. 42.5R / 5/15)' : 'Grade / Spec (e.g. 42.5R / 5/15)'}
+                        className="min-h-[40px] rounded-xl border border-brand-border-grey bg-white px-3 text-sm dark:border-white/15 dark:bg-[#1a1a1a]"
+                      />
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        value={offDeliveryXaf}
+                        onChange={e => setOffDeliveryXaf(e.target.value)}
+                        placeholder={fr ? 'Livraison camion (XAF)' : 'Truck Delivery Fee (XAF)'}
+                        className="min-h-[40px] rounded-xl border border-brand-border-grey bg-white px-3 font-mono text-sm dark:border-white/15 dark:bg-[#1a1a1a]"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={busy || !offSupplierName.trim() || !Number(offNetXaf)}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-brand-green px-4 text-xs font-bold text-white disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="size-3.5" />
+                      {fr ? 'Enregistrer ce devis (100 % avant départ)' : 'Save Off-Platform Quote (100% Upfront)'}
+                    </button>
+                  </form>
+                )}
 
                 {active.bids.length === 0 ? (
                   <p className="mt-3 text-xs font-medium text-brand-mid-grey">
@@ -951,7 +1085,7 @@ export default function AdminProcurementPage() {
                               className="size-4 rounded text-brand-green"
                             />
                             <span className="text-xs font-semibold text-brand-near-black dark:text-white/85">
-                              Enforce 3% Groundwork material cap (uncheck for uncapped 70/30 split)
+                              Optional: cap Groundwork share at 3% (default: uncapped 70/30 split)
                             </span>
                           </label>
                           <label className="block sm:col-span-2">

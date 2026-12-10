@@ -369,6 +369,12 @@ USING (
   OR homeowner_user_id = auth.uid()
   OR public.is_procurement_ops()
   OR public.is_procurement_verifier()
+  OR EXISTS (
+    SELECT 1 FROM public.procurement_rfqs r
+    WHERE r.request_id = procurement_requests.id
+      AND r.status = 'won'
+      AND public.is_supplier_member(r.supplier_id)
+  )
 );
 
 DROP POLICY IF EXISTS proc_req_items_select ON public.procurement_request_items;
@@ -429,7 +435,10 @@ USING (public.is_procurement_ops() OR public.is_supplier_member(supplier_id));
 
 DROP POLICY IF EXISTS proc_bids_supplier_insert ON public.procurement_bids;
 CREATE POLICY proc_bids_supplier_insert ON public.procurement_bids FOR INSERT TO authenticated
-WITH CHECK (public.is_supplier_member(supplier_id) AND submitted_by_user_id = auth.uid());
+WITH CHECK (
+  (public.is_supplier_member(supplier_id) AND submitted_by_user_id = auth.uid())
+  OR public.is_procurement_ops()
+);
 
 DROP POLICY IF EXISTS proc_bids_update ON public.procurement_bids;
 CREATE POLICY proc_bids_update ON public.procurement_bids FOR UPDATE TO authenticated

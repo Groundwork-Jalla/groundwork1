@@ -4,7 +4,7 @@ import {
   Settings, FolderArchive, HelpCircle, ClipboardCheck, Users, Wallet,
   FileText, Mailbox, FilePen, Radio, Clapperboard, LifeBuoy, MessagesSquare,
   ListChecks, Camera, UserRound, Handshake,
-  Inbox, MessageCircle, Mail, Phone, FileQuestion, BarChart3, Plug, ShieldCheck, ScrollText, ClipboardList, Package } from 'lucide-react';
+  Inbox, MessageCircle, Mail, Phone, FileQuestion, BarChart3, Plug, ShieldCheck, ScrollText, ClipboardList, Package, Video } from 'lucide-react';
 import type { TKey } from '@/lib/i18n';
 
 // =========================================================
@@ -102,6 +102,7 @@ export const ADMIN_NAV: NavItem[] = [
   { to: '/admin/applications',       labelKey: 'nav.applications',       icon: FileText,       section: 'nav.sectionAcquisition' },
   { to: '/admin/drafts',             labelKey: 'nav.startedApplications', icon: FilePen },
   { to: '/admin/waitlist',           labelKey: 'nav.waitlist',           icon: Mailbox },
+  { to: '/admin/webinar',            labelKey: 'nav.webinar',            icon: Video },
   { to: '/admin/sequences',          labelKey: 'nav.sequences',          icon: Mailbox },
   { to: '/admin/inquiries',          labelKey: 'nav.quoteRequests',      icon: FileQuestion },
   { to: '/admin/crm',                labelKey: 'nav.crm',                icon: Radio },
