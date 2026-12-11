@@ -19,11 +19,7 @@ import AccountPrivacyPage from '@/pages/AccountPrivacyPage';
  * Buyers, Contractors, Procurement Ops, and Verifiers live inside the main
  * Groundwork app (`tryjalla.com` / `com.tryjalla.groundwork`). Keeping this app
  * strictly Supplier-only guarantees zero buyer-margin UI exposure and a focused
- * 4-tab workflow for Cameroon depots and truck drivers.
- */
-/**
- * Automatically guides unauthenticated visitors into Supplier Onboarding Signup
- * and newly registered (`draft`) suppliers straight into the 4-Step KYB Wizard (`/kyb`).
+ * workflow for Cameroon depots and truck drivers.
  */
 function SupplierHomeRoute() {
   const { loading, session, mySupplier, isAdmin, isStaff } = useAuth();
@@ -42,33 +38,40 @@ export default function App() {
       <I18nProvider>
         <AuthProvider>
           <SuppliesLaunchSplash />
-          <AppShell>
-            <Routes>
-              {/* Supplier Partner Core Tabs */}
-              <Route path="/" element={<SupplierHomeRoute />} />
-              <Route path="/dispatch" element={<SupplierDriverDispatchPage />} />
-              <Route path="/catalog" element={<SupplierCatalogPage />} />
-              <Route path="/payouts" element={<SupplierPayoutsPage />} />
-              <Route path="/kyb" element={<SupplierKybPage />} />
-              <Route path="/privacy" element={<AccountPrivacyPage />} />
+          <Routes>
+            {/* Full-bleed split-screen Supplier Auth & Onboarding (no portal sidebar) */}
+            <Route path="/auth/login" element={<AuthPage defaultTab="login" />} />
+            <Route path="/auth/supplier-signup" element={<AuthPage defaultTab="supplier" />} />
+            <Route path="/auth/signup" element={<Navigate to="/auth/supplier-signup" replace />} />
 
-              {/* Legacy /portal/* paths redirect cleanly */}
-              <Route path="/portal" element={<Navigate to="/" replace />} />
-              <Route path="/portal/catalog" element={<Navigate to="/catalog" replace />} />
-              <Route path="/portal/payouts" element={<Navigate to="/payouts" replace />} />
-              <Route path="/portal/kyb" element={<Navigate to="/kyb" replace />} />
+            {/* Authenticated Supplier Partner Portal */}
+            <Route
+              path="/*"
+              element={
+                <AppShell>
+                  <Routes>
+                    <Route path="/" element={<SupplierHomeRoute />} />
+                    <Route path="/dispatch" element={<SupplierDriverDispatchPage />} />
+                    <Route path="/catalog" element={<SupplierCatalogPage />} />
+                    <Route path="/payouts" element={<SupplierPayoutsPage />} />
+                    <Route path="/kyb" element={<SupplierKybPage />} />
+                    <Route path="/privacy" element={<AccountPrivacyPage />} />
 
-              {/* Concierge Supplier KYB Onboarding (Staff only) */}
-              <Route path="/admin/kyb" element={<AdminKybPage />} />
+                    {/* Legacy /portal/* paths redirect cleanly */}
+                    <Route path="/portal" element={<Navigate to="/" replace />} />
+                    <Route path="/portal/catalog" element={<Navigate to="/catalog" replace />} />
+                    <Route path="/portal/payouts" element={<Navigate to="/payouts" replace />} />
+                    <Route path="/portal/kyb" element={<Navigate to="/kyb" replace />} />
 
-              {/* Supplier Auth */}
-              <Route path="/auth/login" element={<AuthPage defaultTab="login" />} />
-              <Route path="/auth/supplier-signup" element={<AuthPage defaultTab="supplier" />} />
-              <Route path="/auth/signup" element={<Navigate to="/auth/supplier-signup" replace />} />
+                    {/* Concierge Supplier KYB Onboarding (Staff only) */}
+                    <Route path="/admin/kyb" element={<AdminKybPage />} />
 
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </AppShell>
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
+                </AppShell>
+              }
+            />
+          </Routes>
         </AuthProvider>
       </I18nProvider>
     </BrowserRouter>

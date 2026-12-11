@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import {
   ClipboardList,
+  ExternalLink,
   Landmark,
   LogIn,
   LogOut,
@@ -20,7 +21,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { session, user, isAdmin, isStaff, mySupplier, signOut } = useAuth();
   const { lang, isFr, setLang, t } = useI18n();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const pageTitle = (() => {
+    if (pathname.startsWith('/dispatch')) return isFr ? 'Chauffeur & Expédition' : 'Driver & Dispatch';
+    if (pathname.startsWith('/catalog')) return t('supplierCatalog');
+    if (pathname.startsWith('/payouts')) return t('supplierPayouts');
+    if (pathname.startsWith('/kyb')) return t('supplierKyb');
+    if (pathname.startsWith('/admin/kyb')) return t('adminQueue');
+    if (pathname.startsWith('/privacy')) return isFr ? 'Compte & Confidentialité' : 'Account & Privacy';
+    return isFr ? 'Appels d’offres & Devis' : 'RFQs & Net Quotes';
+  })();
 
   const roleChipText = mySupplier
     ? `${mySupplier.trade_name || mySupplier.legal_name} · KYB ${kybStatusLabel(mySupplier.kyb_status, isFr)}`
@@ -28,70 +40,72 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? (isFr ? 'Staff · Conciergerie Fournisseur' : 'Staff · Supplier Concierge')
       : isFr
         ? 'Portail Partenaire Fournisseur'
-        : 'Supplier Partner App';
+        : 'Supplier Partner Portal';
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex min-h-[42px] items-center justify-between gap-2 rounded-[9px] px-2.5 py-2 text-[12.5px] font-semibold transition-all ${
+    `flex min-h-[42px] items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-all ${
       isActive
-        ? 'bg-[#122D2B] text-white'
-        : 'text-[#4A5A58] hover:bg-[#F6F7F4] hover:text-[#122D2B]'
+        ? 'bg-[#006B5E] text-white shadow-[0_6px_16px_rgba(0,107,94,0.3)]'
+        : 'text-white/75 hover:bg-white/8 hover:text-white'
     }`;
 
   async function handleSignOut() {
     await signOut();
     setDrawerOpen(false);
-    navigate('/');
+    navigate('/auth/login');
   }
 
   const sidebarContent = (
-    <div className="flex h-full flex-col gap-3.5 bg-white p-4">
-      <Link to="/" onClick={() => setDrawerOpen(false)} className="flex items-center gap-2.5">
-        <div className="flex size-[34px] shrink-0 items-center justify-center rounded-[10px] bg-[#006B5E] text-base font-black text-white">
+    <div className="flex h-full flex-col gap-4 bg-[#122D2B] p-5 text-white">
+      <Link to="/" onClick={() => setDrawerOpen(false)} className="flex items-center gap-3">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#006B5E] text-base font-black text-white shadow-sm">
           G
         </div>
-        <div>
-          <div className="text-[17px] font-black leading-none tracking-[-0.4px] text-[#122D2B]">Groundwork Supplies</div>
-          <div className="mt-0.5 text-[10.5px] font-semibold text-[#6F7F7D]">
-            {lang === 'fr' ? 'par Jalla · App Fournisseur' : 'by Jalla · Supplier Partner App'}
+        <div className="min-w-0">
+          <div className="truncate text-[16px] font-black leading-none tracking-[-0.35px] text-white">
+            Groundwork Supplies
+          </div>
+          <div className="mt-1 text-[10.5px] font-medium text-white/60">
+            {isFr ? 'par Jalla · Portail Fournisseur' : 'by Jalla · Supplier Portal'}
           </div>
         </div>
       </Link>
 
-      <div className="inline-flex items-center gap-1.5 rounded-[9px] border border-[#B9DDD7] bg-[#E6F3F1] px-2.5 py-1.5 text-[11px] font-bold text-[#006B5E]">
-        <span className="truncate">{roleChipText}</span>
+      <div className="rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-[11px] font-semibold text-[#7CE0CE]">
+        <span className="block truncate">{roleChipText}</span>
       </div>
 
-      {/* 4 Focused Supplier Tabs */}
+      {/* Focused Supplier Navigation */}
       <div className="flex flex-col gap-1">
-        <div className="px-2.5 pb-0.5 pt-1 text-[10px] font-extrabold uppercase tracking-[0.65px] text-[#6F7F7D]">
+        <div className="px-3 pb-1 pt-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white/45">
           {t('navSupplier')}
         </div>
         <NavLink to="/" end onClick={() => setDrawerOpen(false)} className={navLinkClass}>
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2.5">
             <ClipboardList className="size-4" />
-            {lang === 'fr' ? 'Appels d’offres & Devis' : 'RFQs & Net Quotes'}
+            {isFr ? 'Appels d’offres & Devis' : 'RFQs & Net Quotes'}
           </span>
         </NavLink>
         <NavLink to="/dispatch" onClick={() => setDrawerOpen(false)} className={navLinkClass}>
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2.5">
             <Truck className="size-4" />
-            {lang === 'fr' ? 'Chauffeur & Expédition' : 'Driver & Dispatch'}
+            {isFr ? 'Chauffeur & Expédition' : 'Driver & Dispatch'}
           </span>
         </NavLink>
         <NavLink to="/catalog" onClick={() => setDrawerOpen(false)} className={navLinkClass}>
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2.5">
             <Package className="size-4" />
             {t('supplierCatalog')}
           </span>
         </NavLink>
         <NavLink to="/payouts" onClick={() => setDrawerOpen(false)} className={navLinkClass}>
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2.5">
             <Landmark className="size-4" />
             {t('supplierPayouts')}
           </span>
         </NavLink>
         <NavLink to="/kyb" onClick={() => setDrawerOpen(false)} className={navLinkClass}>
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2.5">
             <ShieldCheck className="size-4" />
             {t('supplierKyb')}
           </span>
@@ -100,11 +114,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {(isAdmin || isStaff) && (
         <div className="flex flex-col gap-1">
-          <div className="px-2.5 pb-0.5 pt-1 text-[10px] font-extrabold uppercase tracking-[0.65px] text-[#6F7F7D]">
+          <div className="px-3 pb-1 pt-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white/45">
             {isFr ? 'Conciergerie Staff' : 'Staff Concierge'}
           </div>
           <NavLink to="/admin/kyb" onClick={() => setDrawerOpen(false)} className={navLinkClass}>
-            <span className="flex items-center gap-2">
+            <span className="flex items-center gap-2.5">
               <Store className="size-4" />
               {t('adminQueue')}
             </span>
@@ -112,57 +126,30 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <div className="mt-auto space-y-2.5 border-t border-[#E2E5E1] pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="inline-flex rounded-lg border border-[#E2E5E1] bg-[#F6F7F4] p-0.5 text-[11px] font-bold">
-            <button
-              type="button"
-              onClick={() => setLang('en')}
-              className={`rounded-md px-2.5 py-1 ${lang === 'en' ? 'bg-[#122D2B] text-white' : 'text-[#4A5A58]'}`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang('fr')}
-              className={`rounded-md px-2.5 py-1 ${lang === 'fr' ? 'bg-[#122D2B] text-white' : 'text-[#4A5A58]'}`}
-            >
-              FR
-            </button>
-          </div>
-          <a
-            href={MAIN_APP_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="text-[11px] font-semibold text-[#006B5E] hover:underline"
-          >
-            tryjalla.com ↗
-          </a>
-        </div>
-
+      <div className="mt-auto space-y-3 border-t border-white/10 pt-4">
         {session ? (
-          <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[#E2E5E1] bg-[#F6F7F4] px-2.5 py-2">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5">
             <div className="min-w-0">
-              <p className="truncate text-xs font-bold text-[#122D2B]">
+              <p className="truncate text-xs font-bold text-white">
                 {(user?.user_metadata?.full_name as string | undefined) || user?.email?.split('@')[0]}
               </p>
-              <p className="truncate text-[10px] text-[#6F7F7D]">{user?.email}</p>
+              <p className="truncate text-[10.5px] text-white/60">{user?.email}</p>
             </div>
             <button
               type="button"
               onClick={() => void handleSignOut()}
               title={t('signOut')}
-              className="rounded-lg p-1.5 text-[#4A5A58] hover:bg-white hover:text-[#122D2B]"
+              className="rounded-lg p-1.5 text-white/70 transition hover:bg-white/10 hover:text-white"
             >
               <LogOut className="size-4" />
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-2 gap-2">
             <Link
               to="/auth/login"
               onClick={() => setDrawerOpen(false)}
-              className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-[9px] bg-[#122D2B] px-2.5 py-2 text-[11.5px] font-bold text-white"
+              className="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/10 px-2.5 py-2 text-xs font-bold text-white hover:bg-white/15"
             >
               <LogIn className="size-3.5" />
               {t('signIn')}
@@ -170,25 +157,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               to="/auth/supplier-signup"
               onClick={() => setDrawerOpen(false)}
-              className="inline-flex min-h-[38px] items-center justify-center rounded-[9px] bg-[#006B5E] px-2.5 py-2 text-[11.5px] font-bold text-white"
+              className="inline-flex min-h-[38px] items-center justify-center rounded-xl bg-[#006B5E] px-2.5 py-2 text-xs font-bold text-white hover:bg-[#007B6C]"
             >
-              {lang === 'fr' ? 'S’inscrire' : 'Register'}
+              {isFr ? 'S’inscrire' : 'Register'}
             </Link>
           </div>
         )}
 
-        <div className="text-[11px] leading-[1.45] text-[#6F7F7D]">
-          <strong className="text-[#122D2B]">
-            {isFr ? '0 % Commission · 100 % Prix Net' : '0% Commission · 100% Net Quote'}
-          </strong>
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <span className="rounded-[6px] bg-[#E6F3F1] px-2 py-0.5 text-[10px] font-bold text-[#122D2B]">
-              {isFr ? 'Virement Banque 50/50' : '50/50 Bank Settlement'}
-            </span>
-            <Link to="/privacy" onClick={() => setDrawerOpen(false)} className="text-[10.5px] font-semibold text-[#6F7F7D] hover:text-[#006B5E] hover:underline">
-              {isFr ? 'Confidentialité' : 'Privacy'}
-            </Link>
-          </div>
+        <div className="flex items-center justify-between text-[11px] text-white/60">
+          <span className="font-semibold text-white/80">
+            {isFr ? '0 % Comm · Net 100 %' : '0% Fee · 100% Net'}
+          </span>
+          <Link to="/privacy" onClick={() => setDrawerOpen(false)} className="hover:text-white hover:underline">
+            {isFr ? 'Confidentialité' : 'Privacy'}
+          </Link>
         </div>
       </div>
     </div>
@@ -206,7 +188,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F6F7F4] text-[#122D2B]">
+    <div className="min-h-screen bg-[#F7F6F3] text-[#122D2B]">
+      {/* Mobile Header */}
       <header className="safe-top sticky top-0 z-40 flex items-center justify-between gap-2 bg-[#122D2B] px-4 py-3 text-white lg:hidden">
         <div className="flex items-center gap-2.5">
           <button
@@ -222,50 +205,91 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="text-[10.5px] font-medium text-white/75">{roleChipText}</div>
           </Link>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setLang(lang === 'en' ? 'fr' : 'en')}
-            className="min-h-[34px] rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white"
-          >
-            {lang.toUpperCase()}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setLang(lang === 'en' ? 'fr' : 'en')}
+          className="min-h-[34px] rounded-lg bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white"
+        >
+          {lang.toUpperCase()}
+        </button>
       </header>
 
+      {/* Mobile Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-[276px] max-w-[85vw] overflow-y-auto bg-white shadow-2xl">{sidebarContent}</div>
+          <div className="w-[276px] max-w-[85vw] overflow-y-auto bg-[#122D2B] shadow-2xl">{sidebarContent}</div>
           <button type="button" aria-label="Close drawer" onClick={() => setDrawerOpen(false)} className="flex-1 bg-black/45" />
         </div>
       )}
 
-      <div className="mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="sticky top-0 hidden h-screen overflow-y-auto border-r border-[#E2E5E1] bg-white lg:block">
+      {/* Full-Width Desktop Shell */}
+      <div className="grid min-h-screen w-full lg:grid-cols-[268px_minmax(0,1fr)]">
+        <aside className="sticky top-0 hidden h-screen overflow-y-auto bg-[#122D2B] lg:block">
           {sidebarContent}
         </aside>
+
         <div className="flex min-w-0 flex-col pb-24 lg:pb-0">
+          {/* Crisp Desktop Top Bar */}
+          <header className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-[#E4E2DC] bg-white/95 px-8 backdrop-blur lg:flex">
+            <div className="flex items-center gap-3">
+              <h2 className="text-[15px] font-extrabold tracking-tight text-[#122D2B]">{pageTitle}</h2>
+              <span className="rounded-full bg-[#E7F5F2] px-2.5 py-0.5 text-[11px] font-bold text-[#006B5E]">
+                {isFr ? '0 % Commission · Virement Banque' : '0% Commission · Direct Bank Settlement'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="inline-flex rounded-lg border border-[#E4E2DC] bg-[#F7F6F3] p-0.5 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setLang('en')}
+                  className={`rounded-md px-2.5 py-1 transition ${lang === 'en' ? 'bg-[#122D2B] text-white' : 'text-[#5C6B68] hover:text-[#122D2B]'}`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('fr')}
+                  className={`rounded-md px-2.5 py-1 transition ${lang === 'fr' ? 'bg-[#122D2B] text-white' : 'text-[#5C6B68] hover:text-[#122D2B]'}`}
+                >
+                  FR
+                </button>
+              </div>
+              <a
+                href={MAIN_APP_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E2DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#122D2B] transition hover:border-[#006B5E] hover:text-[#006B5E]"
+              >
+                <span>tryjalla.com</span>
+                <ExternalLink className="size-3.5" />
+              </a>
+            </div>
+          </header>
+
           {needsOnboarding && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F5D79E] bg-[#FEF5E4] px-4 py-2.5 text-xs font-bold text-[#7A4700] lg:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F5D79E] bg-[#FEF5E4] px-4 py-2.5 text-xs font-bold text-[#7A4700] lg:px-8">
               <span>
                 {mySupplier?.kyb_status === 'pending_review'
-                  ? (lang === 'fr' ? 'Dossier KYB en cours de vérification · Ajoutez vos prix magasin' : 'KYB under review · Add your store retail prices meanwhile')
-                  : (lang === 'fr' ? 'Terminez votre onboarding fournisseur (4 étapes) pour recevoir les devis' : 'Finish 4-step Supplier Onboarding to unlock funded RFQs')}
+                  ? (isFr ? 'Dossier KYB en cours de vérification · Ajoutez vos prix magasin' : 'KYB under review · Add your store retail prices meanwhile')
+                  : (isFr ? 'Terminez votre onboarding fournisseur (4 étapes) pour recevoir les devis' : 'Finish 4-step Supplier Onboarding to unlock funded RFQs')}
               </span>
               <Link
                 to={mySupplier?.kyb_status === 'pending_review' ? '/catalog' : '/kyb'}
                 className="rounded-lg bg-[#122D2B] px-3 py-1 text-[11px] font-extrabold text-white"
               >
                 {mySupplier?.kyb_status === 'pending_review'
-                  ? (lang === 'fr' ? 'Prix magasin →' : 'Retail Catalog →')
-                  : (lang === 'fr' ? 'Continuer KYB →' : 'Continue Onboarding →')}
+                  ? (isFr ? 'Prix magasin →' : 'Retail Catalog →')
+                  : (isFr ? 'Continuer KYB →' : 'Continue Onboarding →')}
               </Link>
             </div>
           )}
-          <main className="flex-1 px-4 py-5 lg:px-6 lg:py-6">{children}</main>
+
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 lg:px-8 lg:py-7">{children}</main>
         </div>
       </div>
 
+      {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Supplier mobile navigation"
         className="safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-[#E2E5E1] bg-white px-2 pt-1.5 shadow-[0_-4px_16px_rgba(18,45,43,0.06)] lg:hidden"
