@@ -6,7 +6,10 @@ import {
   DEFAULT_WEBINAR_SLUG,
   buildWebinarConfirmationHtml,
   buildWebinarConfirmationText,
+  buildWebinarTeamAlertHtml,
+  buildWebinarTeamAlertText,
   webinarConfirmationSubject,
+  webinarTeamAlertSubject,
 } from '../../src/lib/email/webinar-confirmation-html.js';
 
 interface WebinarRegisterBody {
@@ -26,6 +29,7 @@ interface WebinarRegisterBody {
 }
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,78}[a-z0-9]$/;
+const DEFAULT_TEAM_NOTIFY_RECIPIENTS = ['partner@tryjalla.com', 'contact@tryjalla.com'];
 
 function cleanText(value: unknown, max: number): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -34,6 +38,16 @@ function cleanText(value: unknown, max: number): string {
 function cleanOptional(value: unknown, max: number): string | null {
   const cleaned = cleanText(value, max);
   return cleaned.length > 0 ? cleaned : null;
+}
+
+function teamNotifyRecipients(): string[] {
+  const raw = (process.env.WEBINAR_NOTIFY_EMAIL ?? '').trim();
+  if (!raw) return DEFAULT_TEAM_NOTIFY_RECIPIENTS;
+  const parsed = raw
+    .split(/[\s,;]+/)
+    .map(v => v.trim().toLowerCase())
+    .filter(v => EMAIL_RE.test(v));
+  return parsed.length > 0 ? [...new Set(parsed)] : DEFAULT_TEAM_NOTIFY_RECIPIENTS;
 }
 
 export async function handler(req: any, res: any): Promise<void> {
@@ -63,9 +77,27 @@ export async function handler(req: any, res: any): Promise<void> {
     return;
   }
 
+  const whatsappPhone = cleanText(body.whatsappPhone, 40);
+  if (whatsappPhone.replace(/[^\d]/g, '').length < 6) {
+    res.status(400).json({ error: 'phone_required' });
+    return;
+  }
+
   const email = cleanText(body.email, 200).toLowerCase();
   if (!EMAIL_RE.test(email)) {
     res.status(400).json({ error: 'invalid_email' });
+    return;
+  }
+
+  const city = cleanText(body.city, 100);
+  if (city.length < 2) {
+    res.status(400).json({ error: 'city_required' });
+    return;
+  }
+
+  const specialty = cleanText(body.specialty, 100);
+  if (specialty.length < 2) {
+    res.status(400).json({ error: 'role_required' });
     return;
   }
 
@@ -81,10 +113,7 @@ export async function handler(req: any, res: any): Promise<void> {
     return;
   }
 
-  const whatsappPhone = cleanOptional(body.whatsappPhone, 40);
   const companyName = cleanOptional(body.companyName, 120);
-  const city = cleanOptional(body.city, 100);
-  const specialty = cleanOptional(body.specialty, 100);
   const biggestChallenge = cleanOptional(body.biggestChallenge, 600);
   const utmSource = cleanOptional(body.utmSource, 80);
   const utmMedium = cleanOptional(body.utmMedium, 80);
@@ -211,11 +240,70 @@ export async function handler(req: any, res: any): Promise<void> {
     }
   }
 
+  // Best-effort team notification email (`partner@tryjalla.com`, `contact@tryjalla.com`,
+  // or `WEBINAR_NOTIFY_EMAIL`) on every new registration so Ruth & Favour get an instant
+  // alert with running EN/FR totals.
+  let teamNotified = false;
+  if (!alreadyRegistered) {
+    try {
+      let totalCount: number | undefined;
+      let enCount: number | undefined;
+      let frCount: number | undefined;
+      const { data: tallyRows } = await admin
+        .from('webinar_registrations')
+        .select('preferred_lang')
+        .eq('webinar_slug', webinarSlug);
+      if (Array.isArray(tallyRows)) {
+        totalCount = tallyRows.length;
+        enCount = tallyRows.filter((r: any) => r.preferred_lang === 'en').length;
+        frCount = tallyRows.filter((r: any) => r.preferred_lang === 'fr').length;
+      }
+
+      const alertInput = {
+        fullName,
+        email,
+        whatsappPhone,
+        city,
+        role: specialty,
+        lang: preferredLang,
+        utmSource,
+        totalCount,
+        enCount,
+        frCount,
+      };
+      const alertSubject = webinarTeamAlertSubject(alertInput);
+      const alertHtml = buildWebinarTeamAlertHtml(alertInput);
+      const alertText = buildWebinarTeamAlertText(alertInput);
+      const recipients = teamNotifyRecipients();
+      const results = await Promise.all(
+        recipients.map(recipient =>
+          sendViaResend({
+            from: senderFor('other'),
+            to: recipient,
+            replyTo: email,
+            subject: alertSubject,
+            html: alertHtml,
+            text: alertText,
+            idempotencyKey: `webinar-alert/${webinarSlug}/${registrationId}/${recipient}`,
+            tags: [
+              { name: 'kind', value: 'webinar_team_alert' },
+              { name: 'webinar', value: webinarSlug },
+            ],
+          }),
+        ),
+      );
+      teamNotified = results.some(r => r.ok);
+    } catch (err) {
+      console.warn('[webinar-register] team notification skipped:', err instanceof Error ? err.message : err);
+    }
+  }
+
   res.status(200).json({
     ok: true,
     id: registrationId,
     alreadyRegistered,
     emailSent: emailSent || alreadyEmailed,
+    teamNotified,
     lang: preferredLang,
   });
 }

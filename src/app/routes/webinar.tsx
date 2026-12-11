@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,50 +11,66 @@ import {
   Download,
   Globe,
   Loader2,
-  Video,
 } from 'lucide-react';
-import { GroundworkLogo } from '@/components/ui/GroundworkLogo';
 import { useLanguage } from '@/lib/i18n';
 import { DEFAULT_WEBINAR_SLUG } from '@/lib/email/webinar-confirmation-html';
 import { cn } from '@/lib/utils';
 
 type WebinarLang = 'en' | 'fr';
 
+const ROLE_OPTIONS = [
+  { value: 'Contractor', labelEn: 'Contractor', labelFr: 'Entrepreneur' },
+  { value: 'Builder', labelEn: 'Builder', labelFr: 'Constructeur' },
+  { value: 'Project Manager', labelEn: 'Project Manager', labelFr: 'Chef de projet' },
+  { value: 'Other', labelEn: 'Other', labelFr: 'Autre' },
+] as const;
+
+type RoleOption = (typeof ROLE_OPTIONS)[number]['value'];
+
 const COPY = {
   en: {
-    badge: 'Live Contractor Session · Free',
-    date: 'Tuesday, December 22, 2026',
-    duration: '1 Hour · Online (Google Meet)',
-    title: 'Grow Your Contracting Business With Clearer Projects',
-    subtitle: 'Join fellow contractors for a practical 1-hour conversation on real site challenges, client trust, and organizing builds with Groundwork.',
+    livePillDesktop: 'Live Session · Dec 22',
+    livePillMobile: 'Dec 22 · Free',
+    kicker: 'Contractor Live Webinar · Free',
+    dateChip: 'Tue, Dec 22, 2026',
+    durationChip: '1 Hour · Google Meet',
+    langChip: 'English & Français',
+    title: 'Winning the job is just the beginning.',
+    subtitle:
+      'Learn how to manage projects smarter, protect your business and keep clients confident with Groundwork by Jalla.',
+    step1Pill: 'Step 1 of 2 · Language',
+    step1Free: 'Free Registration',
     step1Title: 'Choose your preferred language',
-    step1Hint: 'This sets your registration form language and helps us arrange live French interpretation if needed.',
+    step1SubBi: 'Choisissez votre langue préférée',
+    step1Hint:
+      'Select English or Français to continue — this also helps us plan live French interpretation for the session.',
     continueCta: 'Continue in English',
+    step1Foot: 'Takes 20 seconds · Instant email confirmation with session details.',
+    step2Pill: 'Step 2 of 2',
     changeLang: 'Change language',
-    highlights: [
-      'Real contractor business challenges & client communication',
-      'Organizing stages, documents, and progress updates',
-      'Live Q&A and early access to Groundwork tools',
-    ],
-    formTitle: 'Reserve your seat',
+    formTitle: 'Register to attend',
+    formHint: 'Enter your details below to reserve your seat for Tuesday, Dec 22.',
     fullName: 'Full name',
     fullNamePlaceholder: 'e.g. Jean-Paul Kamga',
+    phone: 'Phone / WhatsApp',
+    phoneFull: 'Phone number / WhatsApp number',
+    phonePlaceholder: '+237 6XX XXX XXX',
     email: 'Email address',
     emailPlaceholder: 'you@example.com',
-    whatsapp: 'WhatsApp number',
-    whatsappHint: 'Optional — for session reminder',
-    whatsappPlaceholder: '+237 6XX XXX XXX',
-    city: 'City / Region',
-    cityPlaceholder: 'e.g. Douala, Yaoundé, Buea',
-    company: 'Company or trade',
-    companyPlaceholder: 'e.g. General Contractor, Structural, Architecture',
-    challenge: 'One challenge you want us to cover',
-    challengeHint: 'Optional',
-    challengePlaceholder: 'e.g. Managing diaspora client expectations or milestone payments',
-    submit: 'Confirm registration',
-    submitting: 'Confirming…',
+    city: 'City / Location',
+    cityPlaceholder: 'e.g. Douala, Yaoundé',
+    role: 'Your role',
+    rolePlaceholder: 'Select your role',
+    roleOther: 'Specify your role',
+    roleOtherPlaceholder: 'e.g. Architect, Site Engineer, Quantity Surveyor',
+    submit: 'Register to attend',
+    submitting: 'Registering…',
+    formFoot: 'Instant confirmation email · Google Meet link delivered ahead of the session.',
     errName: 'Please enter your full name.',
+    errPhone: 'Please enter your phone or WhatsApp number.',
     errEmail: 'Please enter a valid email address.',
+    errCity: 'Please enter your city or location.',
+    errRole: 'Please select your role.',
     errGeneric: 'Could not complete registration right now. Please try again.',
     confirmedBadge: 'Seat confirmed',
     confirmedTitle: 'You’re registered for Dec 22!',
@@ -69,39 +85,48 @@ const COPY = {
     backHome: 'Explore Groundwork',
   },
   fr: {
-    badge: 'Session Entrepreneurs en direct · Gratuit',
-    date: 'Mardi 22 décembre 2026',
-    duration: '1 Heure · En ligne (Google Meet)',
-    title: 'Développez votre activité avec des chantiers mieux structurés',
-    subtitle: 'Rejoignez d’autres entrepreneurs pour 1 heure d’échange concret sur les défis du terrain, la confiance client et l’organisation de vos projets sur Groundwork.',
+    livePillDesktop: 'Session en direct · 22 déc.',
+    livePillMobile: '22 déc. · Gratuit',
+    kicker: 'Webinaire Entrepreneurs · Gratuit',
+    dateChip: 'Mar. 22 déc. 2026',
+    durationChip: '1 Heure · Google Meet',
+    langChip: 'English & Français',
+    title: 'Décrocher le chantier n’est que le début.',
+    subtitle:
+      'Apprenez à gérer vos projets plus intelligemment, protéger votre activité et rassurer vos clients avec Groundwork par Jalla.',
+    step1Pill: 'Étape 1 sur 2 · Langue',
+    step1Free: 'Inscription gratuite',
     step1Title: 'Choisissez votre langue préférée',
-    step1Hint: 'Votre choix adapte le formulaire et nous aide à prévoir un interprète en français si nécessaire.',
+    step1SubBi: 'Choose your preferred language',
+    step1Hint:
+      'Sélectionnez English ou Français pour continuer — cela nous aide aussi à prévoir un interprète en français si nécessaire.',
     continueCta: 'Continuer en français',
+    step1Foot: '20 secondes · E-mail de confirmation immédiat avec les détails de la session.',
+    step2Pill: 'Étape 2 sur 2',
     changeLang: 'Changer de langue',
-    highlights: [
-      'Défis réels des entrepreneurs et relation avec les propriétaires',
-      'Structuration des étapes, documents et suivis de chantier',
-      'Questions-réponses en direct et découverte de Groundwork',
-    ],
-    formTitle: 'Réservez votre place',
+    formTitle: 'S’inscrire pour participer',
+    formHint: 'Renseignez vos coordonnées ci-dessous pour réserver votre place pour le mardi 22 décembre.',
     fullName: 'Nom complet',
     fullNamePlaceholder: 'Ex : Jean-Paul Kamga',
+    phone: 'Téléphone / WhatsApp',
+    phoneFull: 'Numéro de téléphone / WhatsApp',
+    phonePlaceholder: '+237 6XX XXX XXX',
     email: 'Adresse e-mail',
     emailPlaceholder: 'vous@exemple.com',
-    whatsapp: 'Numéro WhatsApp',
-    whatsappHint: 'Optionnel — pour le rappel avant la session',
-    whatsappPlaceholder: '+237 6XX XXX XXX',
-    city: 'Ville / Région',
-    cityPlaceholder: 'Ex : Douala, Yaoundé, Bafoussam',
-    company: 'Entreprise ou corps de métier',
-    companyPlaceholder: 'Ex : BTP, Gros œuvre, Architecture',
-    challenge: 'Un défi que vous aimeriez aborder',
-    challengeHint: 'Optionnel',
-    challengePlaceholder: 'Ex : Suivi avec les clients de la diaspora ou paiements par étape',
-    submit: 'Confirmer mon inscription',
-    submitting: 'Confirmation…',
+    city: 'Ville / Localisation',
+    cityPlaceholder: 'Ex : Douala, Yaoundé',
+    role: 'Votre rôle',
+    rolePlaceholder: 'Sélectionnez votre rôle',
+    roleOther: 'Précisez votre rôle',
+    roleOtherPlaceholder: 'Ex : Architecte, Ingénieur génie civil, Métreur',
+    submit: 'S’inscrire pour participer',
+    submitting: 'Inscription…',
+    formFoot: 'Confirmation immédiate par e-mail · Lien Google Meet envoyé avant la session.',
     errName: 'Veuillez saisir votre nom complet.',
+    errPhone: 'Veuillez saisir votre numéro de téléphone ou WhatsApp.',
     errEmail: 'Veuillez saisir une adresse e-mail valide.',
+    errCity: 'Veuillez saisir votre ville ou localisation.',
+    errRole: 'Veuillez sélectionner votre rôle.',
     errGeneric: 'Impossible de finaliser l’inscription pour le moment. Veuillez réessayer.',
     confirmedBadge: 'Place confirmée',
     confirmedTitle: 'Vous êtes inscrit(e) pour le 22 décembre !',
@@ -152,7 +177,7 @@ function downloadWebinarIcs(lang: WebinarLang) {
 }
 
 const inputCls =
-  'w-full rounded-xl border border-brand-border-grey bg-white px-3.5 py-2.5 text-base sm:text-sm text-brand-near-black outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white';
+  'w-full h-11 rounded-xl border-[1.5px] border-[#DCDAD3] bg-white px-3.5 text-base sm:text-[13.5px] text-[#122D2B] placeholder:text-[#8B9794] outline-none transition focus:border-[#006B5E] focus:bg-[#FCFEFD] focus:ring-2 focus:ring-[#006B5E]/15 dark:border-[#2e3432] dark:bg-[#141716] dark:text-white dark:placeholder:text-zinc-500';
 
 export default function WebinarPage() {
   const [searchParams] = useSearchParams();
@@ -166,11 +191,11 @@ export default function WebinarPage() {
   const [selectedLang, setSelectedLang] = useState<WebinarLang | null>(preselected);
 
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
   const [whatsappPhone, setWhatsappPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [city, setCity] = useState('');
-  const [companyName, setCompanyName] = useState('');
-  const [biggestChallenge, setBiggestChallenge] = useState('');
+  const [role, setRole] = useState<RoleOption | ''>('');
+  const [roleOther, setRoleOther] = useState('');
   const [website, setWebsite] = useState(''); // honeypot
 
   const [submitting, setSubmitting] = useState(false);
@@ -204,13 +229,32 @@ export default function WebinarPage() {
     setError(null);
 
     const cleanName = fullName.trim();
+    const cleanPhone = whatsappPhone.trim();
     const cleanEmail = email.trim().toLowerCase();
+    const cleanCity = city.trim();
+    const cleanRole =
+      role === 'Other' && roleOther.trim()
+        ? `Other: ${roleOther.trim()}`
+        : role;
+
     if (cleanName.length < 2) {
       setError(copy.errName);
       return;
     }
+    if (cleanPhone.replace(/[^\d]/g, '').length < 6) {
+      setError(copy.errPhone);
+      return;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setError(copy.errEmail);
+      return;
+    }
+    if (cleanCity.length < 2) {
+      setError(copy.errCity);
+      return;
+    }
+    if (!cleanRole) {
+      setError(copy.errRole);
       return;
     }
 
@@ -223,11 +267,10 @@ export default function WebinarPage() {
           webinarSlug: DEFAULT_WEBINAR_SLUG,
           preferredLang: activeLang,
           fullName: cleanName,
+          whatsappPhone: cleanPhone,
           email: cleanEmail,
-          whatsappPhone: whatsappPhone.trim() || undefined,
-          city: city.trim() || undefined,
-          companyName: companyName.trim() || undefined,
-          biggestChallenge: biggestChallenge.trim() || undefined,
+          city: cleanCity,
+          specialty: cleanRole,
           utmSource: searchParams.get('utm_source') || undefined,
           utmMedium: searchParams.get('utm_medium') || undefined,
           utmCampaign: searchParams.get('utm_campaign') || undefined,
@@ -237,7 +280,10 @@ export default function WebinarPage() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data?.ok) {
         if (data?.error === 'name_required') setError(copy.errName);
+        else if (data?.error === 'phone_required') setError(copy.errPhone);
         else if (data?.error === 'invalid_email') setError(copy.errEmail);
+        else if (data?.error === 'city_required') setError(copy.errCity);
+        else if (data?.error === 'role_required') setError(copy.errRole);
         else setError(copy.errGeneric);
         return;
       }
@@ -262,173 +308,248 @@ export default function WebinarPage() {
   }
 
   return (
-    <div className="min-h-screen bg-brand-off-white text-brand-near-black dark:bg-[#0e0e0e] dark:text-white">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-20 border-b border-brand-border-grey/80 bg-white/90 backdrop-blur dark:border-[#242424] dark:bg-[#121212]/90">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-5 py-3.5">
-          <GroundworkLogo linkTo="/" />
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-green/10 px-3 py-1 text-xs font-semibold text-brand-green dark:bg-emerald-950/60 dark:text-emerald-300">
-            <Calendar className="size-3.5" />
-            <span>22 Dec 2026</span>
+    <div className="grid min-h-screen grid-cols-1 bg-[#FAF9F7] text-[#122D2B] lg:grid-cols-[1.12fr_0.88fr] dark:bg-[#0e1110] dark:text-white">
+      {/* Left Split Hero (Full-Bleed Banner on Mobile) */}
+      <section className="relative flex min-h-[330px] flex-col justify-between overflow-hidden bg-[#0F2422] px-5 py-5 sm:px-8 sm:py-7 lg:min-h-screen lg:px-11 lg:py-9">
+        <img
+          src="/images/webinar-contractors-hero.jpg"
+          alt="Construction professionals reviewing building plans on site"
+          className="absolute inset-0 size-full object-cover object-[50%_22%] lg:object-[52%_28%]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(11,27,25,0.56) 0%, rgba(11,27,25,0.08) 34%, rgba(11,27,25,0.18) 54%, rgba(11,27,25,0.86) 78%, rgba(10,24,22,0.97) 100%)',
+          }}
+        />
+
+        {/* Hero Top Bar */}
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-[#0F2422]/75 px-3 py-1.5 text-white backdrop-blur-md transition hover:bg-[#0F2422]/90 sm:px-3.5 sm:py-2"
+          >
+            <span className="flex size-5 items-center justify-center rounded-[7px] bg-[#006B5E] text-xs font-extrabold text-white sm:size-6 sm:text-[13px]">
+              G
+            </span>
+            <span className="text-[13px] font-extrabold tracking-tight sm:text-sm">Groundwork</span>
+            <span className="hidden text-[11px] font-medium text-white/75 sm:inline">by Jalla</span>
+          </Link>
+
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#006B5E]/90 px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-wider text-white sm:px-3.5 sm:text-[11.5px]">
+            <span className="size-1.5 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgba(110,231,183,0.28)]" />
+            <span className="sm:hidden">{copy.livePillMobile}</span>
+            <span className="hidden sm:inline">{copy.livePillDesktop}</span>
           </span>
         </div>
-      </header>
 
-      <main className="mx-auto max-w-2xl px-5 py-8 sm:py-12">
-        {/* Step 1: Choose Preferred Language First */}
-        {step === 'language' && (
-          <section className="rounded-3xl border border-brand-border-grey bg-white p-6 shadow-sm sm:p-8 dark:border-[#242424] dark:bg-[#161616]">
-            <div className="mb-6 flex flex-wrap items-center gap-2 text-xs font-semibold text-brand-green dark:text-emerald-400">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-green/10 px-3 py-1 dark:bg-emerald-950/60">
-                <Video className="size-3.5" />
-                Contractor Live Session · Session Entrepreneurs
-              </span>
-              <span className="inline-flex items-center gap-1 text-brand-mid-grey">
-                <Clock className="size-3.5" /> Dec 22, 2026 · 1h
-              </span>
-            </div>
+        {/* Hero Bottom Editorial Copy */}
+        <div className="relative z-10 mt-20 max-w-xl pb-2 lg:mt-0 lg:pb-1">
+          <p className="hidden text-[11.5px] font-bold uppercase tracking-[0.09em] text-[#7CE0CE] lg:mb-2.5 lg:block">
+            {copy.kicker}
+          </p>
+          <h1 className="text-[25px] font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-3xl lg:text-[40px]">
+            {copy.title}
+          </h1>
+          <p className="mt-2.5 text-[13px] leading-relaxed text-white/90 sm:text-sm lg:mt-3.5 lg:text-[15.5px]">
+            {copy.subtitle}
+          </p>
 
-            <div className="mb-6">
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                Choose your preferred language
-              </h1>
-              <p className="mt-1 text-lg font-medium text-brand-mid-grey">
-                Choisissez votre langue préférée
+          {/* Desktop Glass Metadata Chips */}
+          <div className="mt-5 hidden flex-wrap gap-2.5 lg:flex">
+            <span className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/12 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md">
+              <Calendar className="size-4 text-[#7CE0CE]" />
+              {copy.dateChip}
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/12 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md">
+              <Clock className="size-4 text-[#7CE0CE]" />
+              {copy.durationChip}
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/12 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-md">
+              <Globe className="size-4 text-[#7CE0CE]" />
+              {copy.langChip}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Right Interactive Registration Panel */}
+      <main className="relative z-20 -mt-4 flex flex-col justify-center px-4 pb-10 sm:px-6 lg:mt-0 lg:px-12 lg:py-12">
+        <div className="mx-auto w-full max-w-[480px] rounded-[22px] border border-[#E4E2DC] bg-white p-5 shadow-[0_18px_44px_rgba(18,45,43,0.08)] sm:p-8 dark:border-[#242928] dark:bg-[#151918]">
+          {/* Step 1: Preferred Language Picker */}
+          {step === 'language' && (
+            <div>
+              <div className="mb-5 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center rounded-full bg-[#E7F5F2] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#006B5E] dark:bg-emerald-950/60 dark:text-emerald-300">
+                  {copy.step1Pill}
+                </span>
+                <span className="text-xs font-semibold text-[#6B7B78] dark:text-zinc-400">
+                  {copy.step1Free}
+                </span>
+              </div>
+
+              {/* Mobile Event Chips */}
+              <div className="mb-4 flex flex-wrap gap-2 lg:hidden">
+                <span className="rounded-lg bg-[#F2F5F4] px-2.5 py-1 text-[11px] font-bold text-[#122D2B] dark:bg-[#1e2423] dark:text-zinc-200">
+                  {copy.dateChip}
+                </span>
+                <span className="rounded-lg bg-[#F2F5F4] px-2.5 py-1 text-[11px] font-bold text-[#122D2B] dark:bg-[#1e2423] dark:text-zinc-200">
+                  {copy.durationChip}
+                </span>
+              </div>
+
+              <h2 className="text-[22px] font-extrabold tracking-tight text-[#122D2B] sm:text-[25px] dark:text-white">
+                {copy.step1Title}
+              </h2>
+              <p className="mt-1 text-base font-semibold text-[#5F6E6B] dark:text-zinc-400">
+                {copy.step1SubBi}
               </p>
-              <p className="mt-3 text-sm text-brand-mid-grey">
-                Select English or Français to register — this also helps us plan live interpretation for the session.
+              <p className="mt-2.5 text-[13px] leading-relaxed text-[#637370] dark:text-zinc-400">
+                {copy.step1Hint}
               </p>
-            </div>
 
-            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Preferred webinar language">
-              {([
-                {
-                  id: 'en' as const,
-                  title: 'English',
-                  desc: 'Register and join in English',
-                  tag: 'EN',
-                },
-                {
-                  id: 'fr' as const,
-                  title: 'Français',
-                  desc: 'S’inscrire et participer en français',
-                  tag: 'FR',
-                },
-              ]).map(opt => {
-                const active = selectedLang === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => handleSelectLanguage(opt.id)}
-                    className={cn(
-                      'flex flex-col items-start rounded-2xl border-2 p-5 text-left transition-all',
-                      active
-                        ? 'border-brand-green bg-brand-green/[0.06] ring-2 ring-brand-green/20 dark:border-emerald-500 dark:bg-emerald-950/30'
-                        : 'border-brand-border-grey bg-white hover:border-brand-green/50 dark:border-[#2a2a2a] dark:bg-[#1a1a1a]',
-                    )}
-                  >
-                    <div className="flex w-full items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-brand-off-white px-2.5 py-1 text-xs font-bold text-brand-near-black dark:bg-[#262626] dark:text-white">
-                        <Globe className="size-3.5 text-brand-green dark:text-emerald-400" />
-                        {opt.tag}
+              <div
+                className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                role="radiogroup"
+                aria-label="Preferred webinar language"
+              >
+                {([
+                  {
+                    id: 'en' as const,
+                    tag: 'EN',
+                    title: 'English',
+                    desc: 'Register and attend in English',
+                  },
+                  {
+                    id: 'fr' as const,
+                    tag: 'FR',
+                    title: 'Français',
+                    desc: 'S’inscrire et participer en français',
+                  },
+                ]).map(opt => {
+                  const active = selectedLang === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => handleSelectLanguage(opt.id)}
+                      className={cn(
+                        'flex flex-col items-start rounded-2xl border-2 p-4 text-left transition-all',
+                        active
+                          ? 'border-[#006B5E] bg-[#F1FAF8] ring-4 ring-[#006B5E]/10 dark:border-emerald-500 dark:bg-emerald-950/30'
+                          : 'border-[#E4E2DC] bg-white hover:border-[#006B5E]/50 dark:border-[#2a2f2e] dark:bg-[#1a1f1e]',
+                      )}
+                    >
+                      <div className="flex w-full items-center justify-between">
+                        <span
+                          className={cn(
+                            'rounded-lg px-2.5 py-1 text-[11px] font-extrabold tracking-wider',
+                            active
+                              ? 'bg-[#D9EFEA] text-[#006B5E] dark:bg-emerald-900/60 dark:text-emerald-300'
+                              : 'bg-[#F2F1ED] text-[#122D2B] dark:bg-[#262c2b] dark:text-zinc-200',
+                          )}
+                        >
+                          {opt.tag}
+                        </span>
+                        <span
+                          className={cn(
+                            'flex size-5 items-center justify-center rounded-full border-2',
+                            active
+                              ? 'border-[#006B5E] bg-[#006B5E] text-white'
+                              : 'border-[#D1D5D3] dark:border-zinc-600',
+                          )}
+                        >
+                          {active && <Check className="size-3 stroke-[3]" />}
+                        </span>
+                      </div>
+                      <span className="mt-3.5 text-[17px] font-extrabold text-[#122D2B] dark:text-white">
+                        {opt.title}
                       </span>
-                      <span
-                        className={cn(
-                          'flex size-5 items-center justify-center rounded-full border',
-                          active
-                            ? 'border-brand-green bg-brand-green text-white'
-                            : 'border-brand-border-grey dark:border-[#3a3a3a]',
-                        )}
-                      >
-                        {active && <Check className="size-3" />}
+                      <span className="mt-1 text-xs leading-snug text-[#5E6E6B] dark:text-zinc-400">
+                        {opt.desc}
                       </span>
-                    </div>
-                    <span className="mt-3 text-lg font-bold">{opt.title}</span>
-                    <span className="mt-1 text-xs text-brand-mid-grey">{opt.desc}</span>
-                  </button>
-                );
-              })}
-            </div>
+                    </button>
+                  );
+                })}
+              </div>
 
-            <button
-              type="button"
-              disabled={!selectedLang}
-              onClick={handleContinueFromLanguage}
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-green px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-green/90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <span>
-                {selectedLang === 'fr'
-                  ? COPY.fr.continueCta
-                  : selectedLang === 'en'
-                    ? COPY.en.continueCta
-                    : 'Continue / Continuer'}
-              </span>
-              <ArrowRight className="size-4" />
-            </button>
-          </section>
-        )}
-
-        {/* Step 2: Registration Form in Chosen Language */}
-        {step === 'form' && (
-          <section className="rounded-3xl border border-brand-border-grey bg-white p-6 shadow-sm sm:p-8 dark:border-[#242424] dark:bg-[#161616]">
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => setStep('language')}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white"
+                disabled={!selectedLang}
+                onClick={handleContinueFromLanguage}
+                className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[13px] bg-[#006B5E] px-5 text-[14.5px] font-bold text-white shadow-[0_8px_20px_rgba(0,107,94,0.24)] transition hover:bg-[#00584D] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
               >
-                <ArrowLeft className="size-3.5" />
-                {copy.changeLang} ({activeLang.toUpperCase()})
+                <span>
+                  {selectedLang === 'fr'
+                    ? COPY.fr.continueCta
+                    : selectedLang === 'en'
+                      ? COPY.en.continueCta
+                      : 'Continue / Continuer'}
+                </span>
+                <ArrowRight className="size-4" />
               </button>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-green/10 px-3 py-1 text-xs font-semibold text-brand-green dark:bg-emerald-950/60 dark:text-emerald-300">
-                {copy.badge}
-              </span>
+
+              <p className="mt-3.5 text-center text-[11.5px] text-[#6B7B78] dark:text-zinc-400">
+                {copy.step1Foot}
+              </p>
             </div>
+          )}
 
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{copy.title}</h1>
-            <p className="mt-2 text-sm leading-relaxed text-brand-mid-grey">{copy.subtitle}</p>
-
-            {/* Glanceable Event Strip */}
-            <div className="mt-5 grid gap-2.5 rounded-2xl border border-brand-border-grey/80 bg-brand-off-white/70 p-4 text-xs sm:grid-cols-2 dark:border-[#262626] dark:bg-[#121212]">
-              <div className="flex items-center gap-2 font-semibold">
-                <Calendar className="size-4 shrink-0 text-brand-green dark:text-emerald-400" />
-                <span>{copy.date}</span>
-              </div>
-              <div className="flex items-center gap-2 font-semibold">
-                <Clock className="size-4 shrink-0 text-brand-green dark:text-emerald-400" />
-                <span>{copy.duration}</span>
-              </div>
-              <ul className="space-y-1.5 pt-1 text-brand-mid-grey sm:col-span-2">
-                {copy.highlights.map(item => (
-                  <li key={item} className="flex items-start gap-2">
-                    <Check className="mt-0.5 size-3.5 shrink-0 text-brand-green dark:text-emerald-400" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-              {/* Hidden honeypot for spam bots */}
-              <div className="sr-only" aria-hidden="true">
-                <label htmlFor="webinar-website">Website</label>
-                <input
-                  id="webinar-website"
-                  type="text"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={website}
-                  onChange={e => setWebsite(e.target.value)}
-                />
+          {/* Step 2: 5 Required Registration Fields */}
+          {step === 'form' && (
+            <div>
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStep('language')}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C6B68] hover:text-[#122D2B] dark:text-zinc-400 dark:hover:text-white"
+                >
+                  <ArrowLeft className="size-3.5" />
+                  {copy.changeLang} ({activeLang.toUpperCase()})
+                </button>
+                <span className="inline-flex items-center rounded-full bg-[#E7F5F2] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#006B5E] dark:bg-emerald-950/60 dark:text-emerald-300">
+                  {copy.step2Pill}
+                </span>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              {/* Mobile Event Chips */}
+              <div className="mb-3.5 flex flex-wrap gap-2 lg:hidden">
+                <span className="rounded-lg bg-[#F2F5F4] px-2.5 py-1 text-[11px] font-bold text-[#122D2B] dark:bg-[#1e2423] dark:text-zinc-200">
+                  {copy.dateChip}
+                </span>
+                <span className="rounded-lg bg-[#F2F5F4] px-2.5 py-1 text-[11px] font-bold text-[#122D2B] dark:bg-[#1e2423] dark:text-zinc-200">
+                  {copy.durationChip}
+                </span>
+              </div>
+
+              <h2 className="text-[22px] font-extrabold tracking-tight text-[#122D2B] sm:text-[25px] dark:text-white">
+                {copy.formTitle}
+              </h2>
+              <p className="mt-1.5 text-[13px] text-[#637370] dark:text-zinc-400">
+                {copy.formHint}
+              </p>
+
+              <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
+                {/* Hidden honeypot for spam bots */}
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="webinar-website">Website</label>
+                  <input
+                    id="webinar-website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={e => setWebsite(e.target.value)}
+                  />
+                </div>
+
                 <div>
-                  <label htmlFor="webinar-name" className="mb-1 block text-xs font-semibold">
-                    {copy.fullName} <span className="text-red-500">*</span>
+                  <label htmlFor="webinar-name" className="mb-1.5 block text-xs font-bold text-[#1D3432] dark:text-zinc-200">
+                    {copy.fullName} <span className="text-red-600">*</span>
                   </label>
                   <input
                     id="webinar-name"
@@ -442,160 +563,178 @@ export default function WebinarPage() {
                     className={inputCls}
                   />
                 </div>
-                <div>
-                  <label htmlFor="webinar-email" className="mb-1 block text-xs font-semibold">
-                    {copy.email} <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    id="webinar-email"
-                    type="email"
-                    required
-                    maxLength={200}
-                    autoComplete="email"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    placeholder={copy.emailPlaceholder}
-                    className={inputCls}
-                  />
+
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="webinar-phone" className="mb-1.5 block text-xs font-bold text-[#1D3432] dark:text-zinc-200">
+                      <span className="sm:hidden">{copy.phoneFull}</span>
+                      <span className="hidden sm:inline">{copy.phone}</span>{' '}
+                      <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="webinar-phone"
+                      type="tel"
+                      required
+                      maxLength={40}
+                      autoComplete="tel"
+                      value={whatsappPhone}
+                      onChange={e => setWhatsappPhone(e.target.value)}
+                      placeholder={copy.phonePlaceholder}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="webinar-email" className="mb-1.5 block text-xs font-bold text-[#1D3432] dark:text-zinc-200">
+                      {copy.email} <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="webinar-email"
+                      type="email"
+                      required
+                      maxLength={200}
+                      autoComplete="email"
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      placeholder={copy.emailPlaceholder}
+                      className={inputCls}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="webinar-whatsapp" className="mb-1 flex items-center justify-between text-xs font-semibold">
-                    <span>{copy.whatsapp}</span>
-                    <span className="font-normal text-[11px] text-brand-mid-grey">{copy.whatsappHint}</span>
-                  </label>
-                  <input
-                    id="webinar-whatsapp"
-                    type="tel"
-                    maxLength={40}
-                    autoComplete="tel"
-                    value={whatsappPhone}
-                    onChange={e => setWhatsappPhone(e.target.value)}
-                    placeholder={copy.whatsappPlaceholder}
-                    className={inputCls}
-                  />
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="webinar-city" className="mb-1.5 block text-xs font-bold text-[#1D3432] dark:text-zinc-200">
+                      {copy.city} <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="webinar-city"
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={city}
+                      onChange={e => setCity(e.target.value)}
+                      placeholder={copy.cityPlaceholder}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="webinar-role" className="mb-1.5 block text-xs font-bold text-[#1D3432] dark:text-zinc-200">
+                      {copy.role} <span className="text-red-600">*</span>
+                    </label>
+                    <select
+                      id="webinar-role"
+                      required
+                      value={role}
+                      onChange={e => setRole(e.target.value as RoleOption | '')}
+                      className={inputCls}
+                    >
+                      <option value="">{copy.rolePlaceholder}</option>
+                      {ROLE_OPTIONS.map(opt => (
+                        <option key={opt.value} value={opt.value}>
+                          {activeLang === 'fr' ? opt.labelFr : opt.labelEn}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor="webinar-city" className="mb-1 block text-xs font-semibold">
-                    {copy.city}
-                  </label>
-                  <input
-                    id="webinar-city"
-                    type="text"
-                    maxLength={100}
-                    value={city}
-                    onChange={e => setCity(e.target.value)}
-                    placeholder={copy.cityPlaceholder}
-                    className={inputCls}
-                  />
-                </div>
-              </div>
 
-              <div>
-                <label htmlFor="webinar-company" className="mb-1 block text-xs font-semibold">
-                  {copy.company}
-                </label>
-                <input
-                  id="webinar-company"
-                  type="text"
-                  maxLength={120}
-                  value={companyName}
-                  onChange={e => setCompanyName(e.target.value)}
-                  placeholder={copy.companyPlaceholder}
-                  className={inputCls}
-                />
-              </div>
+                {role === 'Other' && (
+                  <div>
+                    <label htmlFor="webinar-role-other" className="mb-1.5 block text-xs font-bold text-[#1D3432] dark:text-zinc-200">
+                      {copy.roleOther}
+                    </label>
+                    <input
+                      id="webinar-role-other"
+                      type="text"
+                      maxLength={80}
+                      value={roleOther}
+                      onChange={e => setRoleOther(e.target.value)}
+                      placeholder={copy.roleOtherPlaceholder}
+                      className={inputCls}
+                    />
+                  </div>
+                )}
 
-              <div>
-                <label htmlFor="webinar-challenge" className="mb-1 flex items-center justify-between text-xs font-semibold">
-                  <span>{copy.challenge}</span>
-                  <span className="font-normal text-[11px] text-brand-mid-grey">{copy.challengeHint}</span>
-                </label>
-                <textarea
-                  id="webinar-challenge"
-                  rows={2}
-                  maxLength={600}
-                  value={biggestChallenge}
-                  onChange={e => setBiggestChallenge(e.target.value)}
-                  placeholder={copy.challengePlaceholder}
-                  className={inputCls}
-                />
-              </div>
+                {error && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300"
+                  >
+                    {error}
+                  </p>
+                )}
 
-              {error && (
-                <p
-                  role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300"
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[13px] bg-[#006B5E] px-5 text-[14.5px] font-bold text-white shadow-[0_8px_20px_rgba(0,107,94,0.24)] transition hover:bg-[#00584D] disabled:opacity-50"
                 >
-                  {error}
+                  {submitting ? <Loader2 className="size-4 animate-spin" /> : null}
+                  <span>{submitting ? copy.submitting : copy.submit}</span>
+                  {!submitting && <ArrowRight className="size-4" />}
+                </button>
+
+                <p className="pt-1 text-center text-[11.5px] text-[#6B7B78] dark:text-zinc-400">
+                  {copy.formFoot}
                 </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-green px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-green/90 disabled:opacity-50"
-              >
-                {submitting && <Loader2 className="size-4 animate-spin" />}
-                <span>{submitting ? copy.submitting : copy.submit}</span>
-              </button>
-            </form>
-          </section>
-        )}
-
-        {/* Step 3: Confirmation Screen */}
-        {step === 'confirmed' && (
-          <section className="rounded-3xl border border-brand-border-grey bg-white p-6 text-center shadow-sm sm:p-10 dark:border-[#242424] dark:bg-[#161616]">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-brand-green/10 text-brand-green dark:bg-emerald-950/60 dark:text-emerald-400">
-              <CheckCircle2 className="size-7" />
+              </form>
             </div>
-            <p className="mt-4 text-xs font-bold uppercase tracking-wider text-brand-green dark:text-emerald-400">
-              {copy.confirmedBadge}
-            </p>
-            <h1 className="mt-1 text-2xl font-bold sm:text-3xl">{copy.confirmedTitle}</h1>
-            <p className="mx-auto mt-2 max-w-md text-sm text-brand-mid-grey">
-              {alreadyRegistered ? copy.confirmedUpdated : copy.confirmedBody}{' '}
-              <strong className="text-brand-near-black dark:text-white">{email.trim().toLowerCase()}</strong>.
-            </p>
+          )}
 
-            <div className="mx-auto mt-6 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-brand-border-grey bg-brand-off-white px-4 py-3 text-xs dark:border-[#2a2a2a] dark:bg-[#121212]">
-              <span className="font-semibold">{copy.date}</span>
-              <span className="text-brand-mid-grey">·</span>
-              <span>
-                {copy.confirmedLangLabel}:{' '}
-                <strong className="text-brand-green dark:text-emerald-400">{copy.confirmedLangValue}</strong>
-              </span>
+          {/* Step 3: Confirmation State */}
+          {step === 'confirmed' && (
+            <div className="py-3 text-center">
+              <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#E7F5F2] text-[#006B5E] dark:bg-emerald-950/60 dark:text-emerald-400">
+                <CheckCircle2 className="size-7" />
+              </div>
+              <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[#006B5E] dark:text-emerald-400">
+                {copy.confirmedBadge}
+              </p>
+              <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#122D2B] dark:text-white">
+                {copy.confirmedTitle}
+              </h2>
+              <p className="mx-auto mt-2 max-w-sm text-sm text-[#5E6E6B] dark:text-zinc-400">
+                {alreadyRegistered ? copy.confirmedUpdated : copy.confirmedBody}{' '}
+                <strong className="text-[#122D2B] dark:text-white">{email.trim().toLowerCase()}</strong>.
+              </p>
+
+              <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-[#E4E2DC] bg-[#FAF9F7] px-4 py-3 text-xs dark:border-[#282d2c] dark:bg-[#121514]">
+                <span className="font-bold">{copy.dateChip}</span>
+                <span className="text-[#8B9794]">·</span>
+                <span>
+                  {copy.confirmedLangLabel}:{' '}
+                  <strong className="text-[#006B5E] dark:text-emerald-400">{copy.confirmedLangValue}</strong>
+                </span>
+              </div>
+
+              <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+                <button
+                  type="button"
+                  onClick={() => downloadWebinarIcs(activeLang)}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#006B5E] px-4 text-sm font-bold text-white hover:bg-[#00584D]"
+                >
+                  <Download className="size-4" />
+                  {copy.addCalendar}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void copyShareUrl()}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DCDAD3] bg-white px-4 text-sm font-bold text-[#122D2B] hover:bg-[#F6F5F2] dark:border-[#2e3432] dark:bg-[#1a1f1e] dark:text-white"
+                >
+                  {copied ? <Check className="size-4 text-[#006B5E]" /> : <Copy className="size-4" />}
+                  {copied ? copy.copied : copy.copyLink}
+                </button>
+              </div>
+
+              <p className="mt-6 text-xs text-[#6B7B78] dark:text-zinc-400">
+                {copy.shareTitle}{' '}
+                <Link to="/contractor-signup" className="font-bold text-[#006B5E] underline dark:text-emerald-400">
+                  {copy.backHome}
+                </Link>
+              </p>
             </div>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => downloadWebinarIcs(activeLang)}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-green px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-green/90"
-              >
-                <Download className="size-4" />
-                {copy.addCalendar}
-              </button>
-              <button
-                type="button"
-                onClick={() => void copyShareUrl()}
-                className="inline-flex items-center gap-2 rounded-xl border border-brand-border-grey bg-white px-4 py-2.5 text-sm font-semibold hover:bg-brand-off-white dark:border-[#2c2c2c] dark:bg-[#1a1a1a] dark:hover:bg-[#242424]"
-              >
-                {copied ? <Check className="size-4 text-brand-green" /> : <Copy className="size-4" />}
-                {copied ? copy.copied : copy.copyLink}
-              </button>
-            </div>
-
-            <p className="mt-6 text-xs text-brand-mid-grey">
-              {copy.shareTitle}{' '}
-              <a href="/contractor-signup" className="font-semibold text-brand-green underline dark:text-emerald-400">
-                {copy.backHome}
-              </a>
-            </p>
-          </section>
-        )}
+          )}
+        </div>
       </main>
     </div>
   );

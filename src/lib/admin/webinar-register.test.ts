@@ -12,7 +12,9 @@ import { handler } from '../../../api/_handlers/webinar-register';
 import {
   buildWebinarConfirmationHtml,
   buildWebinarConfirmationText,
+  buildWebinarTeamAlertHtml,
   webinarConfirmationSubject,
+  webinarTeamAlertSubject,
 } from '@/lib/email/webinar-confirmation-html';
 
 function fakeRes() {
@@ -77,8 +79,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('bilingual webinar confirmation email', () => {
-  it('renders localized English and French subject, HTML, and plain text', () => {
+describe('bilingual webinar confirmation & team alert emails', () => {
+  it('renders localized English and French confirmation copy and team alert with running totals', () => {
     expect(webinarConfirmationSubject('en')).toContain('Dec 22, 2026');
     expect(webinarConfirmationSubject('fr')).toContain('22 déc. 2026');
 
@@ -98,28 +100,54 @@ describe('bilingual webinar confirmation email', () => {
 
     const textFr = buildWebinarConfirmationText({ fullName: 'Marie Nguemo', lang: 'fr' });
     expect(textFr).toContain('Langue enregistrée : Français');
+
+    expect(webinarTeamAlertSubject({ fullName: 'Marie Nguemo', lang: 'fr', role: 'Builder' }))
+      .toContain('FR');
+    const alertHtml = buildWebinarTeamAlertHtml({
+      fullName: 'Marie Nguemo',
+      email: 'marie@btp.cm',
+      whatsappPhone: '+237 670 000 002',
+      city: 'Douala',
+      role: 'Builder',
+      lang: 'fr',
+      totalCount: 12,
+      enCount: 7,
+      frCount: 5,
+    });
+    expect(alertHtml).toContain('Running total: 12 registered (7 EN · 5 FR)');
+    expect(alertHtml).toContain('https://www.tryjalla.com/admin/webinar');
   });
 });
 
 describe('webinar-register API handler', () => {
-  it('rejects missing language, short name, or invalid email', async () => {
-    const res1 = fakeRes();
-    await handler({ method: 'POST', body: { fullName: 'Jean', email: 'jean@cm.co' } }, res1);
-    expect(res1.statusCode).toBe(400);
-    expect(res1.body.error).toBe('invalid_language');
+  it('validates language and all 5 required registration fields', async () => {
+    const baseValid = {
+      preferredLang: 'en',
+      fullName: 'Jean Paul',
+      whatsappPhone: '+237 670 000 001',
+      email: 'jean@cm.co',
+      city: 'Douala',
+      specialty: 'Contractor',
+    };
 
-    const res2 = fakeRes();
-    await handler({ method: 'POST', body: { preferredLang: 'fr', fullName: 'J', email: 'jean@cm.co' } }, res2);
-    expect(res2.statusCode).toBe(400);
-    expect(res2.body.error).toBe('name_required');
+    const cases: [Record<string, unknown>, string][] = [
+      [{ ...baseValid, preferredLang: '' }, 'invalid_language'],
+      [{ ...baseValid, fullName: 'J' }, 'name_required'],
+      [{ ...baseValid, whatsappPhone: '123' }, 'phone_required'],
+      [{ ...baseValid, email: 'not-an-email' }, 'invalid_email'],
+      [{ ...baseValid, city: '' }, 'city_required'],
+      [{ ...baseValid, specialty: '' }, 'role_required'],
+    ];
 
-    const res3 = fakeRes();
-    await handler({ method: 'POST', body: { preferredLang: 'en', fullName: 'Jean Paul', email: 'not-an-email' } }, res3);
-    expect(res3.statusCode).toBe(400);
-    expect(res3.body.error).toBe('invalid_email');
+    for (const [body, expectedError] of cases) {
+      const res = fakeRes();
+      await handler({ method: 'POST', body }, res);
+      expect(res.statusCode).toBe(400);
+      expect(res.body.error).toBe(expectedError);
+    }
   });
 
-  it('registers a French contractor, sends a French confirmation email, and stays idempotent on repeat submit', async () => {
+  it('registers a French contractor, sends registrant confirmation + team alert, and stays idempotent on repeat submit', async () => {
     const db = fakeWebinarDb();
     h.getSupabaseAdmin.mockReturnValue(db);
 
@@ -132,44 +160,65 @@ describe('webinar-register API handler', () => {
         email: 'JP.Kamga@Example.CM',
         whatsappPhone: '+237 670 000 001',
         city: 'Douala',
-        companyName: 'Kamga BTP',
+        specialty: 'Contractor',
         utmSource: 'whatsapp',
       },
     }, res1);
 
     expect(res1.statusCode).toBe(200);
-    expect(res1.body).toMatchObject({ ok: true, alreadyRegistered: false, emailSent: true, lang: 'fr' });
+    expect(res1.body).toMatchObject({
+      ok: true,
+      alreadyRegistered: false,
+      emailSent: true,
+      teamNotified: true,
+      lang: 'fr',
+    });
     expect(db.rows).toHaveLength(1);
     expect(db.rows[0]).toMatchObject({
       preferred_lang: 'fr',
       email: 'jp.kamga@example.cm',
       city: 'Douala',
+      specialty: 'Contractor',
       utm_source: 'whatsapp',
       confirmation_email_id: 'resend_webinar_1',
     });
-    expect(h.sendViaResend).toHaveBeenCalledOnce();
+    // 1st send: French confirmation to registrant; 2nd & 3rd sends: alerts to partner@ & contact@
+    expect(h.sendViaResend).toHaveBeenCalledTimes(3);
     expect(h.sendViaResend.mock.calls[0][0]).toMatchObject({
       to: 'jp.kamga@example.cm',
       idempotencyKey: 'webinar/contractors-2026-12-22/jp.kamga@example.cm',
     });
+    expect(h.sendViaResend.mock.calls.slice(1).map(c => c[0].to)).toEqual([
+      'partner@tryjalla.com',
+      'contact@tryjalla.com',
+    ]);
+    expect(h.sendViaResend.mock.calls[1][0].replyTo).toBe('jp.kamga@example.cm');
 
-    // Re-submitting updates language/details without duplicating the row or resending confirmation email.
+    // Re-submitting updates language/details without duplicating rows or resending emails.
     const res2 = fakeRes();
     await handler({
       method: 'POST',
       body: {
         preferredLang: 'en',
         fullName: 'Jean-Paul Kamga',
+        whatsappPhone: '+237 670 000 001',
         email: 'jp.kamga@example.cm',
         city: 'Yaoundé',
+        specialty: 'Project Manager',
       },
     }, res2);
 
     expect(res2.statusCode).toBe(200);
-    expect(res2.body).toMatchObject({ ok: true, alreadyRegistered: true, emailSent: true, lang: 'en' });
+    expect(res2.body).toMatchObject({
+      ok: true,
+      alreadyRegistered: true,
+      emailSent: true,
+      teamNotified: false,
+      lang: 'en',
+    });
     expect(db.rows).toHaveLength(1);
-    expect(db.rows[0]).toMatchObject({ preferred_lang: 'en', city: 'Yaoundé' });
-    expect(h.sendViaResend).toHaveBeenCalledOnce();
+    expect(db.rows[0]).toMatchObject({ preferred_lang: 'en', city: 'Yaoundé', specialty: 'Project Manager' });
+    expect(h.sendViaResend).toHaveBeenCalledTimes(3);
   });
 
   it('silently ignores honeypot bot submissions without saving or emailing', async () => {
@@ -182,7 +231,10 @@ describe('webinar-register API handler', () => {
       body: {
         preferredLang: 'en',
         fullName: 'Spam Bot',
+        whatsappPhone: '+237 670 000 000',
         email: 'bot@spam.test',
+        city: 'Douala',
+        specialty: 'Contractor',
         website: 'https://spam.example',
       },
     }, res);

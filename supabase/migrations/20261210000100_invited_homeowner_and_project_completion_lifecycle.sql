@@ -22,11 +22,17 @@
 
 BEGIN;
 
--- 1. Ensure `cl_signup` explicitly stops on `invitation_accepted` as well as `project_created`.
+-- 1. Ensure `cl_signup` and `cs_onboarded` explicitly stop on `invitation_accepted`
+--    so neither invited homeowners nor invited contractors get "create your first project" prompts.
 UPDATE public.lifecycle_sequences
    SET exit_events = ARRAY['project_created', 'invitation_accepted']::text[],
        updated_at = now()
  WHERE key = 'cl_signup';
+
+UPDATE public.lifecycle_sequences
+   SET exit_events = ARRAY['project_created', 'no_active_project_selected', 'invitation_accepted']::text[],
+       updated_at = now()
+ WHERE key = 'cs_onboarded';
 
 -- 2. Seed the post-project completion congratulations & next-build sequence (EN + FR).
 INSERT INTO public.lifecycle_sequences (
@@ -163,7 +169,9 @@ BEGIN
     IF v_uid IS NULL THEN v_kind := 'suppress'; v_reason := 'account_unavailable';
     ELSIF v_intent IS NOT NULL THEN v_kind := 'complete'; v_reason := 'onboarding_completed'; END IF;
   ELSIF v_seq = 'cs_onboarded' THEN
-    IF EXISTS(SELECT 1 FROM public.projects WHERE user_id = v_uid) THEN v_kind := 'complete'; v_reason := 'project_created';
+    IF EXISTS(SELECT 1 FROM public.projects WHERE user_id = v_uid)
+      OR EXISTS(SELECT 1 FROM public.contractor_invites WHERE contractor_user_id = v_uid AND status = 'accepted')
+    THEN v_kind := 'complete'; v_reason := 'project_created';
     ELSIF v_intent = 'no_client' THEN v_kind := 'suppress'; v_reason := 'no_active_project_selected'; END IF;
   ELSIF v_seq = 'cl_signup' THEN
     -- Exit immediately (even before Step 1) if the homeowner already owns a project

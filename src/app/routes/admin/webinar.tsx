@@ -51,12 +51,11 @@ function csvEscape(value: string | null | undefined): string {
 function downloadRegistrationsCsv(rows: WebinarRegistration[]) {
   const headers = [
     'Name',
-    'Email',
+    'Role',
     'Language',
-    'WhatsApp',
-    'City',
-    'Company / Trade',
-    'Biggest Challenge',
+    'Phone / WhatsApp',
+    'Email',
+    'City / Location',
     'Source',
     'Confirmation Sent',
     'Registered At',
@@ -66,12 +65,11 @@ function downloadRegistrationsCsv(rows: WebinarRegistration[]) {
     ...rows.map(r =>
       [
         r.full_name,
-        r.email,
+        r.specialty ?? r.company_name ?? '',
         r.preferred_lang.toUpperCase(),
         r.whatsapp_phone ?? '',
+        r.email,
         r.city ?? '',
-        r.company_name ?? '',
-        r.biggest_challenge ?? '',
         r.utm_source ?? 'direct',
         r.confirmation_email_sent_at ? 'Yes' : 'No',
         r.created_at,
@@ -144,6 +142,7 @@ export default function AdminWebinar() {
         r.full_name.toLowerCase().includes(q) ||
         r.email.toLowerCase().includes(q) ||
         (r.city ?? '').toLowerCase().includes(q) ||
+        (r.specialty ?? '').toLowerCase().includes(q) ||
         (r.company_name ?? '').toLowerCase().includes(q) ||
         (r.whatsapp_phone ?? '').toLowerCase().includes(q)
       );
@@ -343,10 +342,10 @@ export default function AdminWebinar() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-brand-border-grey text-xs uppercase text-brand-mid-grey dark:border-[#2a2a2a]">
               <tr>
-                <th className="p-3">Contractor</th>
+                <th className="p-3">Registrant</th>
+                <th className="p-3">Role</th>
                 <th className="p-3">Lang</th>
-                <th className="p-3">WhatsApp &amp; City</th>
-                <th className="p-3">Challenge / Notes</th>
+                <th className="p-3">Phone / WhatsApp &amp; City</th>
                 <th className="p-3">Source</th>
                 <th className="p-3">Registered</th>
                 <th className="p-3 text-right">Actions</th>
@@ -358,7 +357,9 @@ export default function AdminWebinar() {
                   <td className="p-3">
                     <p className="font-semibold text-brand-near-black dark:text-white">{r.full_name}</p>
                     <p className="text-xs text-brand-mid-grey">{r.email}</p>
-                    {r.company_name && <p className="mt-0.5 text-xs text-brand-mid-grey">{r.company_name}</p>}
+                  </td>
+                  <td className="p-3 text-xs font-medium text-brand-near-black dark:text-white">
+                    {r.specialty || r.company_name || '—'}
                   </td>
                   <td className="p-3">
                     <span
@@ -375,9 +376,6 @@ export default function AdminWebinar() {
                   <td className="p-3 text-xs">
                     <p>{r.whatsapp_phone || '—'}</p>
                     <p className="text-brand-mid-grey">{r.city || '—'}</p>
-                  </td>
-                  <td className="max-w-xs p-3 text-xs text-brand-mid-grey">
-                    {r.biggest_challenge || '—'}
                   </td>
                   <td className="p-3 text-xs text-brand-mid-grey">
                     {r.utm_source || 'direct'}

@@ -44,7 +44,7 @@ export async function enrollBroadcastRecipientsIntoLifecycle(
   const ids = recipients.map(r => r.id);
   const recipientEmails = [...new Set(recipients.map(r => r.email.trim().toLowerCase()).filter(Boolean))];
 
-  const [rolesRes, onboardingRes, ownedProjectsRes, viewerRes, contractorInvitesRes, pendingViewerByEmailRes] = await Promise.all([
+  const [rolesRes, onboardingRes, ownedProjectsRes, viewerRes, contractorInvitesRes, pendingViewerByEmailRes, pendingContractorInviteByEmailRes] = await Promise.all([
     svc.from('user_roles').select('user_id, role').in('user_id', ids),
     svc.from('contractor_onboarding').select('user_id, client_intent').in('user_id', ids),
     svc.from('projects').select('id, user_id, name, status').in('user_id', ids).in('status', ['active', 'draft']).order('created_at', { ascending: false }),
@@ -52,6 +52,9 @@ export async function enrollBroadcastRecipientsIntoLifecycle(
     svc.from('contractor_invites').select('contractor_user_id, project_id, status, is_primary').in('contractor_user_id', ids).eq('status', 'accepted'),
     recipientEmails.length > 0
       ? svc.from('project_viewers').select('email, is_client, revoked_at').in('email', recipientEmails).eq('is_client', true).is('revoked_at', null)
+      : Promise.resolve({ data: [] }),
+    recipientEmails.length > 0
+      ? svc.from('contractor_invites').select('email, status').in('email', recipientEmails).in('status', ['pending', 'accepted'])
       : Promise.resolve({ data: [] }),
   ]);
 
@@ -86,6 +89,11 @@ export async function enrollBroadcastRecipientsIntoLifecycle(
   for (const row of (pendingViewerByEmailRes.data ?? []) as { email?: string | null }[]) {
     const email = (row.email ?? '').trim().toLowerCase();
     if (email) invitedViewerEmails.add(email);
+  }
+  const invitedContractorEmails = new Set<string>();
+  for (const row of (pendingContractorInviteByEmailRes.data ?? []) as { email?: string | null }[]) {
+    const email = (row.email ?? '').trim().toLowerCase();
+    if (email) invitedContractorEmails.add(email);
   }
 
   const primaryProjectsByContractor = new Map<string, Set<string>>();
@@ -141,8 +149,12 @@ export async function enrollBroadcastRecipientsIntoLifecycle(
     if (isContractor) {
       const hasOnboarding = onboardingByUser.has(rec.id);
       const clientIntent = onboardingByUser.get(rec.id) ?? null;
+      const emailKey = rec.email.trim().toLowerCase();
 
-      if (!hasOnboarding) {
+      if (invitedContractorEmails.has(emailKey)) {
+        skipped++;
+        continue;
+      } else if (!hasOnboarding) {
         event = 'user_signup';
         fields = {
           user_id: rec.id,

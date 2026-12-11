@@ -127,3 +127,67 @@ export function buildWebinarConfirmationText(input: WebinarConfirmationInput): s
     `Explore Groundwork: ${base}/contractor-signup`,
   ].join('\n');
 }
+
+export interface WebinarTeamAlertInput {
+  fullName: string;
+  email: string;
+  whatsappPhone: string;
+  city: string;
+  role: string;
+  lang: 'en' | 'fr';
+  utmSource?: string | null;
+  totalCount?: number;
+  enCount?: number;
+  frCount?: number;
+  site?: string;
+}
+
+export function webinarTeamAlertSubject(input: Pick<WebinarTeamAlertInput, 'fullName' | 'lang' | 'role'>): string {
+  return `New Webinar Registration (${input.lang.toUpperCase()}) — ${input.fullName} · ${input.role}`;
+}
+
+export function buildWebinarTeamAlertHtml(input: WebinarTeamAlertInput): string {
+  const base = (input.site || siteUrl()).replace(/\/+$/, '');
+  const totalsRow =
+    typeof input.totalCount === 'number'
+      ? `<p style="margin:14px 0 0;font-size:13px;color:#0f5132;font-weight:600;">Running total: ${input.totalCount} registered (${input.enCount ?? 0} EN · ${input.frCount ?? 0} FR)</p>`
+      : '';
+
+  const inner = `
+    <p style="margin:0 0 12px;font-size:15px;color:#111;font-weight:600;">New Dec 22 Contractor Webinar Registration</p>
+    <div style="margin:14px 0;padding:16px 18px;background:#f7faf8;border:1px solid #dce9e2;border-radius:12px;font-size:14px;color:#111;line-height:1.6;">
+      <p style="margin:0 0 4px;"><strong>Name:</strong> ${esc(input.fullName)}</p>
+      <p style="margin:0 0 4px;"><strong>Language:</strong> ${input.lang === 'fr' ? 'Français (FR)' : 'English (EN)'}</p>
+      <p style="margin:0 0 4px;"><strong>Role:</strong> ${esc(input.role)}</p>
+      <p style="margin:0 0 4px;"><strong>Phone / WhatsApp:</strong> ${esc(input.whatsappPhone)}</p>
+      <p style="margin:0 0 4px;"><strong>Email:</strong> ${esc(input.email)}</p>
+      <p style="margin:0 0 4px;"><strong>City / Location:</strong> ${esc(input.city)}</p>
+      <p style="margin:0;"><strong>Source:</strong> ${esc(input.utmSource || 'direct')}</p>
+      ${totalsRow}
+    </div>
+    <div style="margin:16px 0 0;">
+      ${primaryButton(esc(`${base}/admin/webinar`), 'Open Webinar Registrations')}
+    </div>
+  `;
+  return emailShell('en', inner);
+}
+
+export function buildWebinarTeamAlertText(input: WebinarTeamAlertInput): string {
+  const base = (input.site || siteUrl()).replace(/\/+$/, '');
+  const lines = [
+    'New Dec 22 Contractor Webinar Registration',
+    '',
+    `Name: ${input.fullName}`,
+    `Language: ${input.lang.toUpperCase()}`,
+    `Role: ${input.role}`,
+    `Phone / WhatsApp: ${input.whatsappPhone}`,
+    `Email: ${input.email}`,
+    `City / Location: ${input.city}`,
+    `Source: ${input.utmSource || 'direct'}`,
+  ];
+  if (typeof input.totalCount === 'number') {
+    lines.push(`Running total: ${input.totalCount} (${input.enCount ?? 0} EN / ${input.frCount ?? 0} FR)`);
+  }
+  lines.push('', `View all registrations: ${base}/admin/webinar`);
+  return lines.join('\n');
+}
