@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useForceLight } from "@/hooks/useForceLight";
 import { useHomePath } from "@/lib/auth/home-path";
 import { isNativeApp } from "@/lib/mobile/runtime";
+import { WebinarPromoPopup } from "@/components/webinar/WebinarPromoPopup";
 
 // Lazy-load the marketing landing page so native iOS/Android apps never parse
 // or render marketing hero/carousel code on launch.
@@ -32,6 +33,7 @@ function WebLanding() {
       }
     >
       <LandingPage />
+      {!loading && !session ? <WebinarPromoPopup /> : null}
     </Suspense>
   );
 }

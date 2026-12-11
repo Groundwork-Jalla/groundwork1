@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import { DEFAULT_WEBINAR_SLUG } from '@/lib/email/webinar-confirmation-html';
+import { WebinarCountdown } from '@/components/webinar/WebinarCountdown';
 import { cn } from '@/lib/utils';
 
 type WebinarLang = 'en' | 'fr';
@@ -83,6 +84,9 @@ const COPY = {
     copyLink: 'Copy registration link',
     copied: 'Link copied!',
     backHome: 'Explore Groundwork',
+    backToSite: 'Back to tryjalla.com',
+    footerLeft: 'Groundwork by Jalla · Live Contractor Session',
+    privacy: 'Privacy',
   },
   fr: {
     livePillDesktop: 'Session en direct · 22 déc.',
@@ -139,6 +143,9 @@ const COPY = {
     copyLink: 'Copier le lien d’inscription',
     copied: 'Lien copié !',
     backHome: 'Découvrir Groundwork',
+    backToSite: 'Retour sur tryjalla.com',
+    footerLeft: 'Groundwork par Jalla · Session Entrepreneurs',
+    privacy: 'Confidentialité',
   },
 } as const;
 
@@ -177,7 +184,7 @@ function downloadWebinarIcs(lang: WebinarLang) {
 }
 
 const inputCls =
-  'w-full h-11 rounded-xl border-[1.5px] border-[#DCDAD3] bg-white px-3.5 text-base sm:text-[13.5px] text-[#122D2B] placeholder:text-[#8B9794] outline-none transition focus:border-[#006B5E] focus:bg-[#FCFEFD] focus:ring-2 focus:ring-[#006B5E]/15 dark:border-[#2e3432] dark:bg-[#141716] dark:text-white dark:placeholder:text-zinc-500';
+  'w-full h-12 rounded-xl border-[1.5px] border-[#DCDAD3] bg-white px-4 text-base sm:text-[14.5px] text-[#122D2B] placeholder:text-[#8B9794] outline-none transition focus:border-[#006B5E] focus:bg-[#FCFEFD] focus:ring-2 focus:ring-[#006B5E]/15 dark:border-[#2c3331] dark:bg-[#171c1b] dark:text-white dark:placeholder:text-zinc-500 dark:focus:border-emerald-500';
 
 export default function WebinarPage() {
   const [searchParams] = useSearchParams();
@@ -308,9 +315,9 @@ export default function WebinarPage() {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-[#FAF9F7] text-[#122D2B] lg:grid-cols-[1.12fr_0.88fr] dark:bg-[#0e1110] dark:text-white">
+    <div className="grid min-h-screen grid-cols-1 bg-[#F6F5F2] text-[#122D2B] lg:grid-cols-[1.04fr_0.96fr] lg:bg-white dark:bg-[#0c100f] dark:text-white dark:lg:bg-[#0f1312]">
       {/* Left Split Hero (Full-Bleed Banner on Mobile) */}
-      <section className="relative flex min-h-[330px] flex-col justify-between overflow-hidden bg-[#0F2422] px-5 py-5 sm:px-8 sm:py-7 lg:min-h-screen lg:px-11 lg:py-9">
+      <section className="relative flex min-h-[330px] flex-col justify-between overflow-hidden bg-[#0F2422] px-5 py-5 sm:px-8 sm:py-7 lg:min-h-screen lg:px-12 lg:py-10">
         <img
           src="/images/webinar-contractors-hero.jpg"
           alt="Construction professionals reviewing building plans on site"
@@ -375,17 +382,38 @@ export default function WebinarPage() {
         </div>
       </section>
 
-      {/* Right Interactive Registration Panel */}
-      <main className="relative z-20 -mt-4 flex flex-col justify-center px-4 pb-10 sm:px-6 lg:mt-0 lg:px-12 lg:py-12">
-        <div className="mx-auto w-full max-w-[480px] rounded-[22px] border border-[#E4E2DC] bg-white p-5 shadow-[0_18px_44px_rgba(18,45,43,0.08)] sm:p-8 dark:border-[#242928] dark:bg-[#151918]">
+      {/* Right Interactive Registration Panel (Frameless Architectural Column on Desktop) */}
+      <main className="relative z-20 -mt-4 flex flex-col justify-between px-4 pb-10 sm:px-6 lg:mt-0 lg:min-h-screen lg:border-l lg:border-[#ECEAE4] lg:bg-white lg:px-14 lg:py-9 xl:px-20 dark:lg:border-[#1e2422] dark:lg:bg-[#0f1312]">
+        {/* Desktop Top Navigation Bar */}
+        <div className="hidden items-center justify-between lg:flex">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#5E6E6B] transition hover:text-[#122D2B] dark:text-zinc-400 dark:hover:text-white"
+          >
+            <ArrowLeft className="size-4" />
+            {copy.backToSite}
+          </Link>
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#E2E5E2] bg-[#F7F8F7] px-3.5 py-1.5 text-xs font-bold text-[#122D2B] dark:border-[#27302d] dark:bg-[#171c1b] dark:text-zinc-200">
+            <Calendar className="size-3.5 text-[#006B5E] dark:text-emerald-400" />
+            {copy.dateChip} · {copy.step1Free}
+          </span>
+        </div>
+
+        {/* Main Form Container: Rounded Sheet on Mobile, Frameless Spacious Column on Desktop */}
+        <div className="mx-auto w-full max-w-[540px] max-lg:rounded-[22px] max-lg:border max-lg:border-[#E4E2DC] max-lg:bg-white max-lg:p-5 max-lg:shadow-[0_18px_44px_rgba(18,45,43,0.08)] sm:max-lg:p-8 max-lg:dark:border-[#242928] max-lg:dark:bg-[#151918] lg:my-auto lg:py-8">
+          {/* Live Countdown Timer (Steps 1 & 2) */}
+          {step !== 'confirmed' && (
+            <WebinarCountdown lang={activeLang} size="md" className="mb-7" />
+          )}
+
           {/* Step 1: Preferred Language Picker */}
           {step === 'language' && (
             <div>
-              <div className="mb-5 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center rounded-full bg-[#E7F5F2] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#006B5E] dark:bg-emerald-950/60 dark:text-emerald-300">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center rounded-full bg-[#E7F5F2] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#006B5E] dark:bg-emerald-950/70 dark:text-emerald-300">
                   {copy.step1Pill}
                 </span>
-                <span className="text-xs font-semibold text-[#6B7B78] dark:text-zinc-400">
+                <span className="text-xs font-semibold text-[#6B7B78] lg:hidden dark:text-zinc-400">
                   {copy.step1Free}
                 </span>
               </div>
@@ -400,18 +428,18 @@ export default function WebinarPage() {
                 </span>
               </div>
 
-              <h2 className="text-[22px] font-extrabold tracking-tight text-[#122D2B] sm:text-[25px] dark:text-white">
+              <h2 className="text-[24px] font-extrabold tracking-tight text-[#122D2B] sm:text-[28px] lg:text-[32px] lg:leading-[1.15] dark:text-white">
                 {copy.step1Title}
               </h2>
-              <p className="mt-1 text-base font-semibold text-[#5F6E6B] dark:text-zinc-400">
+              <p className="mt-1.5 text-base font-semibold text-[#5F6E6B] lg:text-[17px] dark:text-zinc-400">
                 {copy.step1SubBi}
               </p>
-              <p className="mt-2.5 text-[13px] leading-relaxed text-[#637370] dark:text-zinc-400">
+              <p className="mt-3 text-[13.5px] leading-relaxed text-[#637370] lg:text-[14.5px] dark:text-zinc-400">
                 {copy.step1Hint}
               </p>
 
               <div
-                className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                className="mt-7 grid grid-cols-1 gap-3.5 sm:grid-cols-2"
                 role="radiogroup"
                 aria-label="Preferred webinar language"
               >
@@ -438,19 +466,19 @@ export default function WebinarPage() {
                       aria-checked={active}
                       onClick={() => handleSelectLanguage(opt.id)}
                       className={cn(
-                        'flex flex-col items-start rounded-2xl border-2 p-4 text-left transition-all',
+                        'flex flex-col items-start rounded-2xl border-2 p-5 text-left transition-all',
                         active
-                          ? 'border-[#006B5E] bg-[#F1FAF8] ring-4 ring-[#006B5E]/10 dark:border-emerald-500 dark:bg-emerald-950/30'
-                          : 'border-[#E4E2DC] bg-white hover:border-[#006B5E]/50 dark:border-[#2a2f2e] dark:bg-[#1a1f1e]',
+                          ? 'border-[#006B5E] bg-[#F1FAF8] ring-4 ring-[#006B5E]/10 dark:border-emerald-500 dark:bg-emerald-950/35'
+                          : 'border-[#E2E5E2] bg-white hover:border-[#006B5E]/60 dark:border-[#2a312f] dark:bg-[#171c1b] dark:hover:border-emerald-500/60',
                       )}
                     >
                       <div className="flex w-full items-center justify-between">
                         <span
                           className={cn(
-                            'rounded-lg px-2.5 py-1 text-[11px] font-extrabold tracking-wider',
+                            'rounded-lg px-2.5 py-1 text-xs font-extrabold tracking-wider',
                             active
-                              ? 'bg-[#D9EFEA] text-[#006B5E] dark:bg-emerald-900/60 dark:text-emerald-300'
-                              : 'bg-[#F2F1ED] text-[#122D2B] dark:bg-[#262c2b] dark:text-zinc-200',
+                              ? 'bg-[#D9EFEA] text-[#006B5E] dark:bg-emerald-900/70 dark:text-emerald-300'
+                              : 'bg-[#F2F1ED] text-[#122D2B] dark:bg-[#242b29] dark:text-zinc-200',
                           )}
                         >
                           {opt.tag}
@@ -466,10 +494,10 @@ export default function WebinarPage() {
                           {active && <Check className="size-3 stroke-[3]" />}
                         </span>
                       </div>
-                      <span className="mt-3.5 text-[17px] font-extrabold text-[#122D2B] dark:text-white">
+                      <span className="mt-4 text-[19px] font-extrabold text-[#122D2B] dark:text-white">
                         {opt.title}
                       </span>
-                      <span className="mt-1 text-xs leading-snug text-[#5E6E6B] dark:text-zinc-400">
+                      <span className="mt-1.5 text-[13px] leading-snug text-[#5E6E6B] dark:text-zinc-400">
                         {opt.desc}
                       </span>
                     </button>
@@ -481,7 +509,7 @@ export default function WebinarPage() {
                 type="button"
                 disabled={!selectedLang}
                 onClick={handleContinueFromLanguage}
-                className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[13px] bg-[#006B5E] px-5 text-[14.5px] font-bold text-white shadow-[0_8px_20px_rgba(0,107,94,0.24)] transition hover:bg-[#00584D] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+                className="mt-7 inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#006B5E] px-6 text-[15px] font-bold text-white shadow-[0_8px_22px_rgba(0,107,94,0.26)] transition hover:bg-[#00584D] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
               >
                 <span>
                   {selectedLang === 'fr'
@@ -493,7 +521,7 @@ export default function WebinarPage() {
                 <ArrowRight className="size-4" />
               </button>
 
-              <p className="mt-3.5 text-center text-[11.5px] text-[#6B7B78] dark:text-zinc-400">
+              <p className="mt-4 text-center text-xs text-[#6B7B78] dark:text-zinc-400">
                 {copy.step1Foot}
               </p>
             </div>
@@ -511,7 +539,7 @@ export default function WebinarPage() {
                   <ArrowLeft className="size-3.5" />
                   {copy.changeLang} ({activeLang.toUpperCase()})
                 </button>
-                <span className="inline-flex items-center rounded-full bg-[#E7F5F2] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#006B5E] dark:bg-emerald-950/60 dark:text-emerald-300">
+                <span className="inline-flex items-center rounded-full bg-[#E7F5F2] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#006B5E] dark:bg-emerald-950/70 dark:text-emerald-300">
                   {copy.step2Pill}
                 </span>
               </div>
@@ -526,14 +554,14 @@ export default function WebinarPage() {
                 </span>
               </div>
 
-              <h2 className="text-[22px] font-extrabold tracking-tight text-[#122D2B] sm:text-[25px] dark:text-white">
+              <h2 className="text-[24px] font-extrabold tracking-tight text-[#122D2B] sm:text-[28px] lg:text-[32px] lg:leading-[1.15] dark:text-white">
                 {copy.formTitle}
               </h2>
-              <p className="mt-1.5 text-[13px] text-[#637370] dark:text-zinc-400">
+              <p className="mt-1.5 text-[13.5px] text-[#637370] lg:text-[14.5px] dark:text-zinc-400">
                 {copy.formHint}
               </p>
 
-              <form onSubmit={handleSubmit} className="mt-5 space-y-3.5" noValidate>
+              <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
                 {/* Hidden honeypot for spam bots */}
                 <div className="sr-only" aria-hidden="true">
                   <label htmlFor="webinar-website">Website</label>
@@ -667,14 +695,14 @@ export default function WebinarPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="mt-2 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[13px] bg-[#006B5E] px-5 text-[14.5px] font-bold text-white shadow-[0_8px_20px_rgba(0,107,94,0.24)] transition hover:bg-[#00584D] disabled:opacity-50"
+                  className="mt-2 inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#006B5E] px-6 text-[15px] font-bold text-white shadow-[0_8px_22px_rgba(0,107,94,0.26)] transition hover:bg-[#00584D] disabled:opacity-50"
                 >
                   {submitting ? <Loader2 className="size-4 animate-spin" /> : null}
                   <span>{submitting ? copy.submitting : copy.submit}</span>
                   {!submitting && <ArrowRight className="size-4" />}
                 </button>
 
-                <p className="pt-1 text-center text-[11.5px] text-[#6B7B78] dark:text-zinc-400">
+                <p className="pt-1 text-center text-xs text-[#6B7B78] dark:text-zinc-400">
                   {copy.formFoot}
                 </p>
               </form>
@@ -690,15 +718,15 @@ export default function WebinarPage() {
               <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[#006B5E] dark:text-emerald-400">
                 {copy.confirmedBadge}
               </p>
-              <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#122D2B] dark:text-white">
+              <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#122D2B] lg:text-[28px] dark:text-white">
                 {copy.confirmedTitle}
               </h2>
-              <p className="mx-auto mt-2 max-w-sm text-sm text-[#5E6E6B] dark:text-zinc-400">
+              <p className="mx-auto mt-2 max-w-md text-sm text-[#5E6E6B] dark:text-zinc-400">
                 {alreadyRegistered ? copy.confirmedUpdated : copy.confirmedBody}{' '}
                 <strong className="text-[#122D2B] dark:text-white">{email.trim().toLowerCase()}</strong>.
               </p>
 
-              <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-[#E4E2DC] bg-[#FAF9F7] px-4 py-3 text-xs dark:border-[#282d2c] dark:bg-[#121514]">
+              <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-[#E4E2DC] bg-[#FAF9F7] px-4 py-3 text-xs dark:border-[#282d2c] dark:bg-[#171c1b]">
                 <span className="font-bold">{copy.dateChip}</span>
                 <span className="text-[#8B9794]">·</span>
                 <span>
@@ -707,11 +735,15 @@ export default function WebinarPage() {
                 </span>
               </div>
 
+              <div className="mx-auto mt-5 max-w-sm">
+                <WebinarCountdown lang={activeLang} size="sm" />
+              </div>
+
               <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
                 <button
                   type="button"
                   onClick={() => downloadWebinarIcs(activeLang)}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#006B5E] px-4 text-sm font-bold text-white hover:bg-[#00584D]"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#006B5E] px-5 text-sm font-bold text-white hover:bg-[#00584D]"
                 >
                   <Download className="size-4" />
                   {copy.addCalendar}
@@ -719,7 +751,7 @@ export default function WebinarPage() {
                 <button
                   type="button"
                   onClick={() => void copyShareUrl()}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#DCDAD3] bg-white px-4 text-sm font-bold text-[#122D2B] hover:bg-[#F6F5F2] dark:border-[#2e3432] dark:bg-[#1a1f1e] dark:text-white"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#DCDAD3] bg-white px-5 text-sm font-bold text-[#122D2B] hover:bg-[#F6F5F2] dark:border-[#2e3432] dark:bg-[#171c1b] dark:text-white"
                 >
                   {copied ? <Check className="size-4 text-[#006B5E]" /> : <Copy className="size-4" />}
                   {copied ? copy.copied : copy.copyLink}
@@ -735,6 +767,19 @@ export default function WebinarPage() {
             </div>
           )}
         </div>
+
+        {/* Desktop Anchored Footer */}
+        <footer className="hidden items-center justify-between border-t border-[#ECEAE4] pt-5 text-xs text-[#72827F] lg:flex dark:border-[#1e2422] dark:text-zinc-500">
+          <span>{copy.footerLeft}</span>
+          <div className="flex items-center gap-4">
+            <Link to="/privacy" className="transition hover:text-[#122D2B] dark:hover:text-zinc-300">
+              {copy.privacy}
+            </Link>
+            <Link to="/" className="font-semibold text-[#006B5E] transition hover:underline dark:text-emerald-400">
+              tryjalla.com
+            </Link>
+          </div>
+        </footer>
       </main>
     </div>
   );

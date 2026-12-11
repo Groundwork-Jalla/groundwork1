@@ -16,6 +16,11 @@ import {
   webinarConfirmationSubject,
   webinarTeamAlertSubject,
 } from '@/lib/email/webinar-confirmation-html';
+import {
+  WEBINAR_END_MS,
+  WEBINAR_TARGET_MS,
+  getCountdownParts,
+} from '@/components/webinar/WebinarCountdown';
 
 function fakeRes() {
   let code = 200;
@@ -243,5 +248,34 @@ describe('webinar-register API handler', () => {
     expect(res.body).toMatchObject({ ok: true, emailSent: false });
     expect(db.rows).toHaveLength(0);
     expect(h.sendViaResend).not.toHaveBeenCalled();
+  });
+});
+
+describe('getCountdownParts', () => {
+  it('computes upcoming days/hours/minutes/seconds, live window, and ended cutoff', () => {
+    const before = WEBINAR_TARGET_MS - (2 * 86_400 + 3 * 3_600 + 15 * 60 + 42) * 1000;
+    expect(getCountdownParts(before)).toEqual({
+      days: 2,
+      hours: 3,
+      minutes: 15,
+      seconds: 42,
+      status: 'upcoming',
+    });
+
+    expect(getCountdownParts(WEBINAR_TARGET_MS + 30 * 60 * 1000)).toEqual({
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      status: 'live',
+    });
+
+    expect(getCountdownParts(WEBINAR_END_MS + 1000)).toEqual({
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      status: 'ended',
+    });
   });
 });
