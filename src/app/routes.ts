@@ -174,6 +174,7 @@ export default [
     // The partner worklist (145). Separate from the counters on the records page:
     // one says where the funnel leaks, the other says who to ring.
     route("admin/partners",      "routes/admin/partner-pipeline.tsx"),
+    route("admin/suppliers",     "routes/admin/suppliers.tsx"),
     route("admin/verifiers",     "routes/admin/verifiers.tsx"),
     // Path is fixed: api/ghl/contractor.ts writes /admin/applications/:id into
     // every CRM record as `application_url`.

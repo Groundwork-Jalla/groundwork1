@@ -40,7 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? (isFr ? 'Staff · Conciergerie Fournisseur' : 'Staff · Supplier Concierge')
       : isFr
         ? 'Portail Partenaire Fournisseur'
-        : 'Supplier Partner Portal';
+        : 'Supplier Portal';
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex min-h-[42px] items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold transition-all ${

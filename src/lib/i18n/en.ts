@@ -5240,6 +5240,7 @@ export const en = {
     inspections:         'Inspections',
     tasks:               'Tasks',
     clients:             'Homeowners',
+    suppliers:           'Suppliers',
     verifiers:          'Verifiers',
     siteManagers:        'Site Managers',
     agents:              'Agents',

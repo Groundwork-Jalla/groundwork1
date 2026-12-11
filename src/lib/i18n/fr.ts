@@ -5159,6 +5159,7 @@ export const fr: Mirror<EnDict> = {
     inspections:         'Inspections',
     tasks:               'T\u00e2ches',
     clients:             'Propriétaires',
+    suppliers:           'Fournisseurs',
     verifiers:          'Vérificateurs',
     siteManagers:        'Chefs de chantier',
     agents:              'Agents',

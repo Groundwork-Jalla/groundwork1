@@ -30,8 +30,8 @@ export function buildWebinarConfirmationHtml(input: WebinarConfirmationInput): s
   const base = (input.site || siteUrl()).replace(/\/+$/, '');
   const meetUrl = input.meetUrl && /^https:\/\//i.test(input.meetUrl.trim()) ? input.meetUrl.trim() : null;
   const dateLabel = isFr
-    ? (input.timeLabelFr?.trim() || 'Mardi 22 décembre 2026 · 1 heure (en ligne)')
-    : (input.timeLabelEn?.trim() || 'Tuesday, December 22, 2026 · 1 hour (live online)');
+    ? (input.timeLabelFr?.trim() || 'Mardi 22 décembre 2026 · 20h00 – 21h00 WAT (en ligne)')
+    : (input.timeLabelEn?.trim() || 'Tuesday, December 22, 2026 · 8:00 PM – 9:00 PM WAT (live online)');
 
   const greeting = isFr
     ? `Bonjour${first ? ` ${esc(first)}` : ''},`
@@ -94,8 +94,8 @@ export function buildWebinarConfirmationText(input: WebinarConfirmationInput): s
   const base = (input.site || siteUrl()).replace(/\/+$/, '');
   const meetUrl = input.meetUrl && /^https:\/\//i.test(input.meetUrl.trim()) ? input.meetUrl.trim() : null;
   const dateLabel = isFr
-    ? (input.timeLabelFr?.trim() || 'Mardi 22 décembre 2026 · 1 heure (en ligne)')
-    : (input.timeLabelEn?.trim() || 'Tuesday, December 22, 2026 · 1 hour (live online)');
+    ? (input.timeLabelFr?.trim() || 'Mardi 22 décembre 2026 · 20h00 – 21h00 WAT (en ligne)')
+    : (input.timeLabelEn?.trim() || 'Tuesday, December 22, 2026 · 8:00 PM – 9:00 PM WAT (live online)');
 
   if (isFr) {
     return [

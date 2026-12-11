@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import {
   fetchMySupplier,
   fetchUserProjectsWithStages,
+  registerSupplierAccount,
   type GroundworkProjectContext,
   type SupplierRecord,
 } from '@/lib/suppliers';
@@ -45,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [projects, setProjects] = useState<GroundworkProjectContext[]>([]);
   const [selectedProjectId, setSelectedProjectIdState] = useState('');
   const [selectedStageId, setSelectedStageId] = useState('');
+  const bootstrappedUsersRef = useRef<Set<string>>(new Set());
 
   const hydrateForSession = useCallback(async (active: Session | null) => {
     if (!active?.user?.id) {
@@ -84,10 +86,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Fallback to direct supplier ownership check below if RPC is unavailable
     }
 
-    const [supRec, userProjects] = await Promise.all([
+    const [initialSupRec, userProjects] = await Promise.all([
       fetchMySupplier().catch(() => null),
       fetchUserProjectsWithStages().catch(() => []),
     ]);
+
+    let supRec = initialSupRec;
+    // Auto-activate supplier profile right after a brand-new supplier confirms
+    // their email link (signUp stored their company name & city in user_metadata).
+    const meta = (active.user.user_metadata ?? {}) as Record<string, unknown>;
+    if (
+      !supRec &&
+      meta.signup_intent === 'supplier' &&
+      !bootstrappedUsersRef.current.has(active.user.id)
+    ) {
+      bootstrappedUsersRef.current.add(active.user.id);
+      const company = typeof meta.supplier_company_name === 'string' ? meta.supplier_company_name.trim() : '';
+      const city = typeof meta.supplier_city === 'string' && meta.supplier_city.trim() ? meta.supplier_city.trim() : 'Douala';
+      if (company) {
+        try {
+          await registerSupplierAccount(company, city);
+          supRec = await fetchMySupplier().catch(() => null);
+        } catch {
+          // Leave supRec null so the user can retry cleanly on the KYB page.
+        }
+      }
+    }
 
     if (supRec) supplierFlag = true;
 

@@ -116,7 +116,7 @@ export function WebinarPromoPopup() {
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F2F5F4] px-2.5 py-1">
               <Clock className="size-3.5 text-[#006B5E]" />
-              {isFr ? '1 heure · EN / FR' : '1 Hour · EN / FR'}
+              {isFr ? '20h00 – 21h00 WAT · EN / FR' : '8:00 – 9:00 PM WAT · EN / FR'}
             </span>
           </div>
 

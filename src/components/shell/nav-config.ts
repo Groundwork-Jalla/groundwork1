@@ -4,7 +4,7 @@ import {
   Settings, FolderArchive, HelpCircle, ClipboardCheck, Users, Wallet,
   FileText, Mailbox, FilePen, Radio, Clapperboard, LifeBuoy, MessagesSquare,
   ListChecks, Camera, UserRound, Handshake,
-  Inbox, MessageCircle, Mail, Phone, FileQuestion, BarChart3, Plug, ShieldCheck, ScrollText, ClipboardList, Package, Video } from 'lucide-react';
+  Inbox, MessageCircle, Mail, Phone, FileQuestion, BarChart3, Plug, ShieldCheck, ScrollText, ClipboardList, Package, Store, Video } from 'lucide-react';
 import type { TKey } from '@/lib/i18n';
 
 // =========================================================
@@ -88,6 +88,7 @@ export const ADMIN_NAV: NavItem[] = [
   // The worklist (145): who to chase and by when. The records page counts the funnel;
   // this one is the list somebody actually works from.
   { to: '/admin/partners',           labelKey: 'nav.partnerPipeline',    icon: Handshake },
+  { to: '/admin/suppliers',          labelKey: 'nav.suppliers',          icon: Store },
   { to: '/admin/verifiers',          labelKey: 'nav.verifiers',          icon: ShieldCheck },
   { to: '/admin/users',              labelKey: 'nav.users',              icon: Users },
 

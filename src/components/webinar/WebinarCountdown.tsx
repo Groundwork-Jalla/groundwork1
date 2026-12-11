@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-// Tuesday, December 22, 2026 · 17:00 WAT (16:00 UTC)
-export const WEBINAR_TARGET_ISO = '2026-12-22T16:00:00Z';
+// Tuesday, December 22, 2026 · 8:00 PM – 9:00 PM WAT (19:00 – 20:00 UTC)
+export const WEBINAR_TARGET_ISO = '2026-12-22T19:00:00Z';
 export const WEBINAR_TARGET_MS = Date.parse(WEBINAR_TARGET_ISO);
 // Hide promo popup cleanly 2 hours after start time.
 export const WEBINAR_END_MS = WEBINAR_TARGET_MS + 2 * 60 * 60 * 1000;
@@ -101,7 +101,7 @@ export function WebinarCountdown({
           {isFr ? 'Débute dans' : 'Starts in'}
         </span>
         <span className="text-[#006B5E] dark:text-emerald-400">
-          {isFr ? '22 déc. 2026' : 'Dec 22, 2026'}
+          {isFr ? '22 déc. · 20h00 WAT' : 'Dec 22 · 8:00 PM WAT'}
         </span>
       </div>
       <div className={cn('grid grid-cols-4', size === 'md' ? 'gap-3' : 'gap-2')}>

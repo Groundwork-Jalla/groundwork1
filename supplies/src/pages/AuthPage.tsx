@@ -1,10 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { ArrowRight, Banknote, ClipboardCheck, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Banknote, ClipboardCheck, Loader2, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import { MAIN_APP_URL, supabase, suppliesCallbackOrigin } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useI18n } from '@/i18n';
 import { registerSupplierAccount } from '@/lib/suppliers';
+
+/**
+ * Supabase returns success with `session: null` and `user.identities: []` when
+ * `signUp()` is called for an email that already has a Groundwork account, and
+ * sends NO confirmation email. Detecting that prevents a dead-end "check your inbox".
+ */
+function isExistingSupabaseAccount(
+  user: { identities?: unknown[] | null } | null | undefined,
+  session: unknown | null | undefined,
+): boolean {
+  if (session) return false;
+  if (!user) return false;
+  return Array.isArray(user.identities) && user.identities.length === 0;
+}
 
 const inputCls =
   'mt-1.5 h-[46px] w-full rounded-xl border border-[#DCE0DD] bg-[#F8F9F8] px-3.5 text-base sm:text-sm text-[#122D2B] placeholder:text-[#8A9693] outline-none transition focus:border-[#006B5E] focus:bg-white focus:ring-4 focus:ring-[#006B5E]/10';
@@ -24,7 +38,43 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
+  const [existingAccountPrompt, setExistingAccountPrompt] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendMsg, setResendMsg] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = window.setTimeout(() => setCooldown(c => c - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [cooldown]);
+
+  async function handleResendConfirmation() {
+    if (!email.trim() || resending || cooldown > 0) return;
+    setResending(true);
+    setResendMsg(null);
+    const { error: resendErr } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: { emailRedirectTo: `${suppliesCallbackOrigin()}/kyb` },
+    });
+    setResending(false);
+    if (resendErr) {
+      setResendMsg(
+        isFr
+          ? `Impossible de renvoyer pour l’instant (${resendErr.message}). Vérifiez vos spams ou patientez 1 minute.`
+          : `Could not resend right now (${resendErr.message}). Check spam or wait a minute.`,
+      );
+      return;
+    }
+    setCooldown(60);
+    setResendMsg(
+      isFr
+        ? `Nouveau lien envoyé à ${email.trim()}. Vérifiez aussi vos spams / courriers indésirables.`
+        : `Fresh confirmation link sent to ${email.trim()}. Also check your spam/junk folder.`,
+    );
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -65,6 +115,8 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
     }
     setBusy(true);
     setError(null);
+    setExistingAccountPrompt(false);
+    setResendMsg(null);
     try {
       const { data, error: signErr } = await supabase.auth.signUp({
         email: email.trim(),
@@ -85,11 +137,14 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
         await registerSupplierAccount(companyName.trim(), city.trim() || 'Douala');
         await refreshAccount();
         navigate('/kyb', { replace: true });
+      } else if (isExistingSupabaseAccount(data.user, data.session)) {
+        setExistingAccountPrompt(true);
       } else {
+        setCooldown(45);
         setDoneMsg(
           isFr
-            ? `Lien de confirmation envoyé à ${email.trim()}. Ouvrez votre boîte mail pour activer votre compte.`
-            : `Confirmation link sent to ${email.trim()}. Check your inbox to activate your account.`,
+            ? `Lien de confirmation envoyé à ${email.trim()}. Ouvrez votre boîte mail (ou vos spams) pour activer votre compte fournisseur.`
+            : `Confirmation link sent to ${email.trim()}. Check your inbox (and spam folder) to activate your supplier account.`,
         );
       }
     } catch (err) {
@@ -127,6 +182,8 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
     setTab(next);
     setError(null);
     setDoneMsg(null);
+    setExistingAccountPrompt(false);
+    setResendMsg(null);
   }
 
   return (
@@ -181,7 +238,7 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
         {/* Hero Bottom Value Proposition */}
         <div className="relative z-10 mt-16 max-w-xl pb-2 lg:mt-0 lg:pb-1">
           <p className="hidden text-[11.5px] font-bold uppercase tracking-[0.09em] text-[#7CE0CE] lg:mb-2.5 lg:block">
-            {isFr ? 'Portail Partenaire Fournisseur · Cameroun' : 'Supplier Partner Portal · Cameroon'}
+            {isFr ? 'Groundwork Supplies · Cameroun' : 'Groundwork Supplies · Cameroon'}
           </p>
           <h1 className="text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-3xl lg:text-[40px]">
             {isFr
@@ -226,8 +283,8 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
           <div className="flex items-center gap-2 text-[#5E6E6B]">
             <span>
               {tab === 'supplier'
-                ? (isFr ? 'Déjà inscrit ?' : 'Already a partner?')
-                : (isFr ? 'Nouveau dépôt ?' : 'New supplier?')}
+                ? (isFr ? 'Déjà inscrit ?' : 'Already registered?')
+                : (isFr ? 'Nouveau fournisseur ?' : 'New supplier?')}
             </span>
             <button
               type="button"
@@ -266,7 +323,7 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-[#006B5E]">
               {tab === 'login'
-                ? (isFr ? 'Espace Fournisseur' : 'Supplier Partner Portal')
+                ? (isFr ? 'Espace Fournisseur' : 'Supplier Portal')
                 : (isFr ? 'Étape 1 sur 4 · Compte' : 'Step 1 of 4 · Account')}
             </p>
             <h2 className="mt-1.5 text-[28px] font-extrabold leading-tight tracking-[-0.03em] text-[#122D2B]">
@@ -310,9 +367,60 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
           )}
 
           <div className="mt-6">
-            {doneMsg ? (
-              <div className="rounded-xl border border-[#B9DDD7] bg-[#E6F3F1] p-4 text-xs leading-relaxed text-[#122D2B]">
-                <strong>{isFr ? 'Presque terminé !' : 'Almost there!'}</strong> {doneMsg}
+            {existingAccountPrompt ? (
+              <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs leading-relaxed text-[#122D2B]">
+                <p className="font-bold text-amber-900">
+                  {isFr
+                    ? 'Cet e-mail possède déjà un compte Groundwork.'
+                    : 'This email already has a Groundwork account.'}
+                </p>
+                <p className="text-amber-900/90">
+                  {isFr
+                    ? `Aucun nouvel e-mail de confirmation n’a été envoyé car ${email.trim()} est déjà inscrit. Connectez-vous ci-dessous pour activer immédiatement votre espace fournisseur.`
+                    : `No confirmation email was sent because ${email.trim()} is already registered. Sign in below to activate your supplier account right away.`}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => switchTab('login')}
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#122D2B] px-4 text-xs font-bold text-white transition hover:bg-[#1B3E3B]"
+                >
+                  <span>{isFr ? 'Se connecter avec cet e-mail' : 'Sign in with this email'}</span>
+                  <ArrowRight className="size-3.5" />
+                </button>
+              </div>
+            ) : doneMsg ? (
+              <div className="space-y-3 rounded-xl border border-[#B9DDD7] bg-[#E6F3F1] p-4 text-xs leading-relaxed text-[#122D2B]">
+                <div className="flex items-start gap-2.5">
+                  <Mail className="mt-0.5 size-4 shrink-0 text-[#006B5E]" />
+                  <div>
+                    <strong>{isFr ? 'Vérifiez votre boîte mail !' : 'Check your email!'}</strong> {doneMsg}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#B9DDD7]/70 pt-3">
+                  <button
+                    type="button"
+                    disabled={resending || cooldown > 0}
+                    onClick={() => void handleResendConfirmation()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#006B5E]/30 bg-white px-3 py-1.5 text-[11.5px] font-bold text-[#006B5E] transition hover:bg-[#F3FAF8] disabled:cursor-not-allowed disabled:opacity-55"
+                  >
+                    {resending ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+                    <span>
+                      {cooldown > 0
+                        ? (isFr ? `Renvoyer dans ${cooldown}s` : `Resend in ${cooldown}s`)
+                        : (isFr ? 'Renvoyer le lien' : 'Resend confirmation email')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchTab('login')}
+                    className="text-[11.5px] font-bold text-[#122D2B] underline-offset-2 hover:underline"
+                  >
+                    {isFr ? 'Déjà confirmé ? Se connecter' : 'Already confirmed? Sign in'}
+                  </button>
+                </div>
+                {resendMsg && (
+                  <p className="text-[11px] font-medium text-[#1D4E47]">{resendMsg}</p>
+                )}
               </div>
             ) : session && tab === 'supplier' ? (
               <form onSubmit={e => void handleActivateSupplierForSignedInUser(e)} className="space-y-4">

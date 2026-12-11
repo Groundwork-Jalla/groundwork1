@@ -61,6 +61,7 @@ export function allowedRolesForAdminPath(to: string): StaffRole[] {
     path === '/admin/clients'
     || path.startsWith('/admin/contractors')
     || path === '/admin/partners'
+    || path === '/admin/suppliers'
     || path === '/admin/users'
     || path.startsWith('/admin/users/')
   ) {
@@ -73,6 +74,7 @@ export function allowedRolesForAdminPath(to: string): StaffRole[] {
     path.startsWith('/admin/applications')
     || path === '/admin/drafts'
     || path === '/admin/waitlist'
+    || path === '/admin/webinar'
     || path === '/admin/sequences'
     || path === '/admin/inquiries'
     || path === '/admin/crm'
