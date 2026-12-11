@@ -7,7 +7,7 @@ import { useI18n } from '@/i18n';
 import { registerSupplierAccount } from '@/lib/suppliers';
 
 const inputCls =
-  'mt-1.5 h-11 w-full rounded-xl border-[1.5px] border-[#DCDAD3] bg-white px-3.5 text-base sm:text-[13.5px] text-[#122D2B] placeholder:text-[#8B9794] outline-none transition focus:border-[#006B5E] focus:bg-[#FCFEFD] focus:ring-2 focus:ring-[#006B5E]/15';
+  'mt-1.5 h-[46px] w-full rounded-xl border border-[#DCE0DD] bg-[#F8F9F8] px-3.5 text-base sm:text-sm text-[#122D2B] placeholder:text-[#8A9693] outline-none transition focus:border-[#006B5E] focus:bg-white focus:ring-4 focus:ring-[#006B5E]/10';
 
 export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'login' | 'supplier' }) {
   const { session, refreshAccount } = useAuth();
@@ -120,11 +120,17 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
   }
 
   const steps = isFr
-    ? ['1. Compte', '2. RCCM', '3. RIB', '4. Prix']
-    : ['1. Account', '2. RCCM', '3. Bank RIB', '4. Prices'];
+    ? ['Compte', 'RCCM & Dépôt', 'RIB Banque', 'Prix Magasin']
+    : ['Account', 'RCCM & Yard', 'Bank RIB', 'Retail Prices'];
+
+  function switchTab(next: 'login' | 'supplier') {
+    setTab(next);
+    setError(null);
+    setDoneMsg(null);
+  }
 
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-[#FAF9F7] text-[#122D2B] lg:grid-cols-[1.12fr_0.88fr]">
+    <div className="grid min-h-screen grid-cols-1 bg-[#F6F5F2] text-[#122D2B] lg:grid-cols-[1.08fr_0.92fr] lg:bg-white">
       {/* Left Full-Bleed Editorial Depot Hero */}
       <section className="relative flex min-h-[290px] flex-col justify-between overflow-hidden bg-[#0F2422] px-5 py-5 sm:px-8 sm:py-7 lg:min-h-screen lg:px-11 lg:py-9">
         <img
@@ -205,92 +211,112 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
         </div>
       </section>
 
-      {/* Right Onboarding / Sign-In Card */}
-      <main className="relative z-20 -mt-4 flex flex-col justify-center px-4 pb-10 sm:px-6 lg:mt-0 lg:px-12 lg:py-10">
-        <div className="mx-auto w-full max-w-[490px] rounded-[22px] border border-[#E4E2DC] bg-white p-6 shadow-[0_18px_44px_rgba(18,45,43,0.07)] sm:p-8">
-          {/* Header + Mode Toggle */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center rounded-full bg-[#E7F5F2] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#006B5E]">
-                {isFr ? 'Partenaire Fournisseur' : 'Supplier Partner'}
-              </span>
-              <a
-                href={MAIN_APP_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs font-semibold text-[#5C6B68] hover:text-[#006B5E]"
+      {/* Right Full-Height Frameless Surface on Desktop (Rounded Card on Mobile Only) */}
+      <main className="relative z-20 -mt-4 flex flex-col justify-between px-4 pb-10 sm:px-6 lg:mt-0 lg:bg-white lg:px-14 lg:py-9">
+        {/* Desktop Top Navigation Row (replaces clunky black toggle bar) */}
+        <div className="hidden items-center justify-between text-xs lg:flex">
+          <a
+            href={MAIN_APP_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold text-[#6B7B78] transition hover:text-[#122D2B]"
+          >
+            {isFr ? '← Retour sur tryjalla.com' : '← Back to tryjalla.com'}
+          </a>
+          <div className="flex items-center gap-2 text-[#5E6E6B]">
+            <span>
+              {tab === 'supplier'
+                ? (isFr ? 'Déjà inscrit ?' : 'Already a partner?')
+                : (isFr ? 'Nouveau dépôt ?' : 'New supplier?')}
+            </span>
+            <button
+              type="button"
+              onClick={() => switchTab(tab === 'supplier' ? 'login' : 'supplier')}
+              className="rounded-lg border border-[#DCE0DD] px-3 py-1.5 font-bold text-[#122D2B] transition hover:border-[#006B5E] hover:text-[#006B5E]"
+            >
+              {tab === 'supplier'
+                ? (isFr ? 'Se connecter' : 'Sign in')
+                : (isFr ? 'Créer un compte' : 'Create account')}
+            </button>
+          </div>
+        </div>
+
+        {/* Center Form Container — Frameless on Desktop, Clean Card on Mobile */}
+        <div className="mx-auto w-full max-w-[460px] rounded-[22px] border border-[#E4E2DC] bg-white p-6 shadow-[0_14px_36px_rgba(18,45,43,0.07)] sm:p-7 lg:my-auto lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+          {/* Mobile-only quick switcher */}
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-[#E4E2DC] bg-[#F6F5F2] p-1 text-xs font-bold lg:hidden">
+            {([
+              ['supplier', isFr ? 'Nouveau Fournisseur' : 'New Supplier'],
+              ['login', isFr ? 'Connexion' : 'Sign In'],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => switchTab(key)}
+                className={`min-h-[36px] rounded-[9px] py-1.5 transition-all ${
+                  tab === key ? 'bg-[#122D2B] text-white shadow-sm' : 'text-[#5C6B68]'
+                }`}
               >
-                tryjalla.com ↗
-              </a>
-            </div>
-
-            <div>
-              <h2 className="text-[24px] font-extrabold tracking-[-0.025em] text-[#122D2B]">
-                {tab === 'login'
-                  ? (isFr ? 'Connexion Fournisseur' : 'Supplier Sign In')
-                  : (isFr ? 'Créer votre compte dépôt' : 'Create your supplier account')}
-              </h2>
-              <p className="mt-1 text-[13px] text-[#5E6E6B]">
-                {tab === 'login'
-                  ? (isFr ? 'Accédez à vos devis, expéditions et règlements bancaires.' : 'Access your RFQs, dispatch board, and bank settlements.')
-                  : (isFr ? 'Inscrivez votre dépôt en 4 étapes rapides pour recevoir des devis.' : 'Onboard your depot in 4 quick steps to start quoting funded orders.')}
-              </p>
-            </div>
-
-            {/* Clean Single-Row 4-Step Strip (never wraps awkwardly) */}
-            {tab === 'supplier' && (
-              <div className="grid grid-cols-4 gap-1.5">
-                {steps.map((label, idx) => (
-                  <div
-                    key={label}
-                    className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-bold ${
-                      idx === 0
-                        ? 'bg-[#122D2B] text-white'
-                        : 'bg-[#F3F4F1] text-[#5C6B68]'
-                    }`}
-                  >
-                    {label}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Mode Switcher */}
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#E4E2DC] bg-[#F6F5F2] p-1 text-xs font-bold">
-              {([
-                ['supplier', isFr ? 'Nouveau Fournisseur' : 'New Supplier'],
-                ['login', isFr ? 'Connexion' : 'Sign In'],
-              ] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => { setTab(key); setError(null); setDoneMsg(null); }}
-                  className={`min-h-[38px] rounded-[9px] py-1.5 transition-all ${
-                    tab === key
-                      ? 'bg-[#122D2B] text-white shadow-sm'
-                      : 'text-[#5C6B68] hover:text-[#122D2B]'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+                {label}
+              </button>
+            ))}
           </div>
 
+          {/* Clean Architectural Heading */}
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.09em] text-[#006B5E]">
+              {tab === 'login'
+                ? (isFr ? 'Espace Fournisseur' : 'Supplier Partner Portal')
+                : (isFr ? 'Étape 1 sur 4 · Compte' : 'Step 1 of 4 · Account')}
+            </p>
+            <h2 className="mt-1.5 text-[28px] font-extrabold leading-tight tracking-[-0.03em] text-[#122D2B]">
+              {tab === 'login'
+                ? (isFr ? 'Bon retour.' : 'Welcome back.')
+                : (isFr ? 'Créer votre compte dépôt' : 'Create your supplier account')}
+            </h2>
+            <p className="mt-1.5 text-sm text-[#5E6E6B]">
+              {tab === 'login'
+                ? (isFr ? 'Connectez-vous pour gérer vos devis, livraisons et virements.' : 'Sign in to manage RFQs, dispatches, and bank settlements.')
+                : (isFr ? 'Inscrivez votre entreprise pour recevoir les demandes de devis financées.' : 'Register your depot to start quoting funded construction orders.')}
+            </p>
+          </div>
+
+          {/* Minimalist Hairline 4-Step Progress Bar (no heavy pill boxes) */}
+          {tab === 'supplier' && (
+            <div className="mt-6 grid grid-cols-4 gap-2">
+              {steps.map((label, idx) => (
+                <div key={label}>
+                  <div
+                    className={`h-1 rounded-full ${
+                      idx === 0 ? 'bg-[#006B5E]' : 'bg-[#E6EAE7]'
+                    }`}
+                  />
+                  <p
+                    className={`mt-1.5 truncate text-[11px] font-semibold ${
+                      idx === 0 ? 'text-[#122D2B]' : 'text-[#8A9693]'
+                    }`}
+                  >
+                    {idx + 1}. {label}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
           {error && (
-            <div role="alert" className="mt-4 rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 text-xs font-semibold text-[#B42318]">
+            <div role="alert" className="mt-5 rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 text-xs font-semibold text-[#B42318]">
               {error}
             </div>
           )}
 
-          <div className="mt-5">
+          <div className="mt-6">
             {doneMsg ? (
               <div className="rounded-xl border border-[#B9DDD7] bg-[#E6F3F1] p-4 text-xs leading-relaxed text-[#122D2B]">
                 <strong>{isFr ? 'Presque terminé !' : 'Almost there!'}</strong> {doneMsg}
               </div>
             ) : session && tab === 'supplier' ? (
-              <form onSubmit={e => void handleActivateSupplierForSignedInUser(e)} className="space-y-3.5">
-                <p className="rounded-xl bg-[#E6F3F1] p-3 text-xs text-[#122D2B]">
+              <form onSubmit={e => void handleActivateSupplierForSignedInUser(e)} className="space-y-4">
+                <p className="rounded-xl bg-[#E6F3F1] p-3.5 text-xs text-[#122D2B]">
                   {isFr ? 'Connecté en tant que ' : 'Signed in as '}
                   <strong>{session.user.email}</strong>.{' '}
                   {isFr ? 'Créez votre vitrine fournisseur ci-dessous :' : 'Create your supplier profile below:'}
@@ -318,7 +344,7 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
                 <button
                   type="submit"
                   disabled={busy}
-                  className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-[13px] bg-[#006B5E] text-[14.5px] font-bold text-white shadow-[0_8px_20px_rgba(0,107,94,0.22)] transition hover:bg-[#00584D] disabled:opacity-50"
+                  className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#006B5E] text-sm font-bold text-white shadow-[0_8px_20px_rgba(0,107,94,0.22)] transition hover:bg-[#00584D] disabled:opacity-50"
                 >
                   {busy && <Loader2 className="size-4 animate-spin" />}
                   <span>{isFr ? 'Ouvrir l’onboarding KYB (4 étapes)' : 'Open 4-Step KYB & Catalog Setup'}</span>
@@ -326,7 +352,7 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
                 </button>
               </form>
             ) : tab === 'login' ? (
-              <form onSubmit={e => void handleLogin(e)} className="space-y-3.5">
+              <form onSubmit={e => void handleLogin(e)} className="space-y-4">
                 <label className="block text-xs font-bold text-[#1D3432]">
                   {isFr ? 'Adresse e-mail' : 'Email Address'}
                   <input
@@ -353,7 +379,7 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
                 <button
                   type="submit"
                   disabled={busy}
-                  className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-[13px] bg-[#122D2B] text-[14.5px] font-bold text-white shadow-[0_8px_20px_rgba(18,45,43,0.18)] transition hover:bg-[#1B3E3B] disabled:opacity-50"
+                  className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#122D2B] text-sm font-bold text-white shadow-[0_8px_20px_rgba(18,45,43,0.18)] transition hover:bg-[#1B3E3B] disabled:opacity-50"
                 >
                   {busy && <Loader2 className="size-4 animate-spin" />}
                   <span>{isFr ? 'Se connecter' : 'Sign In'}</span>
@@ -361,7 +387,7 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
                 </button>
               </form>
             ) : (
-              <form onSubmit={e => void handleSignup(e)} className="space-y-3.5">
+              <form onSubmit={e => void handleSignup(e)} className="space-y-4">
                 <label className="block text-xs font-bold text-[#1D3432]">
                   {isFr ? 'Nom légal de l’entreprise' : 'Registered Company Name'} <span className="text-red-600">*</span>
                   <input
@@ -372,7 +398,7 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
                     className={inputCls}
                   />
                 </label>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3.5 sm:grid-cols-2">
                   <label className="block text-xs font-bold text-[#1D3432]">
                     {isFr ? 'Votre nom complet' : 'Your Full Name'} <span className="text-red-600">*</span>
                     <input
@@ -422,7 +448,7 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
                 <button
                   type="submit"
                   disabled={busy}
-                  className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-[13px] bg-[#006B5E] text-[14.5px] font-bold text-white shadow-[0_8px_20px_rgba(0,107,94,0.24)] transition hover:bg-[#00584D] disabled:opacity-50"
+                  className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#006B5E] text-sm font-bold text-white shadow-[0_8px_20px_rgba(0,107,94,0.22)] transition hover:bg-[#00584D] disabled:opacity-50"
                 >
                   {busy && <Loader2 className="size-4 animate-spin" />}
                   <span>{isFr ? 'Créer mon compte fournisseur' : 'Create Supplier Account'}</span>
@@ -431,18 +457,19 @@ export default function AuthPage({ defaultTab = 'supplier' }: { defaultTab?: 'lo
               </form>
             )}
           </div>
+        </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#ECEAE4] pt-4 text-xs text-[#6B7B78]">
-            <span>
-              {isFr ? 'Vous commandez des matériaux ? ' : 'Ordering materials? '}
-              <a href={MAIN_APP_URL} target="_blank" rel="noreferrer" className="font-bold text-[#006B5E] hover:underline">
-                {isFr ? 'App Groundwork ↗' : 'Groundwork App ↗'}
-              </a>
-            </span>
-            <Link to="/privacy" className="font-semibold hover:text-[#122D2B] hover:underline">
-              {isFr ? 'Confidentialité' : 'Privacy'}
-            </Link>
-          </div>
+        {/* Clean Anchored Footer */}
+        <div className="mx-auto mt-6 flex w-full max-w-[460px] flex-wrap items-center justify-between gap-2 text-xs text-[#6B7B78] lg:mx-0 lg:mt-0 lg:max-w-none lg:border-t lg:border-[#EEF0EE] lg:pt-4">
+          <span>
+            {isFr ? 'Vous commandez des matériaux ? ' : 'Ordering materials? '}
+            <a href={MAIN_APP_URL} target="_blank" rel="noreferrer" className="font-bold text-[#006B5E] hover:underline">
+              {isFr ? 'Ouvrir Groundwork ↗' : 'Open Groundwork ↗'}
+            </a>
+          </span>
+          <Link to="/privacy" className="font-semibold hover:text-[#122D2B] hover:underline">
+            {isFr ? 'Confidentialité & Conditions' : 'Privacy & Terms'}
+          </Link>
         </div>
       </main>
     </div>
