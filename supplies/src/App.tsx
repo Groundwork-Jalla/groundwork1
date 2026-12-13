@@ -7,6 +7,7 @@ import { SuppliesLaunchSplash } from '@/components/SuppliesLaunchSplash';
 import AuthPage from '@/pages/AuthPage';
 import SupplierRfqDeskPage from '@/pages/SupplierRfqDeskPage';
 import SupplierDriverDispatchPage from '@/pages/SupplierDriverDispatchPage';
+import SupplierOpsChatPage from '@/pages/SupplierOpsChatPage';
 import SupplierCatalogPage from '@/pages/SupplierCatalogPage';
 import SupplierPayoutsPage from '@/pages/SupplierPayoutsPage';
 import SupplierKybPage from '@/pages/SupplierKybPage';
@@ -52,6 +53,7 @@ export default function App() {
                   <Routes>
                     <Route path="/" element={<SupplierHomeRoute />} />
                     <Route path="/dispatch" element={<SupplierDriverDispatchPage />} />
+                    <Route path="/ops-chat" element={<SupplierOpsChatPage />} />
                     <Route path="/catalog" element={<SupplierCatalogPage />} />
                     <Route path="/payouts" element={<SupplierPayoutsPage />} />
                     <Route path="/kyb" element={<SupplierKybPage />} />

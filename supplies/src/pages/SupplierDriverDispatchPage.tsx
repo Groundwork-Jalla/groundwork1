@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Camera, CheckCircle2, Clock, FileText, Loader2, Truck } from 'lucide-react';
+import { Link } from 'react-router';
+import { CalendarPlus, Camera, CheckCircle2, Clock, FileText, Loader2, MessageCircle, MessageSquare, Phone, Truck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useI18n } from '@/i18n';
 import { formatCountdown } from '@/lib/payment-adapter';
@@ -14,10 +15,77 @@ import { supabase } from '@/lib/supabase';
 import { uploadSupplierAsset } from '@/lib/suppliers';
 import { OrderProgressStrip } from '@/components/OrderProgressStrip';
 
+const MAX_MEDIA_BYTES = 25 * 1024 * 1024; // 25 MB cap for loading/offload videos
+
+function escapeIcsText(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+}
+
+function formatIcsUtc(date: Date): string {
+  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function downloadDeliveryCalendarIcs(rfq: ProcurementRfq, isFr: boolean): void {
+  const req = rfq.request;
+  if (!req) return;
+  // Parse YYYY-MM-DD target_delivery_date or default to tomorrow at 09:00 WAT (08:00 UTC)
+  let start = new Date();
+  if (req.target_delivery_date && /^\d{4}-\d{2}-\d{2}/.test(req.target_delivery_date)) {
+    const [y, m, d] = req.target_delivery_date.slice(0, 10).split('-').map(Number);
+    start = new Date(Date.UTC(y, m - 1, d, 8, 0, 0));
+  } else {
+    start.setUTCDate(start.getUTCDate() + 1);
+    start.setUTCHours(8, 0, 0, 0);
+  }
+  const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+  const itemsSummary = (rfq.bid?.items ?? [])
+    .map(li => `${li.item_name} (${li.quantity} ${li.unit})`)
+    .join(', ');
+  const summary = isFr
+    ? `Livraison Groundwork ${req.request_number} — ${req.city}`
+    : `Groundwork Delivery ${req.request_number} — ${req.city}`;
+  const location = `${req.delivery_address}, ${req.city}`;
+  const descriptionLines = [
+    `${isFr ? 'Commande' : 'Order'}: ${req.request_number}`,
+    req.site_contact_name
+      ? `${isFr ? 'Contact chantier' : 'Site contact'}: ${req.site_contact_name} (${req.site_contact_phone || '—'})`
+      : null,
+    itemsSummary ? `${isFr ? 'Matériaux' : 'Materials'}: ${itemsSummary}` : null,
+  ].filter(Boolean);
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Groundwork Supplies by Jalla//Dispatch Calendar//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:dispatch-${rfq.id}@supplies.tryjalla.com`,
+    `DTSTAMP:${formatIcsUtc(new Date())}`,
+    `DTSTART:${formatIcsUtc(start)}`,
+    `DTEND:${formatIcsUtc(end)}`,
+    `SUMMARY:${escapeIcsText(summary)}`,
+    `LOCATION:${escapeIcsText(location)}`,
+    `DESCRIPTION:${escapeIcsText(descriptionLines.join('\n'))}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `groundwork-delivery-${req.request_number.toLowerCase().replace(/[^a-z0-9-]/g, '-')}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /**
  * Dedicated 2-Step Driver & Dispatch Screen for Supplier-Only App.
  * Intentionally hides bank details and margin/pricing noise so depot dispatchers
- * and truck drivers can snap depot loading photos and site offload proof in seconds.
+ * and truck drivers can snap depot loading photos/videos and site offload proof in seconds.
  */
 export default function SupplierDriverDispatchPage() {
   const { mySupplier } = useAuth();
@@ -56,6 +124,21 @@ export default function SupplierDriverDispatchPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  function handleSelectMedia(files: FileList | null, setter: (selected: File[]) => void) {
+    const arr = Array.from(files ?? []);
+    const oversized = arr.find(f => f.size > MAX_MEDIA_BYTES);
+    if (oversized) {
+      setError(
+        isFr
+          ? `Le fichier « ${oversized.name} » dépasse 25 Mo. Utilisez une photo ou une courte vidéo (≤ 25 Mo).`
+          : `"${oversized.name}" exceeds 25 MB. Please select a photo or short video clip (25 MB max).`,
+      );
+      return;
+    }
+    setError(null);
+    setter(arr);
+  }
 
   async function handleStep1Dispatch(e: React.FormEvent, rfq: ProcurementRfq) {
     e.preventDefault();
@@ -136,11 +219,11 @@ export default function SupplierDriverDispatchPage() {
         </h1>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold text-[#122D2B]">
           <span className="rounded-full bg-[#E6F3F1] px-2.5 py-1 text-[#006B5E]">
-            1. {isFr ? 'Facture + Photo dépôt' : 'Invoice + Loading Photo'}
+            1. {isFr ? 'Facture + Photo/Vidéo dépôt' : 'Invoice + Loading Photo/Video'}
           </span>
           <span>→</span>
           <span className="rounded-full bg-[#FEF5E4] px-2.5 py-1 text-[#9A5B00]">
-            2. {isFr ? 'Photo chantier (24h)' : 'Site Offload Photo (24h)'}
+            2. {isFr ? 'Photo/Vidéo chantier (24h)' : 'Site Offload Proof (24h)'}
           </span>
         </div>
       </div>
@@ -195,10 +278,54 @@ export default function SupplierDriverDispatchPage() {
                       {req?.city} · {req?.delivery_address}
                     </h2>
                     {req?.site_contact_name && (
-                      <p className="text-xs text-[#6F7F7D]">
-                        {isFr ? 'Contact chantier :' : 'Site contact:'} <strong>{req.site_contact_name}</strong> ({req.site_contact_phone || '—'})
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#6F7F7D]">
+                        <span>
+                          {isFr ? 'Contact chantier :' : 'Site contact:'} <strong>{req.site_contact_name}</strong> ({req.site_contact_phone || '—'})
+                        </span>
+                        {req.site_contact_phone && (
+                          <>
+                            <a
+                              href={`tel:${req.site_contact_phone.replace(/\s+/g, '')}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#E2E5E1] bg-white px-2 py-0.5 text-[11px] font-bold text-[#122D2B] hover:border-[#006B5E]"
+                            >
+                              <Phone className="size-3 text-[#006B5E]" />
+                              {isFr ? 'Appeler' : 'Call'}
+                            </a>
+                            <a
+                              href={`https://wa.me/${req.site_contact_phone.replace(/[^\d]/g, '')}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#E7F8EE] px-2 py-0.5 text-[11px] font-bold text-[#126B3A] hover:bg-[#D5F2E1]"
+                            >
+                              <MessageCircle className="size-3" />
+                              WhatsApp
+                            </a>
+                          </>
+                        )}
+                      </div>
+                    )}
+                    {req?.target_delivery_date && (
+                      <p className="mt-0.5 text-[11.5px] font-semibold text-[#006B5E]">
+                        {isFr ? 'Date cible :' : 'Target delivery:'} {req.target_delivery_date}
                       </p>
                     )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to={`/ops-chat?request=${rfq.request_id}`}
+                      className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-[#E2E5E1] bg-white px-3 text-[11.5px] font-extrabold text-[#122D2B] hover:border-[#006B5E]"
+                    >
+                      <MessageSquare className="size-3.5 text-[#006B5E]" />
+                      {isFr ? 'Chat Ops' : 'Ops Chat'}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => downloadDeliveryCalendarIcs(rfq, isFr)}
+                      className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-[#B9DDD7] bg-[#E6F3F1]/65 px-3 text-[11.5px] font-extrabold text-[#006B5E] hover:bg-[#E6F3F1]"
+                    >
+                      <CalendarPlus className="size-3.5" />
+                      {isFr ? 'Calendrier (.ics)' : 'Calendar (.ics)'}
+                    </button>
                   </div>
                 </div>
 
@@ -283,16 +410,15 @@ export default function SupplierDriverDispatchPage() {
                           <Camera className="size-4 text-[#006B5E]" />
                           <span>
                             {loadingPhotos.length > 0
-                              ? (isFr ? `${loadingPhotos.length} photo(s) de chargement prête(s)` : `${loadingPhotos.length} depot loading photo(s) ready`)
-                              : (isFr ? 'Prendre les photos de chargement (marques visibles)' : 'Snap Depot Loading Photos (Brands Visible)')}
+                              ? (isFr ? `${loadingPhotos.length} photo(s)/vidéo(s) de chargement prête(s)` : `${loadingPhotos.length} loading photo(s)/video(s) ready`)
+                              : (isFr ? 'Ajouter photos ou courte vidéo de chargement (marques visibles)' : 'Add Depot Loading Photos or Short Video (Brands Visible)')}
                           </span>
                           <input
                             type="file"
-                            accept="image/*"
-                            capture="environment"
+                            accept="image/*,video/*"
                             multiple
                             className="hidden"
-                            onChange={e => setLoadingPhotos(Array.from(e.target.files ?? []))}
+                            onChange={e => handleSelectMedia(e.target.files, setLoadingPhotos)}
                           />
                         </label>
 
@@ -320,16 +446,15 @@ export default function SupplierDriverDispatchPage() {
                       <Camera className="size-4 text-[#006B5E]" />
                       <span>
                         {proofPhotos.length > 0
-                          ? (isFr ? `${proofPhotos.length} photo(s) de livraison prête(s)` : `${proofPhotos.length} site offload photo(s) ready`)
-                          : (isFr ? 'Prendre les photos de livraison chantier' : 'Snap On-Site Offload Photos *')}
+                          ? (isFr ? `${proofPhotos.length} photo(s)/vidéo(s) de livraison prête(s)` : `${proofPhotos.length} site offload photo(s)/video(s) ready`)
+                          : (isFr ? 'Ajouter photos ou courte vidéo de livraison chantier *' : 'Add On-Site Offload Photos or Short Video *')}
                       </span>
                       <input
                         type="file"
-                        accept="image/*"
-                        capture="environment"
+                        accept="image/*,video/*"
                         multiple
                         className="hidden"
-                        onChange={e => setProofPhotos(Array.from(e.target.files ?? []))}
+                        onChange={e => handleSelectMedia(e.target.files, setProofPhotos)}
                       />
                     </label>
                     <button

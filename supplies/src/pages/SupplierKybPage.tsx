@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Loader2, MapPin } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { categoryLabel, kybStatusLabel, useI18n } from '@/i18n';
 import {
@@ -9,9 +10,15 @@ import {
   type SupplierCategory,
 } from '@/lib/suppliers';
 
+const MAX_MEDIA_BYTES = 25 * 1024 * 1024; // 25 MB safety limit for mobile yard videos
+
+function isVideoUrl(url: string): boolean {
+  return /\.(mp4|mov|webm|m4v|3gp)(\?.*)?$/i.test(url);
+}
+
 const STEPS = [
   { n: 1, en: 'Legal Registration (RCCM & NIU)', fr: 'Légal (RCCM & NIU)' },
-  { n: 2, en: 'Physical Depot & Yard Photos', fr: 'Dépôt & Photos Parc' },
+  { n: 2, en: 'Depot GPS & Yard Media', fr: 'GPS Dépôt & Médias' },
   { n: 3, en: 'Bank / MoMo Name-Match', fr: 'RIB Banque / Nom légal' },
   { n: 4, en: 'Delivery Fleet & Submit', fr: 'Flotte & Validation' },
 ] as const;
@@ -36,6 +43,9 @@ export default function SupplierKybPage() {
 
   const [city, setCity] = useState('Douala');
   const [depotAddress, setDepotAddress] = useState('');
+  const [depotGpsLat, setDepotGpsLat] = useState<number | null>(null);
+  const [depotGpsLng, setDepotGpsLng] = useState<number | null>(null);
+  const [locating, setLocating] = useState(false);
   const [yardPhotos, setYardPhotos] = useState<string[]>([]);
 
   const [bankName, setBankName] = useState('');
@@ -66,6 +76,8 @@ export default function SupplierKybPage() {
     setDirectorIdUrl(mySupplier.director_id_url);
     setCity(mySupplier.city ?? 'Douala');
     setDepotAddress(mySupplier.depot_address ?? '');
+    setDepotGpsLat(mySupplier.depot_gps_lat ?? null);
+    setDepotGpsLng(mySupplier.depot_gps_lng ?? null);
     setYardPhotos(mySupplier.yard_photo_urls ?? []);
     setBankName(mySupplier.bank_name ?? '');
     setBankHolder(mySupplier.bank_account_holder ?? mySupplier.legal_name ?? '');
@@ -82,17 +94,63 @@ export default function SupplierKybPage() {
     setContactPhone(mySupplier.contact_phone ?? '');
   }, [mySupplier]);
 
+  function handlePinDepotGps() {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setFeedback(
+        isFr
+          ? 'La géolocalisation n’est pas disponible sur cet appareil.'
+          : 'GPS location is not available on this device.',
+      );
+      return;
+    }
+    setLocating(true);
+    setFeedback(null);
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setDepotGpsLat(lat);
+        setDepotGpsLng(lng);
+        setLocating(false);
+        setFeedback(
+          isFr
+            ? `Position GPS du dépôt enregistrée (${lat}, ${lng}). Cliquez sur Enregistrer & Continuer.`
+            : `Depot GPS pinned (${lat}, ${lng}). Click Save & Continue to store it.`,
+        );
+      },
+      err => {
+        setLocating(false);
+        setFeedback(
+          isFr
+            ? `Impossible d’obtenir le GPS (${err.message}). Vérifiez l’autorisation de localisation.`
+            : `Could not capture GPS (${err.message}). Please allow location access and retry.`,
+        );
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
+    );
+  }
+
   async function handleUpload(files: FileList | null, target: 'rccm' | 'niu' | 'director' | 'yard') {
     if (!files?.length || !mySupplier?.id) return;
+    const selected = Array.from(files);
+    const oversized = selected.find(f => f.size > MAX_MEDIA_BYTES);
+    if (oversized) {
+      setFeedback(
+        isFr
+          ? `Le fichier « ${oversized.name} » dépasse 25 Mo. Choisissez une photo ou une courte vidéo (≤ 25 Mo).`
+          : `"${oversized.name}" exceeds 25 MB. Please upload a photo or short clip (25 MB max).`,
+      );
+      return;
+    }
     setUploading(true);
     setFeedback(null);
     try {
-      const urls = await Promise.all(Array.from(files).map(f => uploadSupplierAsset(`kyb/${mySupplier.id}/${target}`, f)));
+      const urls = await Promise.all(selected.map(f => uploadSupplierAsset(`kyb/${mySupplier.id}/${target}`, f)));
       if (target === 'rccm') setRccmDocUrl(urls[0] ?? null);
       else if (target === 'niu') setNiuDocUrl(urls[0] ?? null);
       else if (target === 'director') setDirectorIdUrl(urls[0] ?? null);
       else setYardPhotos(prev => [...prev, ...urls]);
-      setFeedback(isFr ? 'Document téléversé avec succès.' : 'Uploaded cleanly.');
+      setFeedback(isFr ? 'Fichier(s) téléversé(s) avec succès.' : 'Uploaded cleanly.');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : (isFr ? 'Échec du téléversement' : 'Upload failed'));
     } finally {
@@ -118,6 +176,8 @@ export default function SupplierKybPage() {
         director_id_url: directorIdUrl,
         city: city.trim() || 'Douala',
         depot_address: depotAddress.trim() || null,
+        depot_gps_lat: depotGpsLat,
+        depot_gps_lng: depotGpsLng,
         yard_photo_urls: yardPhotos,
         bank_name: bankName.trim() || null,
         bank_account_holder: bankHolder.trim() || null,
@@ -248,21 +308,65 @@ export default function SupplierKybPage() {
         {step === 2 && (
           <div className="space-y-3">
             <strong className="text-[14.5px] text-[#122D2B]">
-              {isFr ? '2. Adresse du dépôt & photos du parc' : '2. Physical Depot GPS & Yard Photos'}
+              {isFr ? '2. Adresse, GPS du dépôt & photos / vidéos du parc' : '2. Physical Depot GPS & Yard Photos / Videos'}
             </strong>
             <div className="grid gap-3 sm:grid-cols-2">
               <input value={city} onChange={e => setCity(e.target.value)} placeholder={isFr ? 'Ville principale (Douala / Yaoundé)' : 'Primary City (Douala / Yaoundé)'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
               <input value={depotAddress} onChange={e => setDepotAddress(e.target.value)} placeholder={isFr ? 'Adresse de l’entrepôt / dépôt' : 'Warehouse / Yard Address'} className="rounded-[10px] border border-[#E2E5E1] px-3 py-2.5 text-sm" />
             </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[11px] border border-[#E2E5E1] bg-[#F6F7F4] p-3.5">
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold text-[#122D2B]">
+                  {isFr ? 'Position GPS du dépôt (vérification de proximité)' : 'Depot GPS Pin (Delivery Dispatch & Verification)'}
+                </div>
+                <p className="mt-0.5 text-[11.5px] text-[#4A5A58]">
+                  {depotGpsLat !== null && depotGpsLng !== null
+                    ? (isFr
+                        ? `Coordonnées enregistrées : ${depotGpsLat}, ${depotGpsLng}`
+                        : `Pinned coordinates: ${depotGpsLat}, ${depotGpsLng}`)
+                    : (isFr
+                        ? 'Enregistrez votre position GPS actuelle au dépôt pour accélérer la validation KYB.'
+                        : 'Pin your current depot GPS coordinates to speed up KYB verification & routing.')}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={locating}
+                onClick={handlePinDepotGps}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-[10px] border border-[#006B5E] bg-white px-3.5 text-xs font-extrabold text-[#006B5E] hover:bg-[#E6F3F1] disabled:opacity-50"
+              >
+                {locating ? <Loader2 className="size-3.5 animate-spin" /> : <MapPin className="size-3.5" />}
+                {locating
+                  ? (isFr ? 'Localisation…' : 'Pinning GPS…')
+                  : depotGpsLat !== null
+                    ? (isFr ? 'Mettre à jour GPS' : 'Update Depot GPS')
+                    : (isFr ? 'Épingler GPS du dépôt' : 'Pin Current Depot GPS')}
+              </button>
+            </div>
+
             <label className="block cursor-pointer rounded-[11px] border-[1.5px] border-dashed border-[#B9DDD7] bg-[#E6F3F1] p-5 text-center text-xs font-bold text-[#122D2B]">
               {uploading
-                ? (isFr ? 'Téléversement & compression…' : 'Uploading & compressing…')
-                : (isFr ? '📷 Prendre ou importer 2–3 photos du dépôt' : '📷 Capture or Upload 2–3 Warehouse / Yard Photos')}
-              <input type="file" accept="image/*" multiple capture="environment" className="hidden" onChange={e => void handleUpload(e.target.files, 'yard')} />
+                ? (isFr ? 'Téléversement en cours…' : 'Uploading media…')
+                : (isFr ? '📷 Importer 2–3 photos ou une courte vidéo du dépôt (25 Mo max)' : '📷 Capture or Upload Warehouse Photos or Short Video Walk-Through (25 MB max)')}
+              <input type="file" accept="image/*,video/*" multiple className="hidden" onChange={e => void handleUpload(e.target.files, 'yard')} />
             </label>
             {yardPhotos.length > 0 && (
-              <div className="grid grid-cols-3 gap-2">
-                {yardPhotos.map(u => <img key={u} src={u} alt={isFr ? 'Dépôt' : 'Depot yard'} className="h-24 w-full rounded-lg border border-[#E2E5E1] object-cover" />)}
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {yardPhotos.map(u =>
+                  isVideoUrl(u) ? (
+                    <video
+                      key={u}
+                      src={u}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="h-28 w-full rounded-lg border border-[#E2E5E1] bg-black object-cover"
+                    />
+                  ) : (
+                    <img key={u} src={u} alt={isFr ? 'Dépôt' : 'Depot yard'} className="h-28 w-full rounded-lg border border-[#E2E5E1] object-cover" />
+                  ),
+                )}
               </div>
             )}
           </div>

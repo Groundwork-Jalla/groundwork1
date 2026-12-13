@@ -7,6 +7,7 @@ import {
   LogIn,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
   ShieldCheck,
   Store,
@@ -26,6 +27,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const pageTitle = (() => {
     if (pathname.startsWith('/dispatch')) return isFr ? 'Chauffeur & Expédition' : 'Driver & Dispatch';
+    if (pathname.startsWith('/ops-chat')) return isFr ? 'Messagerie Ops & Vocal' : 'Ops Chat & Voice';
     if (pathname.startsWith('/catalog')) return t('supplierCatalog');
     if (pathname.startsWith('/payouts')) return t('supplierPayouts');
     if (pathname.startsWith('/kyb')) return t('supplierKyb');
@@ -90,6 +92,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="flex items-center gap-2.5">
             <Truck className="size-4" />
             {isFr ? 'Chauffeur & Expédition' : 'Driver & Dispatch'}
+          </span>
+        </NavLink>
+        <NavLink to="/ops-chat" onClick={() => setDrawerOpen(false)} className={navLinkClass}>
+          <span className="flex items-center gap-2.5">
+            <MessageSquare className="size-4" />
+            {isFr ? 'Messagerie Ops & Vocal' : 'Ops Chat & Calls'}
           </span>
         </NavLink>
         <NavLink to="/catalog" onClick={() => setDrawerOpen(false)} className={navLinkClass}>
@@ -181,6 +189,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mobileTabs = [
     { to: '/', label: lang === 'fr' ? 'Devis' : 'RFQs', icon: ClipboardList, end: true },
     { to: '/dispatch', label: lang === 'fr' ? 'Livrer' : 'Dispatch', icon: Truck },
+    { to: '/ops-chat', label: 'Ops', icon: MessageSquare },
     { to: '/catalog', label: lang === 'fr' ? 'Stock' : 'Stock', icon: Package },
     needsOnboarding
       ? { to: '/kyb', label: lang === 'fr' ? 'Vérifier' : 'Onboard', icon: ShieldCheck }
@@ -292,7 +301,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Supplier mobile navigation"
-        className="safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-[#E2E5E1] bg-white px-2 pt-1.5 shadow-[0_-4px_16px_rgba(18,45,43,0.06)] lg:hidden"
+        className="safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#E2E5E1] bg-white px-1.5 pt-1.5 shadow-[0_-4px_16px_rgba(18,45,43,0.06)] lg:hidden"
       >
         {mobileTabs.map(tab => {
           const Icon = tab.icon;

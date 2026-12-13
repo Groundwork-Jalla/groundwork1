@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Loader2,
+  MessageSquare,
   ShieldCheck,
   Truck,
 } from 'lucide-react';
@@ -261,15 +262,24 @@ export default function SupplierRfqDeskPage() {
                     )}
                   </div>
 
-                  {rfq.status === 'open' && !isEditing && (
-                    <button
-                      type="button"
-                      onClick={() => startBid(rfq)}
-                      className="min-h-[44px] rounded-xl bg-[#006B5E] px-4 text-xs font-extrabold text-white hover:bg-[#00574D]"
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      to={`/ops-chat?request=${rfq.request_id}`}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E2E5E1] bg-white px-3.5 text-xs font-extrabold text-[#122D2B] hover:border-[#006B5E]"
                     >
-                      {isFr ? 'Saisir mon prix net →' : 'Quote Net Price →'}
-                    </button>
-                  )}
+                      <MessageSquare className="size-3.5 text-[#006B5E]" />
+                      {isFr ? 'Chat Ops' : 'Ops Chat'}
+                    </Link>
+                    {rfq.status === 'open' && !isEditing && (
+                      <button
+                        type="button"
+                        onClick={() => startBid(rfq)}
+                        className="min-h-[44px] rounded-xl bg-[#006B5E] px-4 text-xs font-extrabold text-white hover:bg-[#00574D]"
+                      >
+                        {isFr ? 'Saisir mon prix net →' : 'Quote Net Price →'}
+                      </button>
+                    )}
+                  </div>
 
                   {rfq.bid && (
                     <div className="text-right">
