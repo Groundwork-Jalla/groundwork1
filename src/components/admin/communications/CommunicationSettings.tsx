@@ -20,7 +20,9 @@ export function CommunicationSettings() {
     supabase.from('communication_issues').select('key,code,last_seen_at').is('resolved_at',null).order('last_seen_at',{ascending:false}).limit(10),
   ]).then(([result,users,runs,problems])=>{
     if(!live)return;if(result.error||runs.error||problems.error)throw new Error('load');
-    setSettings(result.data);setRecipients(result.data.test_recipients.join('\n'));setStaff(users.filter(u=>u.roles.split(',').includes('admin')));setLastRun(runs.data?.[0]??null);
+    const admins=users.filter(u=>u.roles.split(',').includes('admin'));
+    const validOwner=admins.some(u=>u.id===result.data.default_owner_id)?result.data.default_owner_id:null;
+    setSettings({...result.data,default_owner_id:validOwner});setRecipients(result.data.test_recipients.join('\n'));setStaff(admins);setLastRun(runs.data?.[0]??null);
     setIssues(problems.data??[]);
   }).catch(()=>{if(live)setNotice(t('communications.loadFailed'));}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[t,reload]);
   const patch=(value:Partial<Settings>)=>setSettings(previous=>previous?{...previous,...value}:null);
