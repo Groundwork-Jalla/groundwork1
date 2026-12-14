@@ -43,8 +43,7 @@ const COPY = {
     step1Free: 'Free Registration',
     step1Title: 'Choose your preferred language',
     step1SubBi: 'Choisissez votre langue préférée',
-    step1Hint:
-      'Select English or Français to continue — this also helps us plan live French interpretation for the session.',
+    step1Hint: 'Select English or Français to continue.',
     continueCta: 'Continue in English',
     step1Foot: 'Takes 20 seconds · Instant email confirmation with session details.',
     step2Pill: 'Step 2 of 2',
@@ -102,8 +101,7 @@ const COPY = {
     step1Free: 'Inscription gratuite',
     step1Title: 'Choisissez votre langue préférée',
     step1SubBi: 'Choose your preferred language',
-    step1Hint:
-      'Sélectionnez English ou Français pour continuer — cela nous aide aussi à prévoir un interprète en français si nécessaire.',
+    step1Hint: 'Sélectionnez English ou Français pour continuer.',
     continueCta: 'Continuer en français',
     step1Foot: '20 secondes · E-mail de confirmation immédiat avec les détails de la session.',
     step2Pill: 'Étape 2 sur 2',
