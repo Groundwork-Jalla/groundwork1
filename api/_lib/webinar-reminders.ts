@@ -1,6 +1,6 @@
 import { communicationSettings } from './communication-email.js';
 import { sendViaResend } from './resend-send.js';
-import { DEFAULT_WEBINAR_SLUG } from '../../src/lib/email/webinar-confirmation-html.js';
+import { DEFAULT_WEBINAR_MEET_URL, DEFAULT_WEBINAR_SLUG } from '../../src/lib/email/webinar-confirmation-html.js';
 import {
   activeWebinarReminderSlot,
   buildWebinarReminderEmail,
@@ -55,7 +55,7 @@ export async function runWebinarReminders(
   const senderEmail = settings.followup_sender_email || settings.sender_email || 'noreply@mail.tryjalla.com';
   const senderName = settings.sender_name || 'Groundwork by Jalla';
   const from = `${senderName} <${senderEmail}>`;
-  const meetUrl = process.env.WEBINAR_MEET_URL || null;
+  const meetUrl = process.env.WEBINAR_MEET_URL?.trim() || DEFAULT_WEBINAR_MEET_URL;
   const topicEn = process.env.WEBINAR_TOPIC_EN || null;
   const topicFr = process.env.WEBINAR_TOPIC_FR || null;
   const testSet = new Set(

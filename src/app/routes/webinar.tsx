@@ -13,7 +13,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
-import { DEFAULT_WEBINAR_SLUG } from '@/lib/email/webinar-confirmation-html';
+import { DEFAULT_WEBINAR_MEET_URL, DEFAULT_WEBINAR_SLUG } from '@/lib/email/webinar-confirmation-html';
 import { WebinarCountdown } from '@/components/webinar/WebinarCountdown';
 import { cn } from '@/lib/utils';
 
@@ -154,20 +154,21 @@ function downloadWebinarIcs(lang: WebinarLang) {
     ? 'Le marché de la diaspora : comment se faire remarquer, choisir et inspirer confiance — Groundwork'
     : 'The Diaspora Market: How to Get Noticed, Chosen and Trusted — Groundwork';
   const desc = lang === 'fr'
-    ? 'Session en ligne de 1 heure avec Groundwork by Jalla. Le lien Google Meet est envoyé par e-mail avant la session.'
-    : '1-hour live contractor session with Groundwork by Jalla. Your Google Meet link is sent by email ahead of the session.';
+    ? `Session en ligne de 1 heure avec Groundwork by Jalla. Rejoindre sur Google Meet : ${DEFAULT_WEBINAR_MEET_URL}`
+    : `1-hour live contractor session with Groundwork by Jalla. Join on Google Meet: ${DEFAULT_WEBINAR_MEET_URL}`;
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//Groundwork by Jalla//Webinar//EN',
     'BEGIN:VEVENT',
     `UID:${DEFAULT_WEBINAR_SLUG}@tryjalla.com`,
-    'DTSTAMP:20261210T120000Z',
+    'DTSTAMP:20261214T120000Z',
     'DTSTART:20261222T190000Z',
     'DTEND:20261222T200000Z',
     `SUMMARY:${title}`,
+    `LOCATION:${DEFAULT_WEBINAR_MEET_URL}`,
     `DESCRIPTION:${desc}`,
-    'URL:https://www.tryjalla.com/webinar',
+    `URL:${DEFAULT_WEBINAR_MEET_URL}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n');
@@ -729,10 +730,24 @@ export default function WebinarPage() {
               <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-[#E4E2DC] bg-[#FAF9F7] px-4 py-3 text-xs dark:border-[#282d2c] dark:bg-[#171c1b]">
                 <span className="font-bold">{copy.dateChip}</span>
                 <span className="text-[#8B9794]">·</span>
+                <span>{copy.durationChip}</span>
+                <span className="text-[#8B9794]">·</span>
                 <span>
                   {copy.confirmedLangLabel}:{' '}
                   <strong className="text-[#006B5E] dark:text-emerald-400">{copy.confirmedLangValue}</strong>
                 </span>
+              </div>
+
+              <div className="mx-auto mt-3 max-w-md rounded-xl border border-[#CFE4DF] bg-[#F2F9F7] px-4 py-2.5 text-xs dark:border-emerald-900/50 dark:bg-emerald-950/30">
+                <span className="font-bold text-[#122D2B] dark:text-white">Google Meet: </span>
+                <a
+                  href={DEFAULT_WEBINAR_MEET_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold text-[#006B5E] underline break-all dark:text-emerald-400"
+                >
+                  {DEFAULT_WEBINAR_MEET_URL}
+                </a>
               </div>
 
               <div className="mx-auto mt-5 max-w-sm">

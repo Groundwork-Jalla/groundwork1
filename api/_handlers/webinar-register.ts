@@ -3,6 +3,7 @@ import { sendViaResend } from '../_lib/resend-send.js';
 import { EMAIL_RE } from '../../src/lib/email/is-valid-email.js';
 import { senderFor } from '../../src/lib/email/senders.js';
 import {
+  DEFAULT_WEBINAR_MEET_URL,
   DEFAULT_WEBINAR_SLUG,
   buildWebinarConfirmationHtml,
   buildWebinarConfirmationText,
@@ -193,7 +194,7 @@ export async function handler(req: any, res: any): Promise<void> {
 
   let emailSent = false;
   if (!alreadyEmailed) {
-    const meetUrl = process.env.WEBINAR_MEET_URL ?? null;
+    const meetUrl = process.env.WEBINAR_MEET_URL?.trim() || DEFAULT_WEBINAR_MEET_URL;
     const timeLabelEn = process.env.WEBINAR_TIME_LABEL_EN ?? null;
     const timeLabelFr = process.env.WEBINAR_TIME_LABEL_FR ?? null;
     const subject = webinarConfirmationSubject(preferredLang);

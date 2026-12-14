@@ -2,6 +2,7 @@ import { emailShell, esc, primaryButton } from './shell.js';
 import { siteUrl } from '../site-url.js';
 
 export const DEFAULT_WEBINAR_SLUG = 'contractors-2026-12-22';
+export const DEFAULT_WEBINAR_MEET_URL = 'https://meet.google.com/qaw-oqnx-pyo';
 
 export interface WebinarConfirmationInput {
   fullName: string;
@@ -28,7 +29,10 @@ export function buildWebinarConfirmationHtml(input: WebinarConfirmationInput): s
   const first = firstNameOf(input.fullName);
   const isFr = input.lang === 'fr';
   const base = (input.site || siteUrl()).replace(/\/+$/, '');
-  const meetUrl = input.meetUrl && /^https:\/\//i.test(input.meetUrl.trim()) ? input.meetUrl.trim() : null;
+  const meetUrl =
+    input.meetUrl && /^https:\/\//i.test(input.meetUrl.trim())
+      ? input.meetUrl.trim()
+      : DEFAULT_WEBINAR_MEET_URL;
   const dateLabel = isFr
     ? (input.timeLabelFr?.trim() || 'Mardi 22 décembre 2026 · 20h00 – 21h00 WAT (en ligne)')
     : (input.timeLabelEn?.trim() || 'Tuesday, December 22, 2026 · 8:00 PM – 9:00 PM WAT (live online)');
@@ -92,7 +96,10 @@ export function buildWebinarConfirmationText(input: WebinarConfirmationInput): s
   const first = firstNameOf(input.fullName);
   const isFr = input.lang === 'fr';
   const base = (input.site || siteUrl()).replace(/\/+$/, '');
-  const meetUrl = input.meetUrl && /^https:\/\//i.test(input.meetUrl.trim()) ? input.meetUrl.trim() : null;
+  const meetUrl =
+    input.meetUrl && /^https:\/\//i.test(input.meetUrl.trim())
+      ? input.meetUrl.trim()
+      : DEFAULT_WEBINAR_MEET_URL;
   const dateLabel = isFr
     ? (input.timeLabelFr?.trim() || 'Mardi 22 décembre 2026 · 20h00 – 21h00 WAT (en ligne)')
     : (input.timeLabelEn?.trim() || 'Tuesday, December 22, 2026 · 8:00 PM – 9:00 PM WAT (live online)');
