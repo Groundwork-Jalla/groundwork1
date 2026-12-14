@@ -20,8 +20,8 @@ function firstNameOf(fullName: string): string {
 
 export function webinarConfirmationSubject(lang: 'en' | 'fr'): string {
   return lang === 'fr'
-    ? 'Inscription confirmée — Session en direct Groundwork (22 déc. 2026)'
-    : 'You’re registered — Groundwork Contractor Live Session (Dec 22, 2026)';
+    ? 'Inscription confirmée — Le marché de la diaspora (22 déc. 2026)'
+    : 'You’re registered — The Diaspora Market Live Session (Dec 22, 2026)';
 }
 
 export function buildWebinarConfirmationHtml(input: WebinarConfirmationInput): string {
@@ -38,8 +38,8 @@ export function buildWebinarConfirmationHtml(input: WebinarConfirmationInput): s
     : `Hi${first ? ` ${esc(first)}` : ''},`;
 
   const intro = isFr
-    ? 'Votre place pour la <strong>Session en direct Groundwork pour Entrepreneurs</strong> est confirmée.'
-    : 'Your seat for the <strong>Groundwork Contractor Live Session</strong> is confirmed.';
+    ? 'Votre place pour le webinaire <strong>« Le marché de la diaspora : comment se faire remarquer, choisir et inspirer confiance. »</strong> est confirmée.'
+    : 'Your seat for <strong>“The Diaspora Market: How to Get Noticed, Chosen and Trusted.”</strong> is confirmed.';
 
   const detailsCard = `
     <div style="margin:20px 0;padding:16px 18px;background:#f7faf8;border:1px solid #dce9e2;border-radius:12px;">
@@ -101,7 +101,7 @@ export function buildWebinarConfirmationText(input: WebinarConfirmationInput): s
     return [
       `Bonjour${first ? ` ${first}` : ''},`,
       '',
-      'Votre place pour la Session en direct Groundwork pour Entrepreneurs est confirmée.',
+      'Votre place pour « Le marché de la diaspora : comment se faire remarquer, choisir et inspirer confiance. » est confirmée.',
       '',
       `Date : ${dateLabel}`,
       'Langue enregistrée : Français',
@@ -116,7 +116,7 @@ export function buildWebinarConfirmationText(input: WebinarConfirmationInput): s
   return [
     `Hi${first ? ` ${first}` : ''},`,
     '',
-    'Your seat for the Groundwork Contractor Live Session is confirmed.',
+    'Your seat for “The Diaspora Market: How to Get Noticed, Chosen and Trusted.” is confirmed.',
     '',
     `Date: ${dateLabel}`,
     'Registered language: English',

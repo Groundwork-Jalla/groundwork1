@@ -93,10 +93,10 @@ export function WebinarPromoPopup() {
           </span>
 
           <div className="absolute inset-x-4 bottom-3.5 text-white">
-            <h2 id="webinar-popup-title" className="text-xl font-extrabold leading-tight tracking-tight">
+            <h2 id="webinar-popup-title" className="text-[19px] font-extrabold leading-tight tracking-tight">
               {isFr
-                ? 'Décrocher le chantier n’est que le début.'
-                : 'Winning the job is just the beginning.'}
+                ? 'Le marché de la diaspora : comment se faire remarquer, choisir et inspirer confiance.'
+                : 'The Diaspora Market: How to Get Noticed, Chosen and Trusted.'}
             </h2>
           </div>
         </div>

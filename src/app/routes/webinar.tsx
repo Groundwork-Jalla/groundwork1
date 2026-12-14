@@ -36,7 +36,7 @@ const COPY = {
     dateChip: 'Tue, Dec 22, 2026',
     durationChip: '8:00 – 9:00 PM WAT · Google Meet',
     langChip: 'English & Français',
-    title: 'Winning the job is just the beginning.',
+    title: 'The Diaspora Market: How to Get Noticed, Chosen and Trusted.',
     subtitle:
       'Learn how to manage projects smarter, protect your business and keep clients confident with Groundwork by Jalla.',
     step1Pill: 'Step 1 of 2 · Language',
@@ -95,7 +95,7 @@ const COPY = {
     dateChip: 'Mar. 22 déc. 2026',
     durationChip: '20h00 – 21h00 WAT · Google Meet',
     langChip: 'English & Français',
-    title: 'Décrocher le chantier n’est que le début.',
+    title: 'Le marché de la diaspora : comment se faire remarquer, choisir et inspirer confiance.',
     subtitle:
       'Apprenez à gérer vos projets plus intelligemment, protéger votre activité et rassurer vos clients avec Groundwork par Jalla.',
     step1Pill: 'Étape 1 sur 2 · Langue',
@@ -151,8 +151,8 @@ const COPY = {
 
 function downloadWebinarIcs(lang: WebinarLang) {
   const title = lang === 'fr'
-    ? 'Session en direct Groundwork — Entrepreneurs'
-    : 'Groundwork Contractor Live Session';
+    ? 'Le marché de la diaspora : comment se faire remarquer, choisir et inspirer confiance — Groundwork'
+    : 'The Diaspora Market: How to Get Noticed, Chosen and Trusted — Groundwork';
   const desc = lang === 'fr'
     ? 'Session en ligne de 1 heure avec Groundwork by Jalla. Le lien Google Meet est envoyé par e-mail avant la session.'
     : '1-hour live contractor session with Groundwork by Jalla. Your Google Meet link is sent by email ahead of the session.';

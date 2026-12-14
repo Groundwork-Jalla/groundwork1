@@ -5,6 +5,7 @@ export default [
   route("communication/preferences/:token", "routes/communication-preferences.tsx"),
   // Public 2-step bilingual (EN/FR) contractor webinar registration page.
   route("webinar", "routes/webinar.tsx"),
+  route("webinars", "routes/webinar.tsx", { id: "webinars" }),
   // Public pages — all share the site navbar and footer
   layout("routes/_public-layout.tsx", [
     route("/",                 "routes/landing.tsx"),

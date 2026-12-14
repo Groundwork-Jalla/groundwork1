@@ -115,8 +115,8 @@ export function buildWebinarReminderEmail(input: WebinarReminderEmailInput): {
   const meetUrl = input.meetUrl && /^https:\/\//i.test(input.meetUrl.trim()) ? input.meetUrl.trim() : null;
   const registerUrl = `${base}/webinar?utm_source=email_reminder&utm_medium=email&utm_campaign=dec22_${input.slot.day}`;
   const topic = isFr
-    ? (input.topicFr?.trim() || 'Décrocher le chantier n’est que le début.')
-    : (input.topicEn?.trim() || 'Winning the job is just the beginning.');
+    ? (input.topicFr?.trim() || 'Le marché de la diaspora : comment se faire remarquer, choisir et inspirer confiance.')
+    : (input.topicEn?.trim() || 'The Diaspora Market: How to Get Noticed, Chosen and Trusted.');
   const dateLabel = isFr
     ? 'Mardi 22 décembre 2026 · 20h00 – 21h00 WAT (Google Meet)'
     : 'Tuesday, December 22, 2026 · 8:00 PM – 9:00 PM WAT (Google Meet)';
