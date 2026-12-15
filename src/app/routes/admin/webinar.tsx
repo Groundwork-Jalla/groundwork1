@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -9,11 +9,13 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  Upload,
   Users,
   Video,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
 import { DEFAULT_WEBINAR_SLUG } from '@/lib/email/webinar-confirmation-html';
+import { parseWebinarRegistrationsCsv } from '@/lib/admin/webinar-csv-import';
 import { ConfirmDelete } from '@/components/ui/ConfirmDelete';
 import { cn } from '@/lib/utils';
 
@@ -99,6 +101,9 @@ export default function AdminWebinar() {
   const [target, setTarget] = useState<WebinarRegistration | null>(null);
   const [busy, setBusy] = useState(false);
   const [delError, setDelError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importNotice, setImportNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -160,6 +165,81 @@ export default function AdminWebinar() {
     }
   }
 
+  async function handleCsvFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setImporting(true);
+    setImportNotice(null);
+    try {
+      const raw = await file.text();
+      const parsed = parseWebinarRegistrationsCsv(raw);
+      if (parsed.rows.length === 0) {
+        setImportNotice({
+          kind: 'err',
+          text: 'No valid email addresses found in that CSV. Export responses from Google Forms (⋮ → Download responses .csv) and try again.',
+        });
+        return;
+      }
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) {
+        setImportNotice({ kind: 'err', text: 'Your admin session expired. Please sign in again.' });
+        return;
+      }
+
+      const res = await fetch('/api/events?action=admin-webinar-import', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          webinarSlug: DEFAULT_WEBINAR_SLUG,
+          source: 'google_form',
+          rows: parsed.rows,
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        inserted?: number;
+        updated?: number;
+        skipped?: number;
+        failed?: number;
+        error?: string;
+      };
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || 'Import failed.');
+      }
+
+      const parts = [
+        `${json.inserted ?? 0} added`,
+        `${json.updated ?? 0} updated`,
+      ];
+      if (parsed.duplicatesCollapsed > 0) {
+        parts.push(`${parsed.duplicatesCollapsed} duplicate form rows merged`);
+      }
+      const totalSkipped = (json.skipped ?? 0) + parsed.skippedInvalid;
+      if (totalSkipped > 0) {
+        parts.push(`${totalSkipped} invalid skipped`);
+      }
+      setImportNotice({
+        kind: 'ok',
+        text: `Google Form CSV synced (${parts.join(' · ')}). These registrants are now on the automated Registered reminder & countdown track.`,
+      });
+      await load();
+    } catch (err) {
+      setImportNotice({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Could not import CSV.',
+      });
+    } finally {
+      setImporting(false);
+    }
+  }
+
   async function confirmDelete() {
     if (!target) return;
     setBusy(true);
@@ -203,6 +283,22 @@ export default function AdminWebinar() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            className="hidden"
+            onChange={e => void handleCsvFileChange(e)}
+          />
+          <button
+            type="button"
+            disabled={importing}
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand-green/40 bg-brand-green/[0.08] px-3.5 py-2 text-sm font-semibold text-brand-green hover:bg-brand-green/15 disabled:opacity-50"
+          >
+            {importing ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
+            {importing ? 'Importing…' : 'Import Google Form CSV'}
+          </button>
           <button
             type="button"
             onClick={() => void load()}
@@ -222,6 +318,19 @@ export default function AdminWebinar() {
           </button>
         </div>
       </header>
+
+      {importNotice && (
+        <div
+          className={cn(
+            'mb-5 rounded-2xl border px-4 py-3 text-sm font-medium',
+            importNotice.kind === 'ok'
+              ? 'border-brand-green/30 bg-brand-green/[0.08] text-brand-near-black dark:border-emerald-700/40 dark:bg-emerald-950/30 dark:text-emerald-100'
+              : 'border-red-300 bg-red-50 text-red-800 dark:border-red-800/50 dark:bg-red-950/40 dark:text-red-200',
+          )}
+        >
+          {importNotice.text}
+        </div>
+      )}
 
       {/* KPI Strip: Total / EN / FR / Emails Sent */}
       <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

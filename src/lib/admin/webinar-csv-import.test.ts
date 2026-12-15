@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { parseWebinarRegistrationsCsv } from './webinar-csv-import';
+
+describe('parseWebinarRegistrationsCsv', () => {
+  it('parses Google Forms headers, handles invalid custom email fallback, and merges duplicates', () => {
+    const csv = [
+      'Timestamp,Email Address,What is your preferred language for the webinar?,What is your full name?,What is your email address?,Which city or location are you joining us from?,What is your WhatsApp number?',
+      '2026/12/15 8:10:00 PM,yuhglenn@gmail.com,English,Yuh Glenn,yuhglenn@gmail.com,"Douala, Cameroon",+237 670 112 233',
+      '2026/12/15 8:15:00 PM,romarimakouho35@gmail.com,French,Romari Makouho,Yaounde,Yaounde,+237 699 001 122',
+      '2026/12/15 8:20:00 PM,romarimakouho35@gmail.com,Français,Romari Makouho,romarimakouho35@gmail.com,Yaounde Cameroon,+237 699 001 122',
+      '2026/12/15 8:25:00 PM,,English,Missing Email,not-an-email,Limbe,',
+    ].join('\r\n');
+
+    const res = parseWebinarRegistrationsCsv(csv);
+    expect(res.duplicatesCollapsed).toBe(1);
+    expect(res.skippedInvalid).toBe(1);
+    expect(res.rows).toHaveLength(2);
+
+    expect(res.rows[0]).toEqual({
+      email: 'yuhglenn@gmail.com',
+      fullName: 'Yuh Glenn',
+      preferredLang: 'en',
+      whatsappPhone: '+237 670 112 233',
+      city: 'Douala, Cameroon',
+      specialty: null,
+    });
+    expect(res.rows[1]).toEqual({
+      email: 'romarimakouho35@gmail.com',
+      fullName: 'Romari Makouho',
+      preferredLang: 'fr',
+      whatsappPhone: '+237 699 001 122',
+      city: 'Yaounde Cameroon',
+      specialty: null,
+    });
+  });
+});

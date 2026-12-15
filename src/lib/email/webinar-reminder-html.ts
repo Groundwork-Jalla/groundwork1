@@ -51,12 +51,16 @@ export function activeWebinarReminderSlot(now: Date): WebinarCampaignSlot | null
   return slot;
 }
 
+export const DEFAULT_WEBINAR_REGISTER_URL =
+  'https://docs.google.com/forms/d/1sE4vuC1t9aQKNxsFxoGvK-R9usegVO4nckPW959aP3c/viewform';
+
 export interface WebinarReminderEmailInput {
   slot: WebinarCampaignSlot;
   audience: WebinarReminderAudience;
   lang: 'en' | 'fr';
   fullName?: string | null;
   meetUrl?: string | null;
+  registerUrl?: string | null;
   topicEn?: string | null;
   topicFr?: string | null;
   site?: string;
@@ -113,7 +117,9 @@ export function buildWebinarReminderEmail(input: WebinarReminderEmailInput): {
   const first = firstNameOf(input.fullName);
   const base = (input.site || siteUrl()).replace(/\/+$/, '');
   const meetUrl = input.meetUrl && /^https:\/\//i.test(input.meetUrl.trim()) ? input.meetUrl.trim() : null;
-  const registerUrl = `${base}/webinar?utm_source=email_reminder&utm_medium=email&utm_campaign=dec22_${input.slot.day}`;
+  const customRegisterUrl =
+    input.registerUrl && /^https:\/\//i.test(input.registerUrl.trim()) ? input.registerUrl.trim() : null;
+  const registerUrl = customRegisterUrl || DEFAULT_WEBINAR_REGISTER_URL;
   const topic = isFr
     ? (input.topicFr?.trim() || 'Le marché de la diaspora : comment se faire remarquer, choisir et inspirer confiance.')
     : (input.topicEn?.trim() || 'The Diaspora Market: How to Get Noticed, Chosen and Trusted.');

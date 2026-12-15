@@ -118,7 +118,7 @@ describe('Dec 14-21 webinar reminder schedule & templates', () => {
     expect(h.sendViaResend.mock.calls[0][0].subject).toContain('J-3');
     expect(h.sendViaResend.mock.calls[1][0].to).toBe('unregistered@cm.co');
     expect(h.sendViaResend.mock.calls[1][0].subject).toContain('3 days left');
-    expect(h.sendViaResend.mock.calls[1][0].html).toContain('/webinar?utm_source=email_reminder');
+    expect(h.sendViaResend.mock.calls[1][0].html).toContain('https://docs.google.com/forms/d/1sE4vuC1t9aQKNxsFxoGvK-R9usegVO4nckPW959aP3c/viewform');
 
     // Second 5-min cron tick on same day sends 0 duplicates
     const res2 = await runWebinarReminders(db, day1, 20);

@@ -47,6 +47,7 @@ import { handler as whatsappWebhook } from './_handlers/whatsapp-webhook.js';
 import { handler as paymentRequestNotify } from './_handlers/payment-request-notify.js';
 import { handler as liveChat } from './_handlers/live-chat.js';
 import { handler as webinarRegister } from './_handlers/webinar-register.js';
+import { handler as adminWebinarImport } from './_handlers/admin-webinar-import.js';
 
 /**
  * One endpoint, several actions.
@@ -82,7 +83,7 @@ type Action =
   | 'profile-geo' | 'admin-settings' | 'project-whatsapp' | 'person-whatsapp' | 'swychr-callback' | 'swychr-poll' | 'swychr-attach' | 'lifecycle-run'
   | 'read-payment-receipt' | 'message-fanout' | 'read-floor-plan' | 'send-share-invite' | 'crm-lifecycle' | 'email-receipt'
   | 'communication-reply' | 'communication-unsubscribe' | 'communication-status'
-  | 'whatsapp-admin' | 'whatsapp-profile' | 'whatsapp-webhook' | 'payment-request-notify' | 'live-chat' | 'webinar-register';
+  | 'whatsapp-admin' | 'whatsapp-profile' | 'whatsapp-webhook' | 'payment-request-notify' | 'live-chat' | 'webinar-register' | 'admin-webinar-import';
 
 const ROUTES: Record<Action, (req: any, res: any) => Promise<void>> = {
   'whatsapp-admin': whatsappAdmin,
@@ -91,6 +92,7 @@ const ROUTES: Record<Action, (req: any, res: any) => Promise<void>> = {
   'payment-request-notify': paymentRequestNotify,
   'live-chat': liveChat,
   'webinar-register': webinarRegister,
+  'admin-webinar-import': adminWebinarImport,
   'crm-user':    crmUser,
   'crm-project': crmProject,
   'crm-resync':  crmResync,
