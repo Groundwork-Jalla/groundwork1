@@ -208,18 +208,18 @@ describe('the redirect opens the exact thread in the existing Inbox', () => {
   });
 });
 
-describe('a failed provider-thread write is no longer swallowed', () => {
-  it('the update is checked, and a unique collision is called what it is', () => {
-    expect(deliver).toContain('learnErr');
-    expect(deliver).toContain("'23505'");
-    expect(deliver).toContain('collision');
-    expect(deliver).toContain('providerThread');
+describe('WhatsApp delivery routes directly through Meta Cloud API without GHL', () => {
+  it('delivers outbound WhatsApp messages via Meta Cloud API and never calls GoHighLevel', () => {
+    expect(deliver).toContain("whatsapp: 'meta'");
+    expect(deliver).toContain('postMetaMessage(');
+    expect(deliver).not.toContain('sendWhatsAppMessage');
+    expect(deliver).not.toContain('ghlConfig');
   });
 
-  it('a collision is never resolved by overwriting the other conversation', () => {
-    // Only this conversation's own row may be touched, and only while its id is null.
-    expect(deliver).toContain("eq('id', conversation.id).is('ghl_conversation_id', null)");
-    expect(deliver).not.toMatch(/delete\(\)|neq\('id', conversation\.id\)/);
+  it('stamps the Meta message id on the sent row and marks failures honestly', () => {
+    expect(deliver).toContain('ghl_message_id: providerMessageId');
+    expect(deliver).toContain("reason: 'provider_rejected'");
+    expect(deliver).not.toMatch(/delete\(\)/);
   });
 });
 

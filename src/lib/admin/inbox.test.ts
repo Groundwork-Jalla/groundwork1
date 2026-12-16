@@ -126,33 +126,31 @@ describe('delivery: the UI does not know who carries a message', () => {
   });
 
   it('the provider is chosen server-side, from the channel, in one table', () => {
-    expect(h).toContain("const PROVIDER_FOR: Record<string, 'ghl' | null> = { whatsapp: 'ghl', email: null, call: null, jalla: null };");
+    expect(h).toContain("const PROVIDER_FOR: Record<string, 'meta' | null> = { whatsapp: 'meta', email: null, call: null, jalla: null };");
     expect(h).toContain("res.status(200).json({ ok: false, reason: 'not_deliverable', channel: conversation.channel });");
   });
 
   it('an internal note is NEVER delivered', () => {
     expect(h).toContain("if (message.direction !== 'outbound') {");
     expect(h).toContain("reason: 'not_outbound'");
-    expect(h.indexOf("reason: 'not_outbound'")).toBeLessThan(h.indexOf('sendWhatsAppMessage('));
+    expect(h.indexOf("reason: 'not_outbound'")).toBeLessThan(h.indexOf('postMetaMessage('));
     // And the composer only asks for delivery on the outbound branch — now also never
     // for a project member. A client or contractor writes `inbound` (122); asking the
     // provider to carry an inbound message would send the client their own words.
     expect(th).toContain("if (!memberView && direction === 'outbound' && conversation.channel !== 'jalla') {");
   });
 
-  it('WhatsApp is sent as WhatsApp — not as a conversation-provider Custom message', () => {
-    const client = code('api/ghl/_client.ts');
-    const fn = client.slice(client.indexOf('export async function sendWhatsAppMessage('), client.indexOf('export async function addConversationMessage('));
-    expect(fn).toContain("type: 'WhatsApp'");
-    expect(fn).not.toContain('conversationProviderId');
-    expect(fn).toContain('verboseErrors: true');
+  it('WhatsApp delivery goes directly to Meta Cloud API — not GoHighLevel', () => {
+    expect(h).toContain('postMetaMessage(');
+    expect(h).not.toContain('sendWhatsAppMessage');
+    expect(h).not.toContain('ghlConfig');
   });
 
   it('the provider message id is persisted, and that is what makes a retry a no-op', () => {
-    expect(h).toContain('ghl_message_id: ghlMessageId, ghl_synced_at:');
+    expect(h).toContain('ghl_message_id: providerMessageId, ghl_synced_at:');
     expect(h).toContain('if (message.ghl_message_id) {');
     expect(h).toContain('alreadyDelivered: true');
-    expect(h.indexOf('if (message.ghl_message_id) {')).toBeLessThan(h.indexOf('sendWhatsAppMessage('));
+    expect(h.indexOf('if (message.ghl_message_id) {')).toBeLessThan(h.indexOf('postMetaMessage('));
   });
 
   it('a refusal is never dressed up as delivery: the row is marked failed and the screen says so', () => {

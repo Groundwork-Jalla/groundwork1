@@ -100,52 +100,51 @@ export async function resolveOrEstablishWhatsApp(
     return { ok: false, reason: 'no_phone' };
   }
 
-  const cfg = await ghlConfig();
+  // Direct Meta Cloud API WhatsApp is primary: when the person has a valid E.164 phone
+  // number and direct Meta WhatsApp is live, open their WhatsApp thread directly without
+  // touching GoHighLevel at all. Only fall back to legacy GHL if Meta WhatsApp is off.
+  const directMeta = isDeliverablePhone(phone) && await isMetaWhatsAppReady(svc);
   let contactId = (profile?.ghl_contact_id as string | null) ?? null;
   let ghlConversationId: string | null = null;
   let ghlFailure: { reason: 'not_configured' | 'contact_failed' | 'provider_failed'; detail?: string } | null = null;
 
-  if (!cfg) {
-    ghlFailure = { reason: 'not_configured' };
-  } else {
-    if (!contactId) {
-      const made = await upsertContact(cfg, {
-        email: (profile?.email as string | null) ?? undefined,
-        name: (profile?.full_name as string | null) ?? undefined,
-        phone: phone ?? undefined,
-        country: (profile?.country as string | null) ?? undefined,
-        source: 'groundwork_project_whatsapp',
-      } as never);
-      if (!made.ok || !made.data?.contactId) {
-        console.error('[whatsapp-thread] the CRM would not resolve a contact', made.ok ? 'no id' : made.error);
-        ghlFailure = { reason: 'contact_failed', detail: made.ok ? 'no_contact_id' : made.error };
-      } else {
-        contactId = made.data.contactId;
-        // Learn it, so the next call — and every other part of the product — skips this.
-        await svc.from('profiles').update({ ghl_contact_id: contactId }).eq('id', personId).is('ghl_contact_id', null);
+  if (!directMeta) {
+    const cfg = await ghlConfig();
+    if (!cfg) {
+      ghlFailure = { reason: 'not_configured' };
+    } else {
+      if (!contactId) {
+        const made = await upsertContact(cfg, {
+          email: (profile?.email as string | null) ?? undefined,
+          name: (profile?.full_name as string | null) ?? undefined,
+          phone: phone ?? undefined,
+          country: (profile?.country as string | null) ?? undefined,
+          source: 'groundwork_project_whatsapp',
+        } as never);
+        if (!made.ok || !made.data?.contactId) {
+          console.error('[whatsapp-thread] the CRM would not resolve a contact', made.ok ? 'no id' : made.error);
+          ghlFailure = { reason: 'contact_failed', detail: made.ok ? 'no_contact_id' : made.error };
+        } else {
+          contactId = made.data.contactId;
+          // Learn it, so the next call — and every other part of the product — skips this.
+          await svc.from('profiles').update({ ghl_contact_id: contactId }).eq('id', personId).is('ghl_contact_id', null);
+        }
       }
-    }
 
-    if (!ghlFailure && contactId) {
-      const bearer = (await accessToken()) ?? undefined;
-      ghlConversationId = await ensureConversation(cfg, contactId, bearer);
-      if (!ghlConversationId) ghlFailure = { reason: 'provider_failed' };
+      if (!ghlFailure && contactId) {
+        const bearer = (await accessToken()) ?? undefined;
+        ghlConversationId = await ensureConversation(cfg, contactId, bearer);
+        if (!ghlConversationId) ghlFailure = { reason: 'provider_failed' };
+      }
     }
   }
 
-  // Direct Meta Cloud API WhatsApp fallback: when the person has a valid E.164 phone
-  // number and direct Meta WhatsApp is live, never block opening their WhatsApp chat just
-  // because GoHighLevel is unconfigured or refused the contact/thread. Only refuse when
-  // NEITHER GoHighLevel nor direct Meta WhatsApp can deliver to this person.
   if (ghlFailure) {
-    const directMeta = isDeliverablePhone(phone) && await isMetaWhatsAppReady(svc);
-    if (!directMeta) {
-      return {
-        ok: false,
-        reason: ghlFailure.reason,
-        ...(ghlFailure.detail ? { detail: ghlFailure.detail } : {}),
-      };
-    }
+    return {
+      ok: false,
+      reason: ghlFailure.reason,
+      ...(ghlFailure.detail ? { detail: ghlFailure.detail } : {}),
+    };
   }
 
   // Another row may already hold this provider thread — a race, or a row whose person

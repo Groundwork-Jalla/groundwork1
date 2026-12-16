@@ -166,4 +166,25 @@ describe('raw signed callbacks and Meta delivery',()=>{
     expect(await receiveMetaEvents(svc,cfg,{object:'whatsapp_business_account',entry:[{id:cfg.business_account_id,changes:[change]}]})).toBe(1);
     expect(rpc).toHaveBeenCalledWith('record_whatsapp_inbound',expect.objectContaining({p_phone:null,p_bsuid:'US.123456789',p_body:'Help please',p_at:'2026-11-14T12:00:00.000Z'}));
   });
+  it('mirrors inbound Meta replies for known users directly into Admin WhatsApp CRM conversations',async()=>{
+    const rpc=vi.fn().mockResolvedValue({data:{received:true},error:null});
+    const insertedMsgs:any[]=[];const updatedConvs:any[]=[];
+    const from=vi.fn((table:string)=>{
+      const q:any={};
+      q.select=q.eq=q.not=q.ilike=q.order=q.limit=()=>q;
+      q.maybeSingle=()=>Promise.resolve(
+        table==='project_messages'?{data:null,error:null}
+          :table==='communication_whatsapp_contacts'?{data:{user_id:'user-ruth'},error:null}
+          :{data:null,error:null}
+      );
+      q.insert=(row:any)=>{if(table==='project_messages')insertedMsgs.push(row);return Promise.resolve({data:row,error:null});};
+      q.update=(patch:any)=>{if(table==='conversations')updatedConvs.push(patch);return {eq:()=>Promise.resolve({data:null,error:null})};};
+      q.then=(ok:any)=>Promise.resolve(table==='conversations'?{data:[{id:'conv-ruth'}],error:null}:{data:[],error:null}).then(ok);
+      return q;
+    });
+    const change={field:'messages',value:{metadata:{phone_number_id:cfg.phone_number_id},contacts:[{wa_id:'2348108642925',profile:{name:'Ruth Ijoma'}}],messages:[{id:'wamid.in1',from:'2348108642925',timestamp:'1794657600',type:'text',text:{body:'Got it, thanks!'}}]}};
+    expect(await receiveMetaEvents({rpc,from},cfg,{object:'whatsapp_business_account',entry:[{id:cfg.business_account_id,changes:[change]}]})).toBe(1);
+    expect(insertedMsgs).toContainEqual(expect.objectContaining({conversation_id:'conv-ruth',sender_id:'user-ruth',direction:'inbound',channel:'whatsapp',content:'Got it, thanks!',ghl_message_id:'wamid.in1'}));
+    expect(updatedConvs).toContainEqual(expect.objectContaining({status:'waiting_on_us'}));
+  });
 });

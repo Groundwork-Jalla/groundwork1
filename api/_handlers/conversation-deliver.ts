@@ -1,5 +1,6 @@
-import { ghlConfig, sendWhatsAppMessage } from '../ghl/_client.js';
-import { accessToken } from '../ghl/_oauth.js';
+import { metaWhatsAppConfig, postMetaMessage } from '../_lib/meta-whatsapp.js';
+import { normalisePhone } from '../ghl/_phone.js';
+import { whatsappError, whatsappPhone } from '../../shared/whatsapp.js';
 
 /**
  * Deliver a staff reply to the client, through whatever carries that channel today.
@@ -8,28 +9,27 @@ import { accessToken } from '../ghl/_oauth.js';
  * The Inbox does not know who delivers a message. It writes the message through 091 and
  * asks for delivery; this decides the provider from the conversation's CHANNEL:
  *
- *     whatsapp → GoHighLevel            (today; Meta's Cloud API later)
+ *     whatsapp → Meta WhatsApp Cloud API (direct Graph API v27.0 — no GoHighLevel)
  *     email    → crm-delivery / Resend   (already its own path)
  *     jalla    → nothing to carry: the client reads it in Groundwork
  *
- * That table is the whole coupling. Replacing GoHighLevel for WhatsApp is a change to
- * one arm of it, not to the Inbox, the composer, `send_message`, or the stored message —
- * which is the point: the provider is an implementation detail of the transport, and the
- * conversation is ours. `ghl_message_id` is today's provider message id; a second
- * provider gets its own column rather than overloading that one.
+ * That table is the whole coupling. Switching WhatsApp from GoHighLevel to direct Meta
+ * Cloud API is a change to this one arm — not to the Inbox, the composer, `send_message`,
+ * or the stored message. The external provider message id (Meta `wamid.*`) is stamped on
+ * `project_messages.ghl_message_id` (unique partial index) so retries remain a no-op.
  *
  * ── Why a server action ──────────────────────────────────────────────────────────────
  * `send_message` (091) has already written the row when this is called: the message
  * exists, in the thread, whatever happens next. This only carries it to WhatsApp and
- * records what GHL answered. So a failure here is a *delivery* failure on a message that
+ * records what Meta answered. So a failure here is a *delivery* failure on a message that
  * is still real in Groundwork — never a lost message, and never a silent one: the row is
  * marked `failed` and the caller is told, rather than the UI implying it was sent.
  *
  * ── What it refuses ──────────────────────────────────────────────────────────────────
  *   not an outbound message   an internal note NEVER leaves Groundwork; inbound is theirs
  *   not a whatsapp thread     email and platform threads have their own paths
- *   already carries a GHL id  it was delivered; a retry would send it twice
- *   no contact id             we do not know whose phone this is; nothing is invented
+ *   already carries a msg id  it was delivered; a retry would send it twice
+ *   no phone / bsuid          we do not know whose phone this is; nothing is invented
  *
  * Admin-only, on the caller's own token: the browser proves who it is, the service role
  * does the writing.
@@ -96,7 +96,7 @@ export async function handler(req: any, res: any) {
 
   const { data: conversation, error: convErr } = await svc
     .from('conversations')
-    .select('id, channel, person_id, ghl_conversation_id, ghl_contact_id')
+    .select('id, channel, person_id, subject')
     .eq('id', message.conversation_id)
     .maybeSingle();
   if (convErr || !conversation) {
@@ -105,7 +105,7 @@ export async function handler(req: any, res: any) {
   }
   // ── channel → provider ─────────────────────────────────────────────────────────────
   // One table, and the only place that knows who carries what.
-  const PROVIDER_FOR: Record<string, 'ghl' | null> = { whatsapp: 'ghl', email: null, call: null, jalla: null };
+  const PROVIDER_FOR: Record<string, 'meta' | null> = { whatsapp: 'meta', email: null, call: null, jalla: null };
   const provider = PROVIDER_FOR[String(conversation.channel)] ?? null;
   if (!provider) {
     // Not an error: a platform message needs no carrying, and email has its own path.
@@ -113,79 +113,92 @@ export async function handler(req: any, res: any) {
     return;
   }
 
-  // Whose phone. The thread's contact first; the person's profile as the fallback for a
-  // thread opened before the contact id was learnt.
-  let contactId = (conversation.ghl_contact_id as string | null) ?? null;
-  if (!contactId && conversation.person_id) {
-    const { data: profile } = await svc.from('profiles').select('ghl_contact_id').eq('id', conversation.person_id).maybeSingle();
-    contactId = (profile?.ghl_contact_id as string | null) ?? null;
+  const metaCfg = await metaWhatsAppConfig(svc);
+  if (!metaCfg || !metaCfg.enabled || !metaCfg.token || !metaCfg.phone_number_id) {
+    await svc.from('project_messages').update({ status: 'failed' }).eq('id', messageId);
+    res.status(200).json({ ok: false, reason: 'not_configured', detail: whatsappError('connection_disabled') });
+    return;
   }
-  if (!contactId) {
+
+  // Resolve the recipient's WhatsApp phone (or BSUID) directly from Groundwork records:
+  // Meta contact row first, then profiles.phone, then conversation.subject for raw numbers.
+  let targetPhone: string | null = null;
+  let targetBsuid: string | null = null;
+  let optedOut = false;
+
+  if (conversation.person_id) {
+    const [{ data: waContact }, { data: profile }] = await Promise.all([
+      svc.from('communication_whatsapp_contacts')
+        .select('phone, bsuid, opted_out_at')
+        .eq('user_id', conversation.person_id)
+        .eq('phone_number_id', metaCfg.phone_number_id)
+        .order('last_message_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      svc.from('profiles')
+        .select('phone, country')
+        .eq('id', conversation.person_id)
+        .maybeSingle(),
+    ]);
+    if (waContact?.opted_out_at) optedOut = true;
+    targetBsuid = (waContact?.bsuid as string | null) ?? null;
+    const rawPhone = (waContact?.phone as string | null)
+      ?? normalisePhone((profile?.phone as string | null) ?? null, (profile?.country as string | null) ?? null);
+    targetPhone = whatsappPhone(rawPhone);
+  }
+  if (!targetPhone && typeof conversation.subject === 'string') {
+    targetPhone = whatsappPhone(conversation.subject);
+  }
+
+  if (optedOut) {
+    await svc.from('project_messages').update({ status: 'failed' }).eq('id', messageId);
+    res.status(200).json({ ok: false, reason: 'provider_rejected', provider, detail: whatsappError('recipient_opted_out') });
+    return;
+  }
+  if (!targetPhone && !targetBsuid) {
     await svc.from('project_messages').update({ status: 'failed' }).eq('id', messageId);
     res.status(200).json({ ok: false, reason: 'no_contact' });
     return;
   }
-
-  const cfg = await ghlConfig();
-  if (!cfg) {
+  if (metaCfg.mode === 'test' && (!targetPhone || !metaCfg.test_recipients.includes(targetPhone))) {
     await svc.from('project_messages').update({ status: 'failed' }).eq('id', messageId);
-    res.status(200).json({ ok: false, reason: 'not_configured' });
+    res.status(200).json({ ok: false, reason: 'provider_rejected', provider, detail: whatsappError('test_recipient_required') });
     return;
   }
 
-  // The Marketplace app's token where we have one (the conversations scopes live on the
-  // app, not the PIT); the PIT is the fallback and may well be refused — which is
-  // reported rather than hidden.
-  const bearer = (await accessToken()) ?? undefined;
-  const sent = await sendWhatsAppMessage(cfg, {
-    contactId,
-    conversationId: (conversation.ghl_conversation_id as string | null) ?? null,
-    body: String(message.content ?? ''),
-  }, bearer);
+  const sent = await postMetaMessage(metaCfg, messageId, {
+    ...(targetPhone ? { to: targetPhone } : { recipient: targetBsuid }),
+    type: 'text',
+    text: { preview_url: false, body: String(message.content ?? '') },
+  });
 
-  if (!sent.ok) {
+  if (sent.status === 'failed') {
     await svc.from('project_messages').update({ status: 'failed' }).eq('id', messageId);
-    console.error('[conversation-deliver] the provider refused the send', provider, sent.status, sent.error);
-    res.status(200).json({ ok: false, reason: 'provider_rejected', provider, status: sent.status, detail: sent.error });
+    const code = sent.error ?? 'whatsapp_unavailable';
+    console.error('[conversation-deliver] Meta refused the WhatsApp send:', code);
+    res.status(200).json({
+      ok: false,
+      reason: 'provider_rejected',
+      provider,
+      detail: code === 'meta_131047'
+        ? 'The 24-hour WhatsApp reply window is closed. Use "Send template" to message this contact.'
+        : whatsappError(code),
+    });
     return;
   }
 
-  // Delivered. The GHL id is what makes a retry a no-op and what ties our row to theirs.
-  const ghlMessageId = sent.data?.messageId ?? null;
+  // Delivered (or accepted by Meta). Stamp the Meta wamid.* so retries stay a no-op.
+  const providerMessageId = sent.providerId ?? null;
   const { error: stampErr } = await svc.from('project_messages').update({
     status: 'sent',
-    ...(ghlMessageId ? { ghl_message_id: ghlMessageId, ghl_synced_at: new Date().toISOString() } : {}),
+    ...(providerMessageId ? { ghl_message_id: providerMessageId, ghl_synced_at: new Date().toISOString() } : {}),
   }).eq('id', messageId);
   if (stampErr) console.warn('[conversation-deliver] sent but not stamped:', stampErr.message);
 
-  // Learn the thread id if this is the first message we ever sent on it.
-  //
-  // This update can legitimately fail, and the failure is worth knowing about: GHL gives
-  // one conversation per CONTACT, and `conversations.ghl_conversation_id` is UNIQUE, so
-  // if another local row already holds this provider thread the insert is refused. That
-  // means two Groundwork rows are pointing at one external chat — the inbound handler
-  // will file every reply onto whichever one owns the id, and this row will look alive
-  // while receiving nothing.
-  //
-  // The collision is reported, never resolved by overwriting: taking the id from the
-  // other row would move that conversation's entire history onto this one.
-  let providerThread: 'learnt' | 'known' | 'collision' | 'failed' = 'known';
-  if (!conversation.ghl_conversation_id && sent.data?.conversationId) {
-    const { data: learnt, error: learnErr } = await svc.from('conversations')
-      .update({ ghl_conversation_id: sent.data.conversationId })
-      .eq('id', conversation.id).is('ghl_conversation_id', null)
-      .select('id');
-    if (learnErr) {
-      const duplicate = learnErr.code === '23505';
-      providerThread = duplicate ? 'collision' : 'failed';
-      console.error('[conversation-deliver] the message was sent but the provider thread id was not recorded:',
-        duplicate ? `another conversation already holds ${sent.data.conversationId}` : learnErr.message);
-    } else {
-      providerThread = learnt && learnt.length > 0 ? 'learnt' : 'known';
-    }
-  }
-
   res.status(200).json({
-    ok: true, provider, providerMessageId: ghlMessageId, stamped: !stampErr, providerThread,
+    ok: true,
+    provider,
+    providerMessageId,
+    stamped: !stampErr,
   });
 }

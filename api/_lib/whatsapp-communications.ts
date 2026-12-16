@@ -132,6 +132,93 @@ export async function runWhatsApp(svc: WhatsAppService,limit=10,budgetMs=60_000,
   }
   return tally;
 }
+async function mirrorInboundToCrmConversation(
+  svc: WhatsAppService,
+  cfg: MetaWhatsAppConfig,
+  entry: { providerId: string; phone: string | null; senderName: string; body: string; atIso: string },
+) {
+  try {
+    if (!entry.phone) return;
+    const msgCheckQuery = svc.from('project_messages');
+    if (!msgCheckQuery || typeof msgCheckQuery.select !== 'function') return;
+    // Dedupe on Meta wamid.* so webhook retries never duplicate bubbles.
+    const { data: existing } = await msgCheckQuery.select('id').eq('ghl_message_id', entry.providerId).maybeSingle();
+    if (existing?.id) return;
+
+    // Resolve the Groundwork user from Meta contact first, then profiles.phone.
+    let personId: string | null = null;
+    const { data: waContact } = await svc.from('communication_whatsapp_contacts')
+      .select('user_id')
+      .eq('phone_number_id', cfg.phone_number_id)
+      .eq('phone', entry.phone)
+      .not('user_id', 'is', null)
+      .limit(1)
+      .maybeSingle();
+    if (waContact?.user_id) {
+      personId = String(waContact.user_id);
+    } else {
+      const { data: exactProfile } = await svc.from('profiles')
+        .select('id')
+        .eq('phone', entry.phone)
+        .limit(1)
+        .maybeSingle();
+      if (exactProfile?.id) {
+        personId = String(exactProfile.id);
+      } else {
+        const digits = entry.phone.replace(/\D/g, '');
+        if (digits.length >= 9) {
+          const tail = digits.slice(-9);
+          const { data: candidates } = await svc.from('profiles')
+            .select('id, phone')
+            .ilike('phone', `%${tail}`)
+            .limit(10);
+          const matched = ((candidates ?? []) as { id: string; phone: string | null }[]).find(
+            p => (p.phone ?? '').replace(/\D/g, '') === digits,
+          );
+          if (matched?.id) personId = String(matched.id);
+        }
+      }
+    }
+    if (!personId) return;
+
+    // Find or create the user's WhatsApp conversation in Admin -> WhatsApp.
+    let conversationId: string | null = null;
+    const { data: convs } = await svc.from('conversations')
+      .select('id, last_message_at, created_at')
+      .eq('person_id', personId)
+      .eq('channel', 'whatsapp')
+      .order('last_message_at', { ascending: false, nullsFirst: false })
+      .limit(1);
+    if (Array.isArray(convs) && convs[0]?.id) {
+      conversationId = String(convs[0].id);
+    } else {
+      const { data: created } = await svc.from('conversations')
+        .insert({ person_id: personId, channel: 'whatsapp', status: 'waiting_on_us', last_message_at: entry.atIso })
+        .select('id')
+        .single();
+      if (created?.id) conversationId = String(created.id);
+    }
+    if (!conversationId) return;
+
+    await svc.from('project_messages').insert({
+      conversation_id: conversationId,
+      sender_id: personId,
+      sender_name: entry.senderName || entry.phone,
+      direction: 'inbound',
+      channel: 'whatsapp',
+      status: 'delivered',
+      content: entry.body,
+      ghl_message_id: entry.providerId,
+      created_at: entry.atIso,
+    });
+    await svc.from('conversations')
+      .update({ status: 'waiting_on_us', last_message_at: entry.atIso, updated_at: entry.atIso })
+      .eq('id', conversationId);
+  } catch (err) {
+    console.warn('[whatsapp-webhook] could not mirror inbound message into CRM thread:', err instanceof Error ? err.message : err);
+  }
+}
+
 export async function receiveMetaEvents(svc:WhatsAppService,cfg:MetaWhatsAppConfig,payload:any) {
   if(payload?.object!=='whatsapp_business_account' || !Array.isArray(payload.entry) || payload.entry.length>100) throw new Error('invalid_webhook');
   let handled=0;
@@ -150,9 +237,13 @@ export async function receiveMetaEvents(svc:WhatsAppService,cfg:MetaWhatsAppConf
         const body=String(message.text?.body??message.button?.text??message.interactive?.button_reply?.title??message.interactive?.list_reply?.title??`[${String(message.type??'unsupported')} attachment — file viewing is not available in this inbox]${caption?` ${caption}`:''}`).slice(0,30000);
         const command=whatsappCommand(body);
         const contact=(value.contacts??[]).find((c:any)=>c.wa_id===phoneRaw || (bsuid && c.user_id===bsuid));
+        const senderName=String(contact?.profile?.name??'').slice(0,200);
+        const atIso=new Date(stamp).toISOString();
         checked(await svc.rpc('record_whatsapp_inbound',{p_phone_number:cfg.phone_number_id,p_provider:message.id,p_phone:phone,p_bsuid:bsuid,
-          p_name:String(contact?.profile?.name??'').slice(0,200),p_body:body,p_at:new Date(stamp).toISOString(),
-          p_code_hash:command && command!=='stop'?hashConsent(command):null,p_stop:command==='stop'}));handled++;
+          p_name:senderName,p_body:body,p_at:atIso,
+          p_code_hash:command && command!=='stop'?hashConsent(command):null,p_stop:command==='stop'}));
+        await mirrorInboundToCrmConversation(svc, cfg, { providerId: message.id, phone, senderName, body, atIso });
+        handled++;
       }
       for(const status of value.statuses??[]) {
         const stamp=Number(status.timestamp)*1000;if(!Number.isFinite(stamp)||typeof status.id!=='string'||!['sent','delivered','read','failed'].includes(status.status)) continue;
