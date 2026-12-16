@@ -34,6 +34,8 @@ export interface AdminUser {
   /** Still on the temporary password the admin handed over (migration 083). */
   mustChangePassword: boolean;
   lastSignInAt: string | null;
+  /** Optional phone number from profiles.phone (used for WhatsApp CRM messaging). */
+  phone?: string | null;
   /** Account language from profiles.preferred_lang (or French partner signup). Defaults to 'en'. */
   preferredLang?: 'en' | 'fr';
   /** Optional gender chosen at signup (profiles.gender). Null/undefined if not recorded. */
@@ -210,7 +212,7 @@ export function mergeUserLifecycleStatus(
 }
 
 export async function listAdminUsers(): Promise<AdminUser[]> {
-  const [rpcRes, ownedRes, invitesRes, viewersRes, profilesRes, gendersRes, appsRes, deliveriesRes, lifecycleRes] = await Promise.all([
+  const [rpcRes, ownedRes, invitesRes, viewersRes, profilesRes, gendersRes, phonesRes, appsRes, deliveriesRes, lifecycleRes] = await Promise.all([
     supabase.rpc('admin_list_users'),
     // Include owned projects plus accepted contractor invites & project viewers so
     // contractors or invited Homeowners on a live build are not misclassified as
@@ -222,6 +224,8 @@ export async function listAdminUsers(): Promise<AdminUser[]> {
     // Separate best-effort read so preferred_lang still loads even before the
     // profiles.gender migration (20261130000000_profile_gender.sql) is applied.
     supabase.from('profiles').select('id, gender'),
+    // Separate best-effort read of profiles.phone for instant WhatsApp CRM lookup.
+    supabase.from('profiles').select('id, phone'),
     supabase.from('contractor_applications').select('email, lang'),
     // Separate best-effort read of recent broadcast deliveries (20261201000100).
     supabase
@@ -259,9 +263,21 @@ export async function listAdminUsers(): Promise<AdminUser[]> {
     viewers: viewersRes.error ? [] : ((viewersRes.data ?? []) as { project_id: string | null; user_id: string | null }[]),
   });
 
+  const phoneRows = phonesRes.error
+    ? []
+    : ((phonesRes.data ?? []) as { id: string; phone?: string | null }[]);
+  const phoneById = new Map<string, string>();
+  for (const row of phoneRows) {
+    const ph = typeof row.phone === 'string' ? row.phone.trim() : '';
+    if (row.id && ph) phoneById.set(row.id, ph);
+  }
+
   const withLangs = mergeUserLanguages(withCounts, {
     profiles: profilesRes.error ? [] : ((profilesRes.data ?? []) as { id: string; preferred_lang: string | null }[]),
     contractorApps: appsRes.error ? [] : ((appsRes.data ?? []) as { email: string | null; lang: string | null }[]),
+  }).map(u => {
+    const phone = phoneById.get(u.id) ?? null;
+    return phone ? { ...u, phone } : u;
   });
 
   const withGenders = mergeUserGenders(

@@ -1,8 +1,18 @@
 import { ghlConfig, ensureConversation, upsertContact } from '../ghl/_client.js';
 import { normalisePhone } from '../ghl/_phone.js';
 import { accessToken } from '../ghl/_oauth.js';
+import { metaWhatsAppConfig } from './meta-whatsapp.js';
 import { resolveWhatsAppThread, isDeliverablePhone, type WhatsAppRow }
   from '../../src/lib/admin/whatsapp-shortcut.js';
+
+async function isMetaWhatsAppReady(svc: { from: (t: string) => any }): Promise<boolean> {
+  try {
+    const cfg = await metaWhatsAppConfig(svc as any);
+    return Boolean(cfg && cfg.enabled && cfg.token && cfg.phone_number_id);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * A person's one WhatsApp thread, established through the provider if they have none.
@@ -91,29 +101,52 @@ export async function resolveOrEstablishWhatsApp(
   }
 
   const cfg = await ghlConfig();
-  if (!cfg) return { ok: false, reason: 'not_configured' };
-
   let contactId = (profile?.ghl_contact_id as string | null) ?? null;
-  if (!contactId) {
-    const made = await upsertContact(cfg, {
-      email: (profile?.email as string | null) ?? undefined,
-      name: (profile?.full_name as string | null) ?? undefined,
-      phone: phone ?? undefined,
-      country: (profile?.country as string | null) ?? undefined,
-      source: 'groundwork_project_whatsapp',
-    } as never);
-    if (!made.ok || !made.data?.contactId) {
-      console.error('[whatsapp-thread] the CRM would not resolve a contact', made.ok ? 'no id' : made.error);
-      return { ok: false, reason: 'contact_failed', detail: made.ok ? 'no_contact_id' : made.error };
+  let ghlConversationId: string | null = null;
+  let ghlFailure: { reason: 'not_configured' | 'contact_failed' | 'provider_failed'; detail?: string } | null = null;
+
+  if (!cfg) {
+    ghlFailure = { reason: 'not_configured' };
+  } else {
+    if (!contactId) {
+      const made = await upsertContact(cfg, {
+        email: (profile?.email as string | null) ?? undefined,
+        name: (profile?.full_name as string | null) ?? undefined,
+        phone: phone ?? undefined,
+        country: (profile?.country as string | null) ?? undefined,
+        source: 'groundwork_project_whatsapp',
+      } as never);
+      if (!made.ok || !made.data?.contactId) {
+        console.error('[whatsapp-thread] the CRM would not resolve a contact', made.ok ? 'no id' : made.error);
+        ghlFailure = { reason: 'contact_failed', detail: made.ok ? 'no_contact_id' : made.error };
+      } else {
+        contactId = made.data.contactId;
+        // Learn it, so the next call — and every other part of the product — skips this.
+        await svc.from('profiles').update({ ghl_contact_id: contactId }).eq('id', personId).is('ghl_contact_id', null);
+      }
     }
-    contactId = made.data.contactId;
-    // Learn it, so the next call — and every other part of the product — skips this.
-    await svc.from('profiles').update({ ghl_contact_id: contactId }).eq('id', personId).is('ghl_contact_id', null);
+
+    if (!ghlFailure && contactId) {
+      const bearer = (await accessToken()) ?? undefined;
+      ghlConversationId = await ensureConversation(cfg, contactId, bearer);
+      if (!ghlConversationId) ghlFailure = { reason: 'provider_failed' };
+    }
   }
 
-  const bearer = (await accessToken()) ?? undefined;
-  const ghlConversationId = await ensureConversation(cfg, contactId, bearer);
-  if (!ghlConversationId) return { ok: false, reason: 'provider_failed' };
+  // Direct Meta Cloud API WhatsApp fallback: when the person has a valid E.164 phone
+  // number and direct Meta WhatsApp is live, never block opening their WhatsApp chat just
+  // because GoHighLevel is unconfigured or refused the contact/thread. Only refuse when
+  // NEITHER GoHighLevel nor direct Meta WhatsApp can deliver to this person.
+  if (ghlFailure) {
+    const directMeta = isDeliverablePhone(phone) && await isMetaWhatsAppReady(svc);
+    if (!directMeta) {
+      return {
+        ok: false,
+        reason: ghlFailure.reason,
+        ...(ghlFailure.detail ? { detail: ghlFailure.detail } : {}),
+      };
+    }
+  }
 
   // Another row may already hold this provider thread — a race, or a row whose person
   // differs. The unique index is the authority: on conflict, read back the row that owns
@@ -123,8 +156,10 @@ export async function resolveOrEstablishWhatsApp(
     .select('id').single();
 
   if (insErr) {
-    const { data: owner } = await svc.from('conversations')
-      .select('id, person_id').eq('ghl_conversation_id', ghlConversationId).maybeSingle();
+    const { data: owner } = ghlConversationId
+      ? await svc.from('conversations')
+          .select('id, person_id').eq('ghl_conversation_id', ghlConversationId).maybeSingle()
+      : { data: null };
     if (owner?.id) {
       // If the existing provider thread was orphaned by a deleted account, re-attach it to this live person
       // so Admin -> WhatsApp shows their real name & phone instead of "Unidentified sender".

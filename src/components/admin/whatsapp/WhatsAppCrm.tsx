@@ -8,6 +8,7 @@ import { fetchPersonRecord, type PersonRecord } from '@/lib/supabase/admin-perso
 import { listProjectsForJalla, type JallaProject } from '@/lib/supabase/jalla-projects';
 import { openPersonWhatsApp, openProjectWhatsApp } from '@/lib/supabase/project-whatsapp';
 import { whatsappApi } from '@/lib/supabase/whatsapp-communications';
+import { whatsappError } from '../../../../shared/whatsapp';
 import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { ConversationThread } from '@/components/admin/conversations/ConversationThread';
@@ -55,6 +56,8 @@ export interface WhatsAppCrmProps {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onChanged: () => void | Promise<void>;
+  autoOpenTemplate?: boolean;
+  onAutoTemplateConsumed?: () => void;
 }
 
 const ROLE_TONE: Record<ChatRole, string> = {
@@ -70,7 +73,7 @@ function RoleTag({ role }: { role: ChatRole }) {
 }
 const initials = (name: string) => /^\+?\d/.test(name.trim()) ? '#' : name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]?.toUpperCase() ?? '').join('') || '?';
 
-export function WhatsAppCrm({ rows, previews, projectsByPerson, people, staff, staffName, title, selectedId, onSelect, onChanged }: WhatsAppCrmProps) {
+export function WhatsAppCrm({ rows, previews, projectsByPerson, people, staff, staffName, title, selectedId, onSelect, onChanged, autoOpenTemplate = false, onAutoTemplateConsumed }: WhatsAppCrmProps) {
   const t = useT();
   const { user } = useAuth();
   const [tab, setTab] = useState<Tab>('chats');
@@ -165,9 +168,13 @@ export function WhatsAppCrm({ rows, previews, projectsByPerson, people, staff, s
           {/* ── The conversation ───────────────────────────────────────────────────── */}
           {selected
             ? <ChatColumn key={selected.id} conversation={selected} name={title(selected)} role={roleOf(selected)} staff={staff} staffName={staffName}
+                person={selected.personId ? people?.get(selected.personId) ?? null : null}
                 projects={selected.personId ? projectsByPerson.get(selected.personId) ?? [] : []} onBack={() => onSelect(null)} onChanged={onChanged}
-                autoOpenTemplate={pendingTemplateChatId === selected.id}
-                onAutoTemplateHandled={() => setPendingTemplateChatId(null)} />
+                autoOpenTemplate={pendingTemplateChatId === selected.id || autoOpenTemplate}
+                onAutoTemplateHandled={() => {
+                  if (pendingTemplateChatId === selected.id) setPendingTemplateChatId(null);
+                  if (autoOpenTemplate) onAutoTemplateConsumed?.();
+                }} />
             : <section className={cn(card, 'hidden items-center justify-center lg:flex xl:col-span-2')}>
                 <EmptyState icon={<MessageCircle className="size-8" />} title={t('admin.whatsappCrm.pick')} description={t('admin.whatsappCrm.pickBody')} />
               </section>}
@@ -190,14 +197,15 @@ interface ContactMeta {
 }
 
 /** The thread, with the person's record beside it on a wide screen and under it on a narrow one. */
-function ChatColumn({ conversation, name, role, staff, staffName, projects, onBack, onChanged, autoOpenTemplate, onAutoTemplateHandled }: {
-  conversation: Conversation; name: string; role: ChatRole;
+function ChatColumn({ conversation, name, role, person, staff, staffName, projects, onBack, onChanged, autoOpenTemplate, onAutoTemplateHandled }: {
+  conversation: Conversation; name: string; role: ChatRole; person?: AdminUser | null;
   staff: { id: string; label: string }[] | null; staffName: (id: string | null) => string;
   projects: InboxProject[]; onBack: () => void; onChanged: () => void | Promise<void>;
   autoOpenTemplate?: boolean; onAutoTemplateHandled?: () => void;
 }) {
   const t = useT();
   const [record, setRecord] = useState<PersonRecord | null>(null);
+  const [loadingRecord, setLoadingRecord] = useState(Boolean(conversation.personId));
   const [contact, setContact] = useState<ContactMeta | null>(null);
   const [callOpen, setCallOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(Boolean(autoOpenTemplate));
@@ -212,18 +220,24 @@ function ChatColumn({ conversation, name, role, staff, staffName, projects, onBa
   useEffect(() => {
     let live = true; setRecord(null); setContact(null);
     if (conversation.personId) {
-      fetchPersonRecord({ userId: conversation.personId }).then(r => { if (live) setRecord(r); }).catch(() => {});
+      setLoadingRecord(true);
+      fetchPersonRecord({ userId: conversation.personId })
+        .then(r => { if (live) setRecord(r); })
+        .catch(() => {})
+        .finally(() => { if (live) setLoadingRecord(false); });
       void supabase.from('communication_whatsapp_contacts')
         .select('id,phone,consent_at,opted_out_at,automation_paused,last_inbound_at')
         .eq('user_id', conversation.personId)
         .order('last_message_at', { ascending: false })
         .limit(1)
         .then(({ data }) => { if (live && data?.[0]) setContact(data[0] as ContactMeta); }, () => {});
+    } else {
+      setLoadingRecord(false);
     }
     return () => { live = false; };
   }, [conversation.personId]);
 
-  const phone = record?.account?.phone ?? contact?.phone ?? null;
+  const phone = record?.account?.phone ?? person?.phone ?? contact?.phone ?? null;
   const reach = phoneLinks(phone);
   const win = whatsappWindowStatus(contact?.last_inbound_at);
   const card = 'rounded-2xl border border-brand-border-grey bg-white dark:border-[#2c2c2c] dark:bg-[#1e1e1e]';
@@ -307,6 +321,7 @@ function ChatColumn({ conversation, name, role, staff, staffName, projects, onBa
       conversation={conversation}
       name={name}
       role={role}
+      phone={phone}
       record={record}
       consent={contact}
       onConsentChanged={setContact}
@@ -322,8 +337,9 @@ function ChatColumn({ conversation, name, role, staff, staffName, projects, onBa
         name={name}
         role={role}
         phone={phone}
+        loadingPhone={loadingRecord && !phone}
         contactId={contact?.id ?? null}
-        preferredLang={record?.account?.preferredLang ?? null}
+        preferredLang={record?.account?.preferredLang ?? person?.preferredLang ?? null}
         onClose={() => setTemplateOpen(false)}
         onSent={async () => { setTemplateOpen(false); await onChanged(); }}
       />
@@ -332,8 +348,8 @@ function ChatColumn({ conversation, name, role, staff, staffName, projects, onBa
 }
 
 /** Who this is: what Groundwork knows about the person, and the call log. */
-function PersonPanel({ conversation, name, role, record, consent, onConsentChanged, projects, staffName, callOpen, onCallOpenChange, onChanged }: {
-  conversation: Conversation; name: string; role: ChatRole; record: PersonRecord | null;
+function PersonPanel({ conversation, name, role, phone, record, consent, onConsentChanged, projects, staffName, callOpen, onCallOpenChange, onChanged }: {
+  conversation: Conversation; name: string; role: ChatRole; phone?: string | null; record: PersonRecord | null;
   consent: ContactMeta | null; onConsentChanged: (next: ContactMeta | null) => void;
   projects: InboxProject[]; staffName: (id: string | null) => string;
   callOpen: boolean; onCallOpenChange: (open: boolean) => void;
@@ -379,7 +395,7 @@ function PersonPanel({ conversation, name, role, record, consent, onConsentChang
       <div className={section}>
         <p className={heading}>{t('admin.whatsappCrm.contact')}</p>
         <dl className="space-y-1.5 text-[12.5px]">
-          <Row label={t('admin.whatsappCrm.phone')} value={record?.account?.phone ?? '—'} />
+          <Row label={t('admin.whatsappCrm.phone')} value={phone ?? record?.account?.phone ?? '—'} />
           {record?.account?.email && <Row label={t('admin.whatsappCrm.email')} value={record.account.email} />}
           {consent && <Row label={t('admin.whatsappCrm.consent')} value={consent.opted_out_at ? t('admin.whatsappCrm.optedOut', { date: formatRelative(consent.opted_out_at) })
             : consent.consent_at ? t('admin.whatsappCrm.consentGiven', { date: formatRelative(consent.consent_at) }) : t('admin.whatsappCrm.consentNone')}
@@ -502,8 +518,8 @@ interface SyncedTemplateRow {
 }
 
 /** Send an approved Meta template (direct Graph API v27.0) with live preview. */
-function SendTemplateDialog({ conversation, name, role, phone, contactId, preferredLang, onClose, onSent }: {
-  conversation: Conversation; name: string; role: ChatRole; phone: string | null;
+function SendTemplateDialog({ conversation, name, role, phone, loadingPhone = false, contactId, preferredLang, onClose, onSent }: {
+  conversation: Conversation; name: string; role: ChatRole; phone: string | null; loadingPhone?: boolean;
   contactId: string | null; preferredLang: string | null;
   onClose: () => void; onSent: () => void | Promise<void>;
 }) {
@@ -555,7 +571,7 @@ function SendTemplateDialog({ conversation, name, role, phone, contactId, prefer
     if (!active || busy) return;
     setBusy(true); setError(null);
     try {
-      await whatsappApi('whatsapp-admin', {
+      const result = await whatsappApi('whatsapp-admin', {
         operation: 'send_template',
         templateName: active.name,
         language: active.language,
@@ -565,6 +581,9 @@ function SendTemplateDialog({ conversation, name, role, phone, contactId, prefer
         conversationId: conversation.id,
         previewText: preview,
       });
+      if (result && result.ok === false) {
+        throw new Error(whatsappError(String(result.error ?? 'whatsapp_unavailable')));
+      }
       await onSent();
     } catch (err) {
       setError(t('admin.whatsappCrm.templateFailed', { reason: errorMessage(err, t('common.somethingWrong')) }));
@@ -649,9 +668,16 @@ function SendTemplateDialog({ conversation, name, role, phone, contactId, prefer
               </div>
             )}
             {!contactId && !phone && (
-              <p role="status" className="rounded-lg border border-state-held/30 bg-state-held/[0.07] p-3 text-xs text-brand-near-black dark:text-white">
-                No WhatsApp phone number is linked to this contact yet. Add a valid international phone number on their profile to send a Meta WhatsApp template.
-              </p>
+              loadingPhone ? (
+                <p role="status" className="flex items-center gap-2 rounded-lg border border-brand-border-grey bg-brand-off-white p-3 text-xs text-brand-mid-grey dark:border-[#2c2c2c] dark:bg-[#141414]">
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                  {t('common.loading')}
+                </p>
+              ) : (
+                <p role="status" className="rounded-lg border border-state-held/30 bg-state-held/[0.07] p-3 text-xs text-brand-near-black dark:text-white">
+                  No WhatsApp phone number is linked to this contact yet. Add a valid international phone number on their profile to send a Meta WhatsApp template.
+                </p>
+              )
             )}
             {error && <p role="alert" className="rounded-lg border border-state-alert/30 p-3 text-xs text-state-alert">{error}</p>}
           </div>
@@ -814,7 +840,11 @@ function NewChatDialog({ people, onClose, onOpened }: { people: Map<string, Admi
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-brand-off-white disabled:opacity-50 dark:hover:bg-[#242424]">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-light-grey text-[11px] font-bold">{initials(person.fullName || person.email)}</span>
                     <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5"><span className="truncate text-sm font-semibold">{person.fullName || person.email}</span><RoleTag role={chatRole(person.id, person.roles)} /></span>
-                      <span className="block truncate text-xs text-brand-mid-grey">{person.email}{person.projectCount ? ` · ${t('admin.whatsappCrm.projectCount', { n: person.projectCount })}` : ''}</span></span>
+                      <span className="block truncate text-xs text-brand-mid-grey">
+                        {person.email}
+                        {person.phone ? ` · ${person.phone}` : ''}
+                        {person.projectCount ? ` · ${t('admin.whatsappCrm.projectCount', { n: person.projectCount })}` : ''}
+                      </span></span>
                     {busy && <Loader2 className="size-3.5 animate-spin text-brand-mid-grey" aria-hidden />}
                   </button></li>))}</ul>}
             {accounts.length > shownAccounts.length && <p className="mt-2 text-[11px] text-brand-mid-grey">{t('admin.whatsappCrm.moreMatches', { shown: shownAccounts.length, total: accounts.length })}</p>}

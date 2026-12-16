@@ -152,10 +152,13 @@ export default function AdminInbox() {
 
   // The sidebar's WhatsApp entry (this page, ?channel=whatsapp) is the WhatsApp CRM
   // (18 Nov): the same rows, laid out as chats, the conversation and the person.
+  const composeTemplate = params.get('compose') === 'template';
   if (channelFilter === 'whatsapp' && rows !== null && !error && available) {
     return <WhatsAppCrm rows={shown} previews={previews} projectsByPerson={projectsByPerson} people={people} staff={staff} staffName={staffName} title={title}
       selectedId={selectedId} onChanged={load}
-      onSelect={id => setParams(prev => { const next = new URLSearchParams(prev); if (id) next.set('conversation', id); else next.delete('conversation'); return next; }, { replace: true })} />;
+      autoOpenTemplate={composeTemplate}
+      onAutoTemplateConsumed={() => setParams(prev => { const next = new URLSearchParams(prev); next.delete('compose'); return next; }, { replace: true })}
+      onSelect={id => setParams(prev => { const next = new URLSearchParams(prev); if (id) next.set('conversation', id); else next.delete('conversation'); next.delete('compose'); return next; }, { replace: true })} />;
   }
 
   return (

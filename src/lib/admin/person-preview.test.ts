@@ -111,4 +111,10 @@ describe('the panel shows what exists and nothing else', () => {
       expect(dict, file).toMatch(/noAccount:/);
     }
   });
+
+  it('opens Groundwork internal WhatsApp chat instead of external wa.me when clicking the WhatsApp icon', () => {
+    expect(src).toContain('openPersonWhatsApp(a.id)');
+    expect(src).toContain('/admin/inbox?channel=whatsapp&conversation=${r.conversationId}&compose=template');
+    expect(src).not.toContain('https://wa.me/');
+  });
 });

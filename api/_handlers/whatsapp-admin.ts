@@ -102,11 +102,32 @@ export async function handler(req:any,res:any) {
       if(!targetPhone && !contact?.bsuid) throw new Error('phone_with_country_code_required');
       if(contact?.opted_out_at) throw new Error('recipient_opted_out');
       if(cfg.mode==='test' && (!targetPhone || !cfg.test_recipients.includes(targetPhone))) throw new Error('test_recipient_required');
-      const components=rawParams.length>0?[{type:'body',parameters:rawParams.map((text:string)=>({type:'text',text:text||'—'}))}]:undefined;
+      const components: Array<Record<string, unknown>> = [];
+      if(rawParams.length>0) {
+        components.push({type:'body',parameters:rawParams.map((text:string)=>({type:'text',text:text||'—'}))});
+      }
+      const defComponents=Array.isArray((tplRow.data.definition as any)?.components)?(tplRow.data.definition as any).components as Array<Record<string,any>>:[];
+      const buttonsComp=defComponents.find(c=>String(c?.type??'').toUpperCase()==='BUTTONS');
+      const buttons=Array.isArray(buttonsComp?.buttons)?buttonsComp.buttons:[];
+      buttons.forEach((btn:Record<string,any>,idx:number)=>{
+        if(String(btn?.type??'').toUpperCase()==='URL' && typeof btn?.url==='string' && /\{\{\d+\}\}/.test(btn.url)) {
+          const rawExample=Array.isArray(btn.example)?String(btn.example[0]??''):'';
+          let suffix='dashboard';
+          if(rawExample) {
+            try {
+              const u=new URL(rawExample);
+              suffix=`${u.pathname}${u.search}${u.hash}`.replace(/^\/+/,'')||'dashboard';
+            } catch {
+              suffix=rawExample.replace(/^\/+/,'')||'dashboard';
+            }
+          }
+          components.push({type:'button',sub_type:'url',index:String(idx),parameters:[{type:'text',text:suffix}]});
+        }
+      });
       const templatePayload={
         ...(targetPhone?{to:targetPhone}:{recipient:contact.bsuid}),
         type:'template',
-        template:{name:templateName,language:{code:language},...(components?{components}:{})},
+        template:{name:templateName,language:{code:language},...(components.length?{components}:{})},
       };
       const previewText=typeof body.previewText==='string'&&body.previewText.trim()?body.previewText.trim().slice(0,4000):`[WhatsApp template: ${templateName} (${language})]`;
       const clientRef=typeof body.clientRef==='string'&&UUID.test(body.clientRef)?body.clientRef:randomUUID();
@@ -123,6 +144,7 @@ export async function handler(req:any,res:any) {
         status=sent.status;error=sent.error??null;messageId=sent.providerId??null;
       }
       if(status!=='failed' && typeof body.conversationId==='string' && UUID.test(body.conversationId)) {
+        const sentAt=new Date().toISOString();
         await svc.from('project_messages').insert({
           conversation_id:body.conversationId,
           sender_id:user.id,
@@ -132,6 +154,7 @@ export async function handler(req:any,res:any) {
           status:'sent',
           content:previewText,
         }).then(()=>{},()=>{});
+        await svc.from('conversations').update({last_message_at:sentAt,status:'waiting_on_them',updated_at:sentAt}).eq('id',body.conversationId).then(()=>{},()=>{});
       }
       res.status(200).json({ok:status!=='failed',messageId,status,error});return;
     }

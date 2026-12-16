@@ -310,4 +310,21 @@ describe('every button on the WhatsApp page', () => {
       conversationId: 'claire',
     }));
   });
+
+  it('auto-opens the template composer with the recipient phone filled when arriving with autoOpenTemplate', async () => {
+    selected = 'claire';
+    h.templates = [{ name: 'groundwork_ci05', language: 'en', status: 'APPROVED', definition: { components: [{ type: 'BODY', text: 'Hi {{1}}' }] }, checked_at: '2026-11-20' }];
+    const consumed = vi.fn();
+    const renderAuto = () => {
+      h.effects = []; h.path = 'root'; h.idx = 0;
+      return expand({ type: WhatsAppCrm, props: { ...props, selectedId: selected, onSelect, onChanged, autoOpenTemplate: true, onAutoTemplateConsumed: consumed }, key: null }, 'root');
+    };
+    renderAuto();
+    for (const effect of h.effects) effect.run();
+    await flush();
+    const view = renderAuto();
+    expect(consumed).toHaveBeenCalled();
+    expect(find(view, node => node.props?.['data-template-composer'] !== undefined)).toBeTruthy();
+    expect(text(find(view, node => node.props?.['data-template-composer'] !== undefined))).toContain('+237 699 12 34 56');
+  });
 });

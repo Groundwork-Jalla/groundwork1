@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ExternalLink, Loader2, Phone, UserRound, X } from 'lucide-react';
 import {
   fetchPersonRecord, parsePersonParam, personParam,
   type PersonRecord, type PersonRef,
 } from '@/lib/supabase/admin-person';
+import { openPersonWhatsApp } from '@/lib/supabase/project-whatsapp';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import { useDomainLabels } from '@/lib/domain-labels';
 import { useLanguage, useT, type TKey } from '@/lib/i18n';
@@ -99,16 +100,19 @@ export function PersonPreview({ reference, rolesHint, onClose, docked = false }:
   docked?: boolean;
 }) {
   const t = useT();
+  const navigate = useNavigate();
   const { lang } = useLanguage();
   const labels = useDomainLabels();
   const [record, setRecord] = useState<PersonRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [openingWa, setOpeningWa] = useState(false);
+  const [waError, setWaError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!reference) { setRecord(null); setError(null); return; }
+    if (!reference) { setRecord(null); setError(null); setWaError(null); return; }
     let alive = true;
-    setLoading(true); setError(null); setRecord(null);
+    setLoading(true); setError(null); setWaError(null); setRecord(null);
     fetchPersonRecord(reference, rolesHint)
       .then(r => { if (alive) setRecord(r); })
       .catch(err => { if (alive) setError(errorMessage(err, t('admin.person.loadFailed'))); })
@@ -130,6 +134,25 @@ export function PersonPreview({ reference, rolesHint, onClose, docked = false }:
   const name = a?.fullName || record?.application?.email || a?.email || t('admin.person.unknown');
   const phone = a?.phone ?? record?.application?.phone ?? null;
   const waDigits = phone ? phone.replace(/[^\d]/g, '') : null;
+
+  async function handleOpenWhatsApp() {
+    if (!a?.id || openingWa) return;
+    setOpeningWa(true);
+    setWaError(null);
+    try {
+      const r = await openPersonWhatsApp(a.id);
+      if (r.ok) {
+        onClose();
+        navigate(`/admin/inbox?channel=whatsapp&conversation=${r.conversationId}&compose=template`);
+        return;
+      }
+      setWaError(t(`admin.workspace.header.whatsappFail.${r.reason}` as TKey));
+    } catch {
+      setWaError(t('admin.workspace.header.whatsappFail.error'));
+    } finally {
+      setOpeningWa(false);
+    }
+  }
 
   return (
     <div
@@ -204,13 +227,36 @@ export function PersonPreview({ reference, rolesHint, onClose, docked = false }:
                         className="rounded-md p-1 text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white">
                         <Phone className="size-3.5" aria-hidden />
                       </a>
-                      <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer"
-                        aria-label={t('admin.person.whatsapp')}
-                        className="rounded-md p-1 text-[#25D366] hover:opacity-80">
-                        <WhatsAppIcon className="size-3.5" />
-                      </a>
+                      {a?.id ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleOpenWhatsApp()}
+                          disabled={openingWa}
+                          data-action="open-person-whatsapp"
+                          aria-label={t('admin.person.whatsapp')}
+                          title={t('admin.person.whatsapp')}
+                          className="rounded-md p-1 text-[#25D366] transition-opacity hover:opacity-80 disabled:opacity-50"
+                        >
+                          {openingWa ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <WhatsAppIcon className="size-3.5" />}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          aria-label={t('admin.person.whatsapp')}
+                          title={t('admin.person.noAccount')}
+                          className="cursor-not-allowed rounded-md p-1 text-brand-muted-grey opacity-50"
+                        >
+                          <WhatsAppIcon className="size-3.5" />
+                        </button>
+                      )}
                     </span>
                   ) : null} />
+                {waError && (
+                  <p role="alert" className="rounded-lg border border-state-alert/30 bg-state-alert/[0.06] px-3 py-2 text-xs text-state-alert">
+                    {waError}
+                  </p>
+                )}
                 {a && <Row label={t('admin.person.language')}
                   value={a.preferredLang ? t(`admin.person.lang.${a.preferredLang}` as TKey) : t('admin.person.langNotChosen')} />}
                 {a?.gender && <Row label={lang === 'fr' ? 'Genre' : 'Gender'} value={formatGenderLabel(a.gender, lang)} />}

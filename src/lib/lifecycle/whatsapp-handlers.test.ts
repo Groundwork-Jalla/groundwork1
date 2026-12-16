@@ -52,6 +52,36 @@ describe('WhatsApp Admin authorization and secret handling',()=>{
    expect(h.saves).toContainEqual({table:'communication_whatsapp_templates',patch:{status:'NEEDS_CHECK'}});
    expect(h.saves).toContainEqual(expect.objectContaining({table:'communication_whatsapp_settings',patch:expect.objectContaining({enabled:false,webhook_verified_at:null,signed_event_at:null,template_checked_at:null})}));
  });
+ it('sends an approved Meta template directly by phone and includes dynamic URL button parameters',async()=>{
+   h.cfg.mockResolvedValueOnce({...cfg,enabled:true,mode:'live'});
+   h.from.mockImplementation((table:string)=>{
+     const q:any={};
+     q.select=q.eq=q.neq=q.limit=q.maybeSingle=q.order=q.update=q.insert=()=>q;
+     q.then=(resolve:any)=>Promise.resolve({
+       data:table==='user_roles'?[{role:'admin'}]:table==='communication_whatsapp_templates'?{
+         name:'groundwork_ci05',language:'en',status:'APPROVED',
+         definition:{components:[
+           {type:'BODY',text:'Hi {{1}}, complete onboarding.'},
+           {type:'BUTTONS',buttons:[{type:'URL',text:'Complete onboarding',url:'https://www.tryjalla.com/{{1}}',example:['https://www.tryjalla.com/dashboard']}]},
+         ]},
+       }:null,
+       error:null,
+     }).then(resolve);
+     return q;
+   });
+   const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({messages:[{id:'wamid.direct123'}]}),{status:200}));
+   vi.stubGlobal('fetch',fetcher);
+   const res=response();
+   await admin({method:'POST',body:{operation:'send_template',templateName:'groundwork_ci05',language:'en',bodyParams:['Ruth'],phone:'+2348108642925',previewText:'Hi Ruth, complete onboarding.'}},res);
+   expect(res.code).toBe(200);
+   expect(res.body).toEqual(expect.objectContaining({ok:true,status:'sent',messageId:'wamid.direct123'}));
+   const sentBody=JSON.parse(String(fetcher.mock.calls[0][1]?.body));
+   expect(sentBody.to).toBe('+2348108642925');
+   expect(sentBody.template.components).toEqual([
+     {type:'body',parameters:[{type:'text',text:'Ruth'}]},
+     {type:'button',sub_type:'url',index:'0',parameters:[{type:'text',text:'dashboard'}]},
+   ]);
+ });
 });
 describe('public Meta webhook boundary',()=>{
  it('echoes the verified challenge as text and rejects a wrong verify token',async()=>{
