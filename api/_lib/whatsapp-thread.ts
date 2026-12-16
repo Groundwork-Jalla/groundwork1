@@ -124,8 +124,21 @@ export async function resolveOrEstablishWhatsApp(
 
   if (insErr) {
     const { data: owner } = await svc.from('conversations')
-      .select('id').eq('ghl_conversation_id', ghlConversationId).maybeSingle();
-    if (owner?.id) return { ok: true, conversationId: String(owner.id), contactId, ghlConversationId, created: false };
+      .select('id, person_id').eq('ghl_conversation_id', ghlConversationId).maybeSingle();
+    if (owner?.id) {
+      // If the existing provider thread was orphaned by a deleted account, re-attach it to this live person
+      // so Admin -> WhatsApp shows their real name & phone instead of "Unidentified sender".
+      const ownerPersonId = (owner.person_id as string | null) ?? null;
+      if (ownerPersonId !== personId) {
+        const { data: liveOwner } = ownerPersonId
+          ? await svc.from('profiles').select('id').eq('id', ownerPersonId).maybeSingle()
+          : { data: null };
+        if (!liveOwner) {
+          await svc.from('conversations').update({ person_id: personId }).eq('id', owner.id);
+        }
+      }
+      return { ok: true, conversationId: String(owner.id), contactId, ghlConversationId, created: false };
+    }
     console.error('[whatsapp-thread] could not record the conversation:', insErr.message);
     return { ok: false, reason: 'record_failed' };
   }

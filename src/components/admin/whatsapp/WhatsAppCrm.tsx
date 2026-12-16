@@ -77,6 +77,7 @@ export function WhatsAppCrm({ rows, previews, projectsByPerson, people, staff, s
   const [filter, setFilter] = useState<ChatFilter>('all');
   const [query, setQuery] = useState('');
   const [newChat, setNewChat] = useState(false);
+  const [pendingTemplateChatId, setPendingTemplateChatId] = useState<string | null>(null);
   const roleOf = useCallback((c: Conversation) => chatRole(c.personId, c.personId ? people?.get(c.personId)?.roles : undefined), [people]);
   const shown = useMemo(() => filterChats(rows, { filter, query, me: user?.id ?? null, title, preview: id => previews.get(id)?.content ?? '' }),
     [rows, filter, query, user?.id, title, previews]);
@@ -164,7 +165,9 @@ export function WhatsAppCrm({ rows, previews, projectsByPerson, people, staff, s
           {/* ── The conversation ───────────────────────────────────────────────────── */}
           {selected
             ? <ChatColumn key={selected.id} conversation={selected} name={title(selected)} role={roleOf(selected)} staff={staff} staffName={staffName}
-                projects={selected.personId ? projectsByPerson.get(selected.personId) ?? [] : []} onBack={() => onSelect(null)} onChanged={onChanged} />
+                projects={selected.personId ? projectsByPerson.get(selected.personId) ?? [] : []} onBack={() => onSelect(null)} onChanged={onChanged}
+                autoOpenTemplate={pendingTemplateChatId === selected.id}
+                onAutoTemplateHandled={() => setPendingTemplateChatId(null)} />
             : <section className={cn(card, 'hidden items-center justify-center lg:flex xl:col-span-2')}>
                 <EmptyState icon={<MessageCircle className="size-8" />} title={t('admin.whatsappCrm.pick')} description={t('admin.whatsappCrm.pickBody')} />
               </section>}
@@ -172,13 +175,14 @@ export function WhatsAppCrm({ rows, previews, projectsByPerson, people, staff, s
       )}
 
       {newChat && <NewChatDialog people={people} onClose={() => setNewChat(false)}
-        onOpened={async id => { setNewChat(false); setTab('chats'); await onChanged(); onSelect(id); }} />}
+        onOpened={async id => { setNewChat(false); setTab('chats'); setPendingTemplateChatId(id); await onChanged(); onSelect(id); }} />}
     </div>
   );
 }
 
 interface ContactMeta {
   id?: string;
+  phone?: string | null;
   consent_at: string | null;
   opted_out_at: string | null;
   automation_paused: boolean;
@@ -186,23 +190,31 @@ interface ContactMeta {
 }
 
 /** The thread, with the person's record beside it on a wide screen and under it on a narrow one. */
-function ChatColumn({ conversation, name, role, staff, staffName, projects, onBack, onChanged }: {
+function ChatColumn({ conversation, name, role, staff, staffName, projects, onBack, onChanged, autoOpenTemplate, onAutoTemplateHandled }: {
   conversation: Conversation; name: string; role: ChatRole;
   staff: { id: string; label: string }[] | null; staffName: (id: string | null) => string;
   projects: InboxProject[]; onBack: () => void; onChanged: () => void | Promise<void>;
+  autoOpenTemplate?: boolean; onAutoTemplateHandled?: () => void;
 }) {
   const t = useT();
   const [record, setRecord] = useState<PersonRecord | null>(null);
   const [contact, setContact] = useState<ContactMeta | null>(null);
   const [callOpen, setCallOpen] = useState(false);
-  const [templateOpen, setTemplateOpen] = useState(false);
+  const [templateOpen, setTemplateOpen] = useState(Boolean(autoOpenTemplate));
+
+  useEffect(() => {
+    if (autoOpenTemplate) {
+      setTemplateOpen(true);
+      onAutoTemplateHandled?.();
+    }
+  }, [autoOpenTemplate, onAutoTemplateHandled]);
 
   useEffect(() => {
     let live = true; setRecord(null); setContact(null);
     if (conversation.personId) {
       fetchPersonRecord({ userId: conversation.personId }).then(r => { if (live) setRecord(r); }).catch(() => {});
       void supabase.from('communication_whatsapp_contacts')
-        .select('id,consent_at,opted_out_at,automation_paused,last_inbound_at')
+        .select('id,phone,consent_at,opted_out_at,automation_paused,last_inbound_at')
         .eq('user_id', conversation.personId)
         .order('last_message_at', { ascending: false })
         .limit(1)
@@ -211,7 +223,7 @@ function ChatColumn({ conversation, name, role, staff, staffName, projects, onBa
     return () => { live = false; };
   }, [conversation.personId]);
 
-  const phone = record?.account?.phone ?? null;
+  const phone = record?.account?.phone ?? contact?.phone ?? null;
   const reach = phoneLinks(phone);
   const win = whatsappWindowStatus(contact?.last_inbound_at);
   const card = 'rounded-2xl border border-brand-border-grey bg-white dark:border-[#2c2c2c] dark:bg-[#1e1e1e]';
@@ -635,6 +647,11 @@ function SendTemplateDialog({ conversation, name, role, phone, contactId, prefer
                   </label>
                 ))}
               </div>
+            )}
+            {!contactId && !phone && (
+              <p role="status" className="rounded-lg border border-state-held/30 bg-state-held/[0.07] p-3 text-xs text-brand-near-black dark:text-white">
+                No WhatsApp phone number is linked to this contact yet. Add a valid international phone number on their profile to send a Meta WhatsApp template.
+              </p>
             )}
             {error && <p role="alert" className="rounded-lg border border-state-alert/30 p-3 text-xs text-state-alert">{error}</p>}
           </div>
