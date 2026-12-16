@@ -143,20 +143,27 @@ export async function handler(req:any,res:any) {
         const sent=await postMetaMessage(cfg,clientRef,templatePayload);
         status=sent.status;error=sent.error??null;messageId=sent.providerId??null;
       }
+      let logged=false;
       if(status!=='failed' && typeof body.conversationId==='string' && UUID.test(body.conversationId)) {
         const sentAt=new Date().toISOString();
-        await svc.from('project_messages').insert({
+        const senderName=typeof user.user_metadata?.full_name==='string'&&user.user_metadata.full_name.trim()?user.user_metadata.full_name.trim():'Groundwork';
+        const ins=await svc.from('project_messages').insert({
           conversation_id:body.conversationId,
           sender_id:user.id,
-          sender_name:user.user_metadata?.full_name||user.email||'Groundwork',
+          sender_name:senderName,
           direction:'outbound',
           channel:'whatsapp',
           status:'sent',
           content:previewText,
-        }).then(()=>{},()=>{});
+        });
+        if(ins?.error) {
+          console.error('[whatsapp-admin] sent template but failed to log project_message:',ins.error.message);
+        } else {
+          logged=true;
+        }
         await svc.from('conversations').update({last_message_at:sentAt,status:'waiting_on_them',updated_at:sentAt}).eq('id',body.conversationId).then(()=>{},()=>{});
       }
-      res.status(200).json({ok:status!=='failed',messageId,status,error});return;
+      res.status(200).json({ok:status!=='failed',messageId,status,error,logged});return;
     }
     if(body.operation==='review_send') {
       if(!UUID.test(body.messageId)||typeof body.sent!=='boolean'||body.confirmReview!==true||typeof body.note!=='string'||body.note.trim().length<10||body.note.length>1000) throw new Error('review_details_required');

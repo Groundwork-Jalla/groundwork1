@@ -302,6 +302,7 @@ describe('every button on the WhatsApp page', () => {
     expect(text(find(view, node => node.props?.['data-template-preview'] !== undefined))).toBe('Hi Claire Mbala, new site photos are ready.');
 
     await action(view, 'confirm-send-template').props.onClick(); await flush();
+    view = render();
     expect(h.waApi).toHaveBeenLastCalledWith('whatsapp-admin', expect.objectContaining({
       operation: 'send_template',
       templateName: 'stage_update_ready',
@@ -309,6 +310,9 @@ describe('every button on the WhatsApp page', () => {
       bodyParams: ['Claire Mbala'],
       conversationId: 'claire',
     }));
+    expect(text(find(view, node => node.props?.['data-template-sent-toast'] !== undefined))).toContain('stage_update_ready');
+    expect(text(find(view, node => node.props?.['data-template-sent-toast'] !== undefined))).toContain('+237 699 12 34 56');
+    expect(find(view, node => node.type === 'mock-thread')?.props.refreshKey).toBe(1);
   });
 
   it('auto-opens the template composer with the recipient phone filled when arriving with autoOpenTemplate', async () => {

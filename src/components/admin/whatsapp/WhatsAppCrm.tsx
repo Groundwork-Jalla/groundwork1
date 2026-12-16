@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeft, Clock, ExternalLink, FileCheck2, Loader2, MessageCircle, Phone, PhoneCall, Plus, Search, Send, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, ExternalLink, FileCheck2, Loader2, MessageCircle, Phone, PhoneCall, Plus, Search, Send, X } from 'lucide-react';
 import { linkConversation, sendConversationMessage, type Conversation, type ConversationPreview } from '@/lib/supabase/conversations';
 import type { AdminUser } from '@/lib/supabase/admin-users';
 import type { InboxProject } from '@/lib/supabase/inbox-context';
@@ -209,6 +209,14 @@ function ChatColumn({ conversation, name, role, person, staff, staffName, projec
   const [contact, setContact] = useState<ContactMeta | null>(null);
   const [callOpen, setCallOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(Boolean(autoOpenTemplate));
+  const [threadVersion, setThreadVersion] = useState(0);
+  const [sentToast, setSentToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!sentToast) return;
+    const timer = setTimeout(() => setSentToast(null), 8000);
+    return () => clearTimeout(timer);
+  }, [sentToast]);
 
   useEffect(() => {
     if (autoOpenTemplate) {
@@ -305,6 +313,18 @@ function ChatColumn({ conversation, name, role, person, staff, staffName, projec
         </div>
       </div>
 
+      {sentToast && (
+        <div role="status" data-template-sent-toast className="flex items-center justify-between gap-2 border-b border-state-complete/30 bg-state-complete/10 px-4 py-2.5 text-xs font-medium text-brand-near-black dark:text-white">
+          <span className="flex min-w-0 items-center gap-2">
+            <CheckCircle2 className="size-4 shrink-0 text-state-complete" aria-hidden />
+            <span className="truncate">{sentToast}</span>
+          </span>
+          <button type="button" onClick={() => setSentToast(null)} aria-label={t('common.close')} className="shrink-0 rounded p-0.5 text-brand-mid-grey hover:text-brand-near-black dark:hover:text-white">
+            <X className="size-3.5" aria-hidden />
+          </button>
+        </div>
+      )}
+
       {contact && !win.open && (
         <div data-window-banner className="flex flex-wrap items-center justify-between gap-2 border-b border-state-held/30 bg-state-held/[0.07] px-4 py-2.5 text-xs">
           <p className="min-w-0 flex-1 text-brand-near-black dark:text-white">{t('admin.whatsappCrm.windowClosedBanner')}</p>
@@ -315,7 +335,7 @@ function ChatColumn({ conversation, name, role, person, staff, staffName, projec
         </div>
       )}
 
-      <ConversationThread conversation={conversation} staff={staff} staffName={staffName} onChanged={() => { void onChanged(); }} realtimeProjectId={conversation.projectId} />
+      <ConversationThread conversation={conversation} staff={staff} staffName={staffName} onChanged={() => { void onChanged(); }} realtimeProjectId={conversation.projectId} refreshKey={threadVersion} />
     </section>
     <PersonPanel
       conversation={conversation}
@@ -329,7 +349,7 @@ function ChatColumn({ conversation, name, role, person, staff, staffName, projec
       staffName={staffName}
       callOpen={callOpen}
       onCallOpenChange={setCallOpen}
-      onChanged={onChanged}
+      onChanged={async () => { setThreadVersion(v => v + 1); await onChanged(); }}
     />
     {templateOpen && (
       <SendTemplateDialog
@@ -341,7 +361,12 @@ function ChatColumn({ conversation, name, role, person, staff, staffName, projec
         contactId={contact?.id ?? null}
         preferredLang={record?.account?.preferredLang ?? person?.preferredLang ?? null}
         onClose={() => setTemplateOpen(false)}
-        onSent={async () => { setTemplateOpen(false); await onChanged(); }}
+        onSent={async ({ templateName, recipientPhone }) => {
+          setTemplateOpen(false);
+          setThreadVersion(v => v + 1);
+          setSentToast(`WhatsApp template "${templateName}" sent${recipientPhone ? ` to ${recipientPhone}` : ''}.`);
+          await onChanged();
+        }}
       />
     )}
   </>;
@@ -521,7 +546,7 @@ interface SyncedTemplateRow {
 function SendTemplateDialog({ conversation, name, role, phone, loadingPhone = false, contactId, preferredLang, onClose, onSent }: {
   conversation: Conversation; name: string; role: ChatRole; phone: string | null; loadingPhone?: boolean;
   contactId: string | null; preferredLang: string | null;
-  onClose: () => void; onSent: () => void | Promise<void>;
+  onClose: () => void; onSent: (info: { templateName: string; recipientPhone: string | null }) => void | Promise<void>;
 }) {
   const t = useT();
   const [templates, setTemplates] = useState<SyncedTemplateRow[] | null>(null);
@@ -584,7 +609,7 @@ function SendTemplateDialog({ conversation, name, role, phone, loadingPhone = fa
       if (result && result.ok === false) {
         throw new Error(whatsappError(String(result.error ?? 'whatsapp_unavailable')));
       }
-      await onSent();
+      await onSent({ templateName: active.name, recipientPhone: phone });
     } catch (err) {
       setError(t('admin.whatsappCrm.templateFailed', { reason: errorMessage(err, t('common.somethingWrong')) }));
     } finally {

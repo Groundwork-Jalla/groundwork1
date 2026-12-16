@@ -40,8 +40,10 @@ const STATUS_DOT: Record<Conversation['status'], string> = {
   open: 'bg-state-active', waiting_on_us: 'bg-state-held', waiting_on_them: 'bg-brand-muted-grey', resolved: 'bg-state-complete',
 };
 
-export function ConversationThread({ conversation, staff, staffName, onChanged, decision, realtimeProjectId, title, memberView, currentUserId, roleOf, sendChannel, showOnlyChannel, focusMessageId }: {
+export function ConversationThread({ conversation, staff, staffName, onChanged, decision, realtimeProjectId, title, memberView, currentUserId, roleOf, sendChannel, showOnlyChannel, focusMessageId, refreshKey }: {
   focusMessageId?: string;
+  /** Increment to force a fresh read after an out-of-band send (e.g. Meta WhatsApp template). */
+  refreshKey?: number;
   conversation: Conversation;
   staff: { id: string; label: string }[] | null;
   staffName: (id: string | null) => string;
@@ -121,7 +123,7 @@ export function ConversationThread({ conversation, staff, staffName, onChanged, 
     } catch { setMessages(null); }
   }, [conversation.id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, refreshKey]);
 
   // A message landing on any of this project's threads (091: every one carries project_id)
   // re-reads this thread rather than appending the payload — the row as stored is the truth.
