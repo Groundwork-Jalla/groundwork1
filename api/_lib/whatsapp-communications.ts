@@ -249,7 +249,16 @@ export async function receiveMetaEvents(svc:WhatsAppService,cfg:MetaWhatsAppConf
         const stamp=Number(status.timestamp)*1000;if(!Number.isFinite(stamp)||typeof status.id!=='string'||!['sent','delivered','read','failed'].includes(status.status)) continue;
         const callback=String(status.biz_opaque_callback_data??'').match(/^groundwork:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i)?.[1]??null;
         checked(await svc.rpc('record_whatsapp_status',{p_phone_number:cfg.phone_number_id,p_provider:status.id,p_status:status.status,p_at:new Date(stamp).toISOString(),p_message:callback,
-          p_error:status.errors?.[0]?.code?`meta_${Number(status.errors[0].code)}`:null}));handled++;
+          p_error:status.errors?.[0]?.code?`meta_${Number(status.errors[0].code)}`:null}));
+        // Sync Meta delivery / failure status onto Admin -> WhatsApp CRM bubbles when logged.
+        try {
+          const pm = svc.from('project_messages');
+          if (pm && typeof pm.update === 'function') {
+            const mapped = status.status === 'failed' ? 'failed' : (status.status === 'delivered' || status.status === 'read') ? 'delivered' : 'sent';
+            await pm.update({ status: mapped }).eq('ghl_message_id', status.id);
+          }
+        } catch { /* non-blocking status mirror */ }
+        handled++;
       }
     }
   }

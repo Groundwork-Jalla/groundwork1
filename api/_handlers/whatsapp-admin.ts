@@ -102,11 +102,22 @@ export async function handler(req:any,res:any) {
       if(!targetPhone && !contact?.bsuid) throw new Error('phone_with_country_code_required');
       if(contact?.opted_out_at) throw new Error('recipient_opted_out');
       if(cfg.mode==='test' && (!targetPhone || !cfg.test_recipients.includes(targetPhone))) throw new Error('test_recipient_required');
+      const defComponents=Array.isArray((tplRow.data.definition as any)?.components)?(tplRow.data.definition as any).components as Array<Record<string,any>>:[];
+      const bodyDefText=String(defComponents.find(c=>String(c?.type??'').toUpperCase()==='BODY')?.text??'');
+      let requiredBodyParams=0;
+      for(const m of bodyDefText.matchAll(/\{\{(\d+)\}\}/g)) {
+        const idx=Number(m[1]);
+        if(Number.isFinite(idx) && idx>requiredBodyParams) requiredBodyParams=idx;
+      }
+      if(requiredBodyParams>0 && (rawParams.length<requiredBodyParams || rawParams.slice(0,requiredBodyParams).some((v:string)=>!v))) {
+        throw new Error('template_variables_required');
+      }
       const components: Array<Record<string, unknown>> = [];
-      if(rawParams.length>0) {
+      if(requiredBodyParams>0) {
+        components.push({type:'body',parameters:rawParams.slice(0,requiredBodyParams).map((text:string)=>({type:'text',text}))});
+      } else if(rawParams.length>0) {
         components.push({type:'body',parameters:rawParams.map((text:string)=>({type:'text',text:text||'—'}))});
       }
-      const defComponents=Array.isArray((tplRow.data.definition as any)?.components)?(tplRow.data.definition as any).components as Array<Record<string,any>>:[];
       const buttonsComp=defComponents.find(c=>String(c?.type??'').toUpperCase()==='BUTTONS');
       const buttons=Array.isArray(buttonsComp?.buttons)?buttonsComp.buttons:[];
       buttons.forEach((btn:Record<string,any>,idx:number)=>{
@@ -137,8 +148,9 @@ export async function handler(req:any,res:any) {
         if(queued.error||!queued.data) throw new Error('message_queue_failed');
         messageId=queued.data;
         await runWhatsApp(svc,1,20_000,queued.data);
-        const current=await svc.from('communication_whatsapp_messages').select('status,error').eq('id',queued.data).single();
+        const current=await svc.from('communication_whatsapp_messages').select('status,error,provider_id').eq('id',queued.data).single();
         status=current.data?.status??'queued';error=current.data?.error??null;
+        if(current.data?.provider_id) messageId=current.data.provider_id;
       } else {
         const sent=await postMetaMessage(cfg,clientRef,templatePayload);
         status=sent.status;error=sent.error??null;messageId=sent.providerId??null;
@@ -155,6 +167,7 @@ export async function handler(req:any,res:any) {
           channel:'whatsapp',
           status:'sent',
           content:previewText,
+          ...(messageId?{ghl_message_id:messageId,ghl_synced_at:sentAt}:{}),
         });
         if(ins?.error) {
           console.error('[whatsapp-admin] sent template but failed to log project_message:',ins.error.message);

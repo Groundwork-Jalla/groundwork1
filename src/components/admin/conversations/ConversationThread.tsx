@@ -268,8 +268,8 @@ export function ConversationThread({ conversation, staff, staffName, onChanged, 
           const mine = source?.id === m.id;
           if (m.direction === 'internal') {
             return (
-              <button type="button" key={m.id} id={`message-${m.id}`} onClick={() => setSource(mine ? null : m)} title={t('admin.workspace.conversations.useAsSource')}
-                className={cn('w-full rounded-lg border border-dashed border-brand-border-grey bg-brand-off-white px-3 py-2 text-left text-xs dark:border-[#2c2c2c] dark:bg-[#1a1a1a]', mine && 'ring-1 ring-brand-near-black dark:ring-white')}>
+              <button type="button" key={m.id} id={`message-${m.id}`} onClick={decision ? () => setSource(mine ? null : m) : undefined} title={decision ? t('admin.workspace.conversations.useAsSource') : undefined}
+                className={cn('w-full rounded-lg border border-dashed border-brand-border-grey bg-brand-off-white px-3 py-2 text-left text-xs dark:border-[#2c2c2c] dark:bg-[#1a1a1a]', !decision && 'cursor-default', mine && 'ring-1 ring-brand-near-black dark:ring-white')}>
                 <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-brand-mid-grey"><StickyNote className="size-3" />{t('admin.workspace.conversations.internal')} · {senderLabel(m)} · {formatRelative(m.createdAt)}</span>
                 <span className="mt-1 block whitespace-pre-wrap break-words text-brand-near-black dark:text-white">{m.content}</span>
               </button>
@@ -290,8 +290,8 @@ export function ConversationThread({ conversation, staff, staffName, onChanged, 
                   </span>
                 </div>
               ) : (
-                <button type="button" onClick={() => setSource(mine ? null : m)} title={t('admin.workspace.conversations.useAsSource')}
-                  className={bubbleClass}>
+                <button type="button" onClick={decision ? () => setSource(mine ? null : m) : undefined} title={decision ? t('admin.workspace.conversations.useAsSource') : undefined}
+                  className={cn(bubbleClass, !decision && 'cursor-default')}>
                   <span className="whitespace-pre-wrap break-words">{m.content}</span>
                   <MessageAttachments attachments={toAttachments(m.attachments)} />
                   <span className={cn('mt-1 block text-[10px]', outbound ? 'text-white/60 dark:text-brand-near-black/60' : 'text-brand-mid-grey')} title={formatDateTime(m.createdAt)}>

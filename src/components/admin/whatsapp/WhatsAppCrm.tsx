@@ -149,12 +149,12 @@ export function WhatsAppCrm({ rows, previews, projectsByPerson, people, staff, s
                       <button type="button" onClick={() => onSelect(c.id)} aria-current={on ? 'true' : undefined} data-chat={c.id}
                         className={cn('grid w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] gap-2.5 px-3.5 py-3 text-left transition-colors',
                           on ? 'bg-brand-green/[0.06] shadow-[inset_3px_0_0_var(--color-brand-green)]' : 'hover:bg-brand-off-white dark:hover:bg-[#242424]')}>
-                        <span className="flex size-9 items-center justify-center rounded-full bg-brand-light-grey text-xs font-bold text-brand-near-black dark:text-white">{initials(name)}</span>
-                        <span className="min-w-0">
-                          <span className="flex min-w-0 items-center gap-1.5"><span className="min-w-[4rem] truncate text-[13.5px] font-semibold text-brand-near-black dark:text-white">{name}</span><RoleTag role={roleOf(c)} /></span>
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-light-grey text-xs font-bold text-brand-near-black dark:text-white">{initials(name)}</span>
+                        <span className="min-w-0 overflow-hidden">
+                          <span className="flex min-w-0 items-center gap-1.5"><span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-brand-near-black dark:text-white">{name}</span><RoleTag role={roleOf(c)} /></span>
                           {p && <span className="mt-0.5 block truncate text-xs text-brand-mid-grey">{p.direction === 'outbound' ? `${t('admin.inbox.youPrefix')} ` : p.direction === 'internal' ? `${t('admin.workspace.conversations.internal')}: ` : ''}{p.content}</span>}
                         </span>
-                        <span className="flex max-w-[5.5rem] flex-col items-end gap-1 text-right text-[11px] text-brand-muted-grey">
+                        <span className="flex shrink-0 flex-col items-end gap-1 whitespace-nowrap pl-1 text-right text-[11px] text-brand-muted-grey">
                           {c.lastMessageAt && formatRelative(c.lastMessageAt)}
                           {c.status === 'waiting_on_us' && <span className="size-2.5 rounded-full" style={{ background: WA }} aria-label={t('admin.whatsappCrm.filter.needsReply')} />}
                         </span>
@@ -357,6 +357,8 @@ function ChatColumn({ conversation, name, role, person, staff, staffName, projec
         name={name}
         role={role}
         phone={phone}
+        email={record?.account?.email ?? person?.email ?? null}
+        defaultProjectName={(record?.projects?.[0]?.name ?? projects[0]?.name) ?? null}
         loadingPhone={loadingRecord && !phone}
         contactId={contact?.id ?? null}
         preferredLang={record?.account?.preferredLang ?? person?.preferredLang ?? null}
@@ -542,9 +544,48 @@ interface SyncedTemplateRow {
   checked_at: string | null;
 }
 
+const VARIABLE_LABELS: Record<string, string> = {
+  first_name: 'First name',
+  name: 'Full name',
+  email: 'Email address',
+  project_name: 'Project name',
+  client_name: 'Homeowner / client name',
+  client_first_name: 'Homeowner first name',
+  contractor_name: 'Contractor name',
+  contractor_first_name: 'Contractor first name',
+};
+
+function templateVariableKeys(definition: unknown): string[] {
+  const vars = (definition as { variables?: unknown } | null)?.variables;
+  return Array.isArray(vars) ? vars.filter((v): v is string => typeof v === 'string') : [];
+}
+
+function initialTemplateParams(
+  definition: unknown,
+  count: number,
+  ctx: { name: string; role: ChatRole; email: string | null; defaultProjectName: string | null },
+): string[] {
+  const keys = templateVariableKeys(definition);
+  const firstName = ctx.name.trim().split(/\s+/)[0] || ctx.name;
+  return Array.from({ length: count }, (_, i) => {
+    const key = keys[i];
+    if (key === 'first_name') return firstName;
+    if (key === 'name') return ctx.name;
+    if (key === 'email') return ctx.email ?? '';
+    if (key === 'project_name') return ctx.defaultProjectName ?? '';
+    if (key === 'client_name' && ctx.role === 'homeowner') return ctx.name;
+    if (key === 'client_first_name' && ctx.role === 'homeowner') return firstName;
+    if (key === 'contractor_name' && ctx.role === 'contractor') return ctx.name;
+    if (key === 'contractor_first_name' && ctx.role === 'contractor') return firstName;
+    if (!key && i === 0) return ctx.name;
+    return '';
+  });
+}
+
 /** Send an approved Meta template (direct Graph API v27.0) with live preview. */
-function SendTemplateDialog({ conversation, name, role, phone, loadingPhone = false, contactId, preferredLang, onClose, onSent }: {
-  conversation: Conversation; name: string; role: ChatRole; phone: string | null; loadingPhone?: boolean;
+function SendTemplateDialog({ conversation, name, role, phone, email = null, defaultProjectName = null, loadingPhone = false, contactId, preferredLang, onClose, onSent }: {
+  conversation: Conversation; name: string; role: ChatRole; phone: string | null;
+  email?: string | null; defaultProjectName?: string | null; loadingPhone?: boolean;
   contactId: string | null; preferredLang: string | null;
   onClose: () => void; onSent: (info: { templateName: string; recipientPhone: string | null }) => void | Promise<void>;
 }) {
@@ -568,11 +609,11 @@ function SendTemplateDialog({ conversation, name, role, phone, loadingPhone = fa
         if (preferred) {
           setSelectedKey(`${preferred.name}:${preferred.language}`);
           const count = templateParamCount(extractTemplateBody(preferred.definition));
-          setParams(Array.from({ length: count }, (_, i) => (i === 0 ? name : '')));
+          setParams(initialTemplateParams(preferred.definition, count, { name, role, email, defaultProjectName }));
         }
       }, () => { if (live) setTemplates([]); });
     return () => { live = false; };
-  }, [name, preferredLang]);
+  }, [name, role, email, defaultProjectName, preferredLang]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !busy) onClose(); };
@@ -583,24 +624,27 @@ function SendTemplateDialog({ conversation, name, role, phone, loadingPhone = fa
   const active = templates?.find(r => `${r.name}:${r.language}` === selectedKey) ?? null;
   const bodyText = active ? extractTemplateBody(active.definition) : '';
   const paramCount = templateParamCount(bodyText);
+  const varKeys = active ? templateVariableKeys(active.definition) : [];
+  const trimmedParams = Array.from({ length: paramCount }, (_, i) => (params[i] ?? '').trim());
+  const hasMissingParams = paramCount > 0 && trimmedParams.some(v => !v);
   const preview = bodyText ? renderTemplatePreview(bodyText, params) : active ? `[${active.name}]` : '';
 
   const chooseTemplate = (row: SyncedTemplateRow) => {
     setSelectedKey(`${row.name}:${row.language}`);
     const count = templateParamCount(extractTemplateBody(row.definition));
-    setParams(Array.from({ length: count }, (_, i) => (i === 0 ? name : '')));
+    setParams(initialTemplateParams(row.definition, count, { name, role, email, defaultProjectName }));
     setError(null);
   };
 
   async function send() {
-    if (!active || busy) return;
+    if (!active || busy || hasMissingParams) return;
     setBusy(true); setError(null);
     try {
       const result = await whatsappApi('whatsapp-admin', {
         operation: 'send_template',
         templateName: active.name,
         language: active.language,
-        bodyParams: params.slice(0, paramCount),
+        bodyParams: trimmedParams,
         contactId: contactId ?? undefined,
         phone: phone ?? undefined,
         conversationId: conversation.id,
@@ -675,21 +719,39 @@ function SendTemplateDialog({ conversation, name, role, phone, loadingPhone = fa
             </div>
 
             {paramCount > 0 && (
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {Array.from({ length: paramCount }, (_, i) => (
-                  <label key={i} className="block text-xs">
-                    <span className="font-semibold text-brand-mid-grey">{t('admin.whatsappCrm.templateParam', { n: i + 1 })}</span>
-                    <input
-                      value={params[i] ?? ''}
-                      onChange={event => {
-                        const next = [...params];
-                        next[i] = event.target.value;
-                        setParams(next);
-                      }}
-                      className="mt-1 w-full rounded-lg border border-brand-border-grey bg-transparent px-3 py-2 text-sm outline-none focus:border-brand-green dark:border-[#2c2c2c]"
-                    />
-                  </label>
-                ))}
+              <div className="space-y-2">
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {Array.from({ length: paramCount }, (_, i) => {
+                    const key = varKeys[i];
+                    const fieldLabel = (key && VARIABLE_LABELS[key]) || t('admin.whatsappCrm.templateParam', { n: i + 1 });
+                    const missing = !(params[i] ?? '').trim();
+                    return (
+                      <label key={i} className="block text-xs">
+                        <span className="font-semibold text-brand-mid-grey">
+                          {fieldLabel} <span className="text-state-alert">*</span>
+                        </span>
+                        <input
+                          value={params[i] ?? ''}
+                          placeholder={`Enter ${fieldLabel.toLowerCase()}`}
+                          onChange={event => {
+                            const next = [...params];
+                            next[i] = event.target.value;
+                            setParams(next);
+                          }}
+                          className={cn(
+                            'mt-1 w-full rounded-lg border bg-transparent px-3 py-2 text-sm outline-none focus:border-brand-green',
+                            missing ? 'border-state-held/70' : 'border-brand-border-grey dark:border-[#2c2c2c]',
+                          )}
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+                {hasMissingParams && (
+                  <p role="status" data-missing-template-params className="text-[11px] font-medium text-state-held">
+                    Fill in all required fields above so placeholders like {'{{2}}'} are replaced before sending.
+                  </p>
+                )}
               </div>
             )}
             {!contactId && !phone && (
@@ -729,7 +791,7 @@ function SendTemplateDialog({ conversation, name, role, phone, loadingPhone = fa
 
         <div className="flex items-center justify-end gap-2 border-t border-brand-border-grey bg-brand-off-white px-5 py-3.5 dark:border-[#2c2c2c] dark:bg-[#181818]">
           <button type="button" onClick={onClose} disabled={busy} className="rounded-xl border border-brand-border-grey px-4 py-2 text-xs font-semibold dark:border-[#2c2c2c]">{t('common.cancel')}</button>
-          <button type="button" onClick={() => void send()} disabled={busy || !active || (!contactId && !phone)} data-action="confirm-send-template"
+          <button type="button" onClick={() => void send()} disabled={busy || !active || (!contactId && !phone) || hasMissingParams} data-action="confirm-send-template"
             className="inline-flex items-center gap-1.5 rounded-xl bg-brand-green px-4 py-2 text-xs font-semibold text-white hover:bg-brand-green-hover disabled:opacity-40">
             {busy ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" aria-hidden />}
             {t('admin.whatsappCrm.templateSendCta')}

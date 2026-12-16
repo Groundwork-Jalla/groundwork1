@@ -331,4 +331,23 @@ describe('every button on the WhatsApp page', () => {
     expect(find(view, node => node.props?.['data-template-composer'] !== undefined)).toBeTruthy();
     expect(text(find(view, node => node.props?.['data-template-composer'] !== undefined))).toContain('+237 699 12 34 56');
   });
+
+  it('blocks sending a template when required variables like {{2}} are blank', async () => {
+    selected = 'bob';
+    h.templates = [{
+      name: 'groundwork_cl06',
+      language: 'en',
+      status: 'APPROVED',
+      definition: {
+        variables: ['first_name', 'project_name'],
+        components: [{ type: 'BODY', text: 'Hi {{1}}, {{2}} is ready.' }],
+      },
+      checked_at: '2026-11-20',
+    }];
+    let view = await settle();
+    action(view, 'header-template').props.onClick();
+    view = await settle();
+    expect(find(view, node => node.props?.['data-missing-template-params'] !== undefined)).toBeTruthy();
+    expect(action(view, 'confirm-send-template').props.disabled).toBe(true);
+  });
 });

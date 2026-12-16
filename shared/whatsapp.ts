@@ -109,6 +109,7 @@ export const WHATSAPP_ERRORS: Record<string,string> = {
   outside_24h_window:'Ask the recipient to message the business again. Free-text replies are available for 24 hours after their latest message.',
   recipient_opted_out:'This recipient stopped WhatsApp messages. They must opt in again from their profile.',
   template_not_approved:'This exact reminder and language need Meta template approval. Export templates, then check the connection again.',
+  template_variables_required:'Fill in all required template variables before sending so no placeholders are left blank.',
   uncertain_send:'Meta did not confirm the result. This message will not be resent automatically; check WhatsApp Manager and the delivery callbacks.',
   meta_190:'The Meta access token has expired or is invalid. Replace it in the connection settings.',
   meta_131030:'Verify this recipient in Meta API Setup before sending from the test number.',
