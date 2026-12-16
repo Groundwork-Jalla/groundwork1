@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseWebinarRegistrationsCsv } from './webinar-csv-import';
+import { WEBINAR_REMINDER_SLOTS } from '../email/webinar-reminder-html';
+import { parseWebinarRegistrationsCsv, summarizeWebinarDeliveries } from './webinar-csv-import';
 
 describe('parseWebinarRegistrationsCsv', () => {
   it('parses Google Forms headers, handles invalid custom email fallback, and merges duplicates', () => {
@@ -32,5 +33,39 @@ describe('parseWebinarRegistrationsCsv', () => {
       city: 'Yaounde Cameroon',
       specialty: null,
     });
+  });
+
+  it('summarizes automated reminder deliveries per campaign day with registered/unregistered counts', () => {
+    const summary = summarizeWebinarDeliveries(
+      WEBINAR_REMINDER_SLOTS,
+      [
+        {
+          id: '1',
+          campaign_day: '2026-12-16',
+          audience: 'registered',
+          email: 'ruthailzij@gmail.com',
+          lang: 'en',
+          provider_message_id: 'msg_1',
+          sent_at: '2026-12-16T08:00:38Z',
+        },
+        {
+          id: '2',
+          campaign_day: '2026-12-16',
+          audience: 'unregistered',
+          email: 'ruth@tryjalla.com',
+          lang: 'en',
+          provider_message_id: 'msg_2',
+          sent_at: '2026-12-16T08:10:33Z',
+        },
+      ],
+      new Date('2026-12-16T10:00:00Z'),
+    );
+
+    const dec14 = summary.find(s => s.day === '2026-12-14');
+    const dec16 = summary.find(s => s.day === '2026-12-16');
+    const dec18 = summary.find(s => s.day === '2026-12-18');
+    expect(dec14?.status).toBe('past_empty');
+    expect(dec16).toMatchObject({ registered: 1, unregistered: 1, total: 2, status: 'sent', lastSentAt: '2026-12-16T08:10:33Z' });
+    expect(dec18?.status).toBe('scheduled');
   });
 });

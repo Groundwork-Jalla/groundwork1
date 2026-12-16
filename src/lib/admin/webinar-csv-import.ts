@@ -204,3 +204,71 @@ export function parseWebinarRegistrationsCsv(raw: string): WebinarCsvParseResult
     skippedInvalid,
   };
 }
+
+export interface WebinarReminderDeliveryRow {
+  id: string;
+  campaign_day: string;
+  audience: 'registered' | 'unregistered';
+  email: string;
+  lang: 'en' | 'fr';
+  provider_message_id: string | null;
+  sent_at: string;
+}
+
+export interface WebinarDayDeliverySummary {
+  day: string;
+  label: string;
+  kind: 'reminder' | 'countdown';
+  daysLeft: number;
+  registered: number;
+  unregistered: number;
+  total: number;
+  lastSentAt: string | null;
+  status: 'sent' | 'scheduled' | 'past_empty';
+}
+
+const SHORT_MONTH_DAY: Record<string, string> = {
+  '2026-12-14': 'Dec 14',
+  '2026-12-16': 'Dec 16',
+  '2026-12-18': 'Dec 18',
+  '2026-12-19': 'Dec 19',
+  '2026-12-20': 'Dec 20',
+  '2026-12-21': 'Dec 21',
+};
+
+export function summarizeWebinarDeliveries(
+  slots: readonly { day: string; daysLeft: number; kind: 'reminder' | 'countdown'; unlockAtIso: string }[],
+  deliveries: readonly WebinarReminderDeliveryRow[],
+  now = new Date(),
+): WebinarDayDeliverySummary[] {
+  const byDay = new Map<string, { reg: number; unreg: number; lastSentAt: string | null }>();
+  for (const d of deliveries) {
+    const bucket = byDay.get(d.campaign_day) ?? { reg: 0, unreg: 0, lastSentAt: null };
+    if (d.audience === 'registered') bucket.reg += 1;
+    else bucket.unreg += 1;
+    if (!bucket.lastSentAt || d.sent_at > bucket.lastSentAt) {
+      bucket.lastSentAt = d.sent_at;
+    }
+    byDay.set(d.campaign_day, bucket);
+  }
+
+  const nowMs = now.getTime();
+  return slots.map(slot => {
+    const bucket = byDay.get(slot.day) ?? { reg: 0, unreg: 0, lastSentAt: null };
+    const total = bucket.reg + bucket.unreg;
+    const unlockMs = Date.parse(slot.unlockAtIso);
+    const status: WebinarDayDeliverySummary['status'] =
+      total > 0 ? 'sent' : nowMs < unlockMs ? 'scheduled' : 'past_empty';
+    return {
+      day: slot.day,
+      label: SHORT_MONTH_DAY[slot.day] ?? slot.day,
+      kind: slot.kind,
+      daysLeft: slot.daysLeft,
+      registered: bucket.reg,
+      unregistered: bucket.unreg,
+      total,
+      lastSentAt: bucket.lastSentAt,
+      status,
+    };
+  });
+}
