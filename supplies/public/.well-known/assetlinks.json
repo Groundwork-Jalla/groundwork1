@@ -5,7 +5,9 @@
       "namespace": "android_app",
       "package_name": "com.tryjalla.supplies",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_GOOGLE_PLAY_APP_SIGNING_SHA256_FINGERPRINT"
+        "2A:38:3D:B9:E1:93:49:E1:FB:5D:EA:EE:F9:A9:79:3F:C6:D0:9E:75:A6:4B:EF:F8:F0:1B:D9:7F:5E:85:82:C3",
+        "5B:CB:58:AF:32:28:30:14:C9:83:DB:1F:23:DC:F9:DA:06:9F:82:B2:5A:C5:D4:D5:F4:D1:E1:C4:A0:19:C6:84",
+        "16:8E:75:4D:11:F7:EF:8A:2C:F9:88:6B:A7:D3:B1:8F:D5:CE:74:0B:CF:23:B4:06:EA:14:A1:7D:CA:09:9D:F3"
       ]
     }
   }
