@@ -1,10 +1,10 @@
 import { ProjectInvitationLink } from './ProjectInvitationLink';
 import { createProjectInvitationLink, type ProjectInvitationLink as InvitationLink } from '@/lib/supabase/project-invitation-links';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Check, Loader2, Users, X } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, Users, X } from 'lucide-react';
 import {
   fetchProjectViewers, inviteProjectViewer, revokeProjectViewer,
-  sendShareInviteEmail, shareLinkFor,
+  sendShareInviteEmail, setProjectViewerFinancials, shareLinkFor,
   ShareFailed, type ProjectViewer,
 } from '@/lib/supabase/project-viewers';
 import { Button } from '@/components/ui/button';
@@ -44,6 +44,8 @@ export function ShareProject(
   const [rows, setRows] = useState<ProjectViewer[] | null>(null);
   const [email, setEmail]               = useState('');
   const [relationship, setRelationship] = useState('');
+  const [hideFinancials, setHideFinancials] = useState(false);
+  const [togglingId, setTogglingId]     = useState<string | null>(null);
   const [busy, setBusy]   = useState(false);
   const [sent, setSent]   = useState<string | null>(null);
   // Set only when the row was written but the email did not go out. The invitation is
@@ -67,7 +69,7 @@ export function ShareProject(
   useEffect(() => {
     mounted.current = true; working.current = false;
     setRows(null); setError(null); setSent(null); setFallback(null);
-    setBusy(false); setEmail(''); setRelationship(''); setLoadError(false); setCreatedLink(null);
+    setBusy(false); setEmail(''); setRelationship(''); setHideFinancials(false); setTogglingId(null); setLoadError(false); setCreatedLink(null);
     return () => { mounted.current = false; ++rowRequest.current; };
   }, [scope]);
   useEffect(() => { if (access?.canInvite) void load(); }, [access, load]);
@@ -111,14 +113,14 @@ export function ShareProject(
       // the first and report the second, so everyone invited since 112 shipped was
       // told mail had gone out when none ever had.
       const token = await inviteProjectViewer(
-        projectId, address, relationship.trim() || undefined, asClient);
+        projectId, address, relationship.trim() || undefined, asClient, !asClient && hideFinancials);
       // A saved invitation belongs to this original request. Finish its delivery
       // even if the person leaves Team; only the UI result is scoped to this panel.
       const delivered = await sendShareInviteEmail(token, lang);
       if (!mounted.current || current.current !== scope) return;
       if (delivered) setSent(address);
       else setFallback({ email: address, link: shareLinkFor(token) });
-      setEmail(''); setRelationship('');
+      setEmail(''); setRelationship(''); setHideFinancials(false);
       await Promise.all([load(), refresh()]);
     } catch (err) {
       if (!mounted.current || current.current !== scope) return;
@@ -131,6 +133,19 @@ export function ShareProject(
              : t('projectShare.errFailed'));
     } finally {
       if (mounted.current && current.current === scope) { working.current = false; setBusy(false); }
+    }
+  }
+
+  async function toggleFinancials(viewer: ProjectViewer) {
+    if (working.current || !access?.canInvite || viewer.isClient || current.current !== scope) return;
+    working.current = true; setTogglingId(viewer.id); setError(null);
+    try {
+      await setProjectViewerFinancials(viewer.id, !viewer.hideFinancials);
+      if (mounted.current && current.current === scope) await Promise.all([load(), refresh()]);
+    } catch {
+      if (mounted.current && current.current === scope) setError(t('teamAccess.changeFailed'));
+    } finally {
+      if (mounted.current && current.current === scope) { working.current = false; setTogglingId(null); }
     }
   }
 
@@ -190,6 +205,26 @@ export function ShareProject(
         <Button type="submit" disabled={busy} className="h-9 text-xs">
           {busy ? <Loader2 className="size-4 animate-spin" /> : t('projectShare.invite')}
         </Button>
+        {!asClient && (
+          <label className="sm:col-span-3 flex items-start gap-2.5 rounded-lg border border-brand-border-grey bg-brand-off-white/70 px-3 py-2.5 text-xs text-brand-near-black dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white cursor-pointer">
+            <input
+              type="checkbox"
+              checked={hideFinancials}
+              onChange={e => setHideFinancials(e.target.checked)}
+              className="mt-0.5 size-4 rounded border-brand-border-grey accent-brand-green"
+            />
+            <span className="leading-snug">
+              <span className="block font-semibold">
+                {lang === 'fr' ? 'Masquer les données financières' : 'Hide financial data'}
+              </span>
+              <span className="block text-[11px] text-brand-mid-grey">
+                {lang === 'fr'
+                  ? 'Cet observateur pourra suivre l’avancement, les photos, les documents et les discussions, sans voir les coûts, budgets ni paiements.'
+                  : 'This observer can follow progress, photos, documents, and discussions without seeing costs, budgets, or payments.'}
+              </span>
+            </span>
+          </label>
+        )}
       </form>
       </details>
       )}
@@ -223,17 +258,51 @@ export function ShareProject(
           : rows.map(v => (
             <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand-border-grey px-3 py-2 dark:border-[#2c2c2c]">
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-brand-near-black dark:text-white">
-                  {v.email || t('projectLinks.title')}{v.relationship ? ` · ${v.relationship}` : ''}
-                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="truncate text-xs font-medium text-brand-near-black dark:text-white">
+                    {v.email || t('projectLinks.title')}{v.relationship ? ` · ${v.relationship}` : ''}
+                  </p>
+                  {!v.isClient && v.hideFinancials && (
+                    <span
+                      data-observer-financials-hidden
+                      className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
+                    >
+                      <EyeOff className="size-2.5" aria-hidden />
+                      {lang === 'fr' ? 'Finances masquées' : 'Financials hidden'}
+                    </span>
+                  )}
+                </div>
                 <p className="text-[11px] text-brand-mid-grey">
                   {t(v.isClient ? 'teamAccess.primaryClient' : 'teamAccess.observer')} · {v.acceptedAt ? t('projectShare.accepted') : t('projectShare.pending')}
                 </p>
               </div>
-              {(!v.isClient || !v.acceptedAt) && <button type="button" disabled={busy} onClick={() => remove(v.id)}
-                className="inline-flex shrink-0 items-center gap-1 text-[11px] text-brand-mid-grey underline underline-offset-4 hover:text-brand-near-black dark:hover:text-white">
-                <X className="size-3" aria-hidden />{t('projectShare.remove')}
-              </button>}
+              <div className="flex shrink-0 items-center gap-3">
+                {!v.isClient && (
+                  <button
+                    type="button"
+                    disabled={busy || togglingId === v.id}
+                    onClick={() => void toggleFinancials(v)}
+                    data-action="toggle-observer-financials"
+                    aria-pressed={v.hideFinancials}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-brand-border-grey px-2 py-1 text-[11px] font-medium text-brand-near-black transition-colors hover:bg-brand-off-white disabled:opacity-50 dark:border-[#2c2c2c] dark:text-white dark:hover:bg-[#252525]"
+                  >
+                    {togglingId === v.id ? (
+                      <Loader2 className="size-3 animate-spin" aria-hidden />
+                    ) : v.hideFinancials ? (
+                      <Eye className="size-3 text-brand-green" aria-hidden />
+                    ) : (
+                      <EyeOff className="size-3 text-brand-mid-grey" aria-hidden />
+                    )}
+                    {v.hideFinancials
+                      ? (lang === 'fr' ? 'Afficher finances' : 'Show financials')
+                      : (lang === 'fr' ? 'Masquer finances' : 'Hide financials')}
+                  </button>
+                )}
+                {(!v.isClient || !v.acceptedAt) && <button type="button" disabled={busy || togglingId === v.id} onClick={() => remove(v.id)}
+                  className="inline-flex shrink-0 items-center gap-1 text-[11px] text-brand-mid-grey underline underline-offset-4 hover:text-brand-near-black dark:hover:text-white">
+                  <X className="size-3" aria-hidden />{t('projectShare.remove')}
+                </button>}
+              </div>
             </li>
           ))}
       </ul>

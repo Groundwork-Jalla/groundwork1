@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { getSupabaseAdmin } from '../_lib/stripe.js';
+import { getSupabaseAdmin, requireUser } from '../_lib/stripe.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -49,6 +49,67 @@ export async function handler(req: any, res: any) {
 
     const body = req.body ?? {};
     const op = cleanString(body.operation, 32);
+
+    // Admin-only EN <-> FR translation for Live Chat messages & reply drafts.
+    if (op === 'translate') {
+      const caller = await requireUser(req);
+      if (!caller) { res.status(401).json({ error: 'not_signed_in' }); return; }
+      const { data: role } = await svc
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', caller.id)
+        .eq('role', 'admin')
+        .maybeSingle();
+      if (!role) { res.status(403).json({ error: 'admins_only' }); return; }
+
+      const text = cleanString(body.text, 4000);
+      const targetLang = body.targetLang === 'fr' ? 'fr' : 'en';
+      if (!text) { res.status(400).json({ error: 'text_required' }); return; }
+
+      const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+      if (!apiKey) { res.status(503).json({ error: 'translation_not_configured' }); return; }
+
+      const targetName = targetLang === 'fr' ? 'French' : 'English';
+      const models = [
+        process.env.TRANSLATE_MODEL?.trim(),
+        'claude-haiku-4-5-20251001',
+        'claude-sonnet-4-6',
+      ].filter((m): m is string => Boolean(m));
+
+      let translatedText = '';
+      for (const model of models) {
+        const resp = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 1200,
+            system: `You are a professional translator for Groundwork by Jalla, a residential construction management platform serving diaspora homeowners and contractors in Cameroon. Translate the user's message naturally and accurately into ${targetName}. Return ONLY the translated text with no quotes, preamble, or explanation.`,
+            messages: [{ role: 'user', content: text }],
+          }),
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (!resp.ok) continue;
+        const json = await resp.json().catch(() => null) as { content?: { type?: string; text?: string }[] } | null;
+        const out = (json?.content ?? [])
+          .filter(c => c.type === 'text' && typeof c.text === 'string')
+          .map(c => c.text)
+          .join('')
+          .trim();
+        if (out) { translatedText = out; break; }
+      }
+
+      if (!translatedText) {
+        res.status(503).json({ error: 'translation_unavailable' });
+        return;
+      }
+      res.status(200).json({ ok: true, translatedText, targetLang });
+      return;
+    }
 
     if (op === 'start') {
       const name = cleanString(body.name, 120);

@@ -321,3 +321,22 @@ export async function updateLiveChatSession(
     .eq('id', sessionId);
   if (error) throw error;
 }
+
+/** Admin-only EN <-> FR translation for incoming live chat messages and reply drafts. */
+export async function translateLiveChatText(text: string, targetLang: 'en' | 'fr'): Promise<string> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('not_signed_in');
+  const res = await fetch('/api/events?action=live-chat', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({ operation: 'translate', text, targetLang }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || typeof data?.translatedText !== 'string') {
+    throw new Error(typeof data?.error === 'string' ? data.error : 'translation_unavailable');
+  }
+  return data.translatedText;
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { CheckCircle2, ExternalLink, Loader2, MessageSquare, RotateCcw, Search, Send, UserCheck, Zap } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Languages, Loader2, MessageSquare, RotateCcw, Search, Send, UserCheck, Zap } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useT, type TKey } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase/client';
@@ -10,6 +10,7 @@ import {
   listLiveChatSessions,
   sendStaffLiveChatMessage,
   setLiveChatOnline,
+  translateLiveChatText,
   updateLiveChatSession,
   type LiveChatMessage,
   type LiveChatSession,
@@ -58,6 +59,9 @@ export function LiveChatConsole() {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [translations, setTranslations] = useState<Record<string, { lang: 'en' | 'fr'; text: string }>>({});
+  const [translatingId, setTranslatingId] = useState<string | null>(null);
+  const [translatingDraft, setTranslatingDraft] = useState(false);
 
   const threadEndRef = useRef<HTMLDivElement>(null);
 
@@ -141,6 +145,34 @@ export function LiveChatConsole() {
       return `${s.visitorName} ${s.visitorEmail} ${s.lastMessagePreview} ${s.pagePath}`.toLowerCase().includes(q);
     });
   }, [sessions, filter, query, user?.id]);
+
+  async function handleTranslateMessage(msg: LiveChatMessage, targetLang: 'en' | 'fr') {
+    if (translatingId === msg.id) return;
+    setTranslatingId(msg.id);
+    setError(null);
+    try {
+      const translated = await translateLiveChatText(msg.body, targetLang);
+      setTranslations(prev => ({ ...prev, [msg.id]: { lang: targetLang, text: translated } }));
+    } catch (err) {
+      setError(errorMessage(err, 'Could not translate this message right now.'));
+    } finally {
+      setTranslatingId(null);
+    }
+  }
+
+  async function handleTranslateDraft(targetLang: 'en' | 'fr') {
+    if (!draft.trim() || translatingDraft) return;
+    setTranslatingDraft(true);
+    setError(null);
+    try {
+      const translated = await translateLiveChatText(draft.trim(), targetLang);
+      setDraft(translated);
+    } catch (err) {
+      setError(errorMessage(err, 'Could not translate your draft right now.'));
+    } finally {
+      setTranslatingDraft(false);
+    }
+  }
 
   async function toggleOnline() {
     if (!user?.id || !settings || togglingOnline) return;
@@ -355,6 +387,10 @@ export function LiveChatConsole() {
                         );
                       }
                       const isStaffMsg = m.senderType === 'staff';
+                      const tr = translations[m.id];
+                      const isTranslating = translatingId === m.id;
+                      const defaultTarget: 'en' | 'fr' = selected.lang === 'fr' ? 'en' : 'fr';
+                      const altTarget: 'en' | 'fr' = tr?.lang === 'en' ? 'fr' : 'en';
                       return (
                         <div key={m.id} className={cn('flex flex-col', isStaffMsg ? 'items-end' : 'items-start')}>
                           <div className={cn(
@@ -364,9 +400,42 @@ export function LiveChatConsole() {
                               : 'rounded-tl-sm border border-brand-border-grey bg-white text-brand-near-black dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white',
                           )}>
                             {m.body}
-                            <p className={cn('mt-1 text-right text-[10px]', isStaffMsg ? 'text-white/75' : 'text-brand-muted-grey')}>
-                              {m.senderName} · {formatRelative(m.createdAt)}
-                            </p>
+                            {tr && (
+                              <div
+                                data-message-translation={m.id}
+                                className={cn(
+                                  'mt-2 border-t pt-2 text-[11.5px] leading-relaxed',
+                                  isStaffMsg
+                                    ? 'border-white/25 text-white/95'
+                                    : 'border-brand-border-grey text-brand-mid-grey dark:border-[#2c2c2c] dark:text-zinc-300',
+                                )}
+                              >
+                                <span className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wider opacity-75">
+                                  {tr.lang === 'fr' ? 'Français' : 'English'}
+                                </span>
+                                {tr.text}
+                              </div>
+                            )}
+                            <div className={cn('mt-1.5 flex items-center justify-between gap-3 text-[10px]', isStaffMsg ? 'text-white/75' : 'text-brand-muted-grey')}>
+                              <button
+                                type="button"
+                                disabled={isTranslating}
+                                data-action="translate-message"
+                                onClick={() => void handleTranslateMessage(m, tr ? altTarget : defaultTarget)}
+                                className={cn(
+                                  'inline-flex items-center gap-1 font-semibold hover:underline disabled:opacity-50',
+                                  isStaffMsg ? 'text-white/85' : 'text-brand-green dark:text-[#b4d8bf]',
+                                )}
+                              >
+                                {isTranslating ? <Loader2 className="size-3 animate-spin" /> : <Languages className="size-3" aria-hidden />}
+                                {isTranslating
+                                  ? 'Translating…'
+                                  : tr
+                                    ? `Translate to ${altTarget.toUpperCase()}`
+                                    : `Translate to ${defaultTarget.toUpperCase()}`}
+                              </button>
+                              <span>{m.senderName} · {formatRelative(m.createdAt)}</span>
+                            </div>
                           </div>
                         </div>
                       );
@@ -404,11 +473,24 @@ export function LiveChatConsole() {
                   <div className="flex items-center gap-2">
                     <input
                       value={draft}
-                      disabled={sending}
+                      disabled={sending || translatingDraft}
                       onChange={e => setDraft(e.target.value)}
                       placeholder={t(composerMode === 'internal' ? 'admin.liveChat.notePlaceholder' : 'admin.liveChat.placeholder')}
                       className="min-w-0 flex-1 rounded-xl border border-brand-border-grey bg-brand-off-white px-3 py-2 text-xs outline-none focus:border-brand-green dark:border-[#2c2c2c] dark:bg-[#141414]"
                     />
+                    {composerMode === 'staff' && (
+                      <button
+                        type="button"
+                        disabled={sending || translatingDraft || !draft.trim()}
+                        data-action="translate-draft"
+                        title={selected.lang === 'fr' ? 'Translate draft to French' : 'Translate draft to English'}
+                        onClick={() => void handleTranslateDraft(selected.lang === 'fr' ? 'fr' : 'en')}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-brand-border-grey px-2.5 py-2 text-xs font-semibold text-brand-near-black hover:border-brand-green hover:text-brand-green disabled:opacity-40 dark:border-[#2c2c2c] dark:text-white"
+                      >
+                        {translatingDraft ? <Loader2 className="size-3.5 animate-spin" /> : <Languages className="size-3.5" aria-hidden />}
+                        {selected.lang === 'fr' ? '→ FR' : '→ EN'}
+                      </button>
+                    )}
                     <button
                       type="submit"
                       disabled={sending || !draft.trim()}

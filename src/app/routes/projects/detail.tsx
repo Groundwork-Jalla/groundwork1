@@ -90,7 +90,7 @@ const CONTRACTOR_TABS: { id: Tab; labelKey: TKey }[] = [
 ];
 
 function TabBar({
-  active, onChange, isContractor, projectId, canInviteContractor, clientPresentation = false,
+  active, onChange, isContractor, projectId, canInviteContractor, clientPresentation = false, hideFinancials = false,
 }: {
   active: Tab;
   onChange: (t: Tab) => void;
@@ -98,8 +98,10 @@ function TabBar({
   projectId: string;
   canInviteContractor: boolean;
   clientPresentation?: boolean;
+  hideFinancials?: boolean;
 }) {
-  const tabs = isContractor ? CONTRACTOR_TABS : OWNER_TABS;
+  const baseTabs = isContractor ? CONTRACTOR_TABS : OWNER_TABS;
+  const tabs = hideFinancials ? baseTabs.filter(tab => tab.id !== 'costing') : baseTabs;
   const t = useT();
   return (
     <div className={`mb-6 flex min-w-0 overflow-x-auto border-b border-brand-border-grey ${clientPresentation ? 'gap-1 pb-3' : 'gap-0 scrollbar-hide'}`}>
@@ -173,6 +175,7 @@ export default function ProjectDetail() {
   const { access: teamAccess, refresh: refreshTeamAccess } = useProjectTeamAccess(id ?? '');
   const isContractor = teamAccess?.assignedContractor === true && teamAccess.primaryClient !== true;
   const canUploadEvidence = teamAccess?.assignedContractor === true && teamAccess.primaryClient !== true;
+  const hideFinancials = teamAccess?.hideFinancials === true;
   const t        = useT();
 
   const [project,   setProject]   = useState<ProjectRow | null>(null);
@@ -205,7 +208,8 @@ export default function ProjectDetail() {
    * Kept in the URL as it changes, so the address bar matches the screen and a link
    * somebody copies opens where they are looking.
    */
-  const activeTab = tabFromUrl(searchParams.get('tab'));
+  const rawTab = tabFromUrl(searchParams.get('tab'));
+  const activeTab: Tab = hideFinancials && rawTab === 'costing' ? 'overview' : rawTab;
   const setActiveTab = useCallback((tab: Tab) => {
     setSearchParams(prev => {
       const next = new URLSearchParams(prev);
@@ -520,7 +524,7 @@ export default function ProjectDetail() {
               </div>
             </div>
             <div className="flex flex-col items-end gap-1.5 shrink-0">
-              {clientStages && <div className="mb-2 max-w-full text-right"><p className="mb-1 text-xs text-brand-mid-grey">{t('project.clientUi.projectTotal')}</p><MoneyValue usd={budget.total} amount={project.budget_amount} className="max-w-full break-words text-sm font-semibold" /></div>}
+              {!hideFinancials && clientStages && <div className="mb-2 max-w-full text-right"><p className="mb-1 text-xs text-brand-mid-grey">{t('project.clientUi.projectTotal')}</p><MoneyValue usd={budget.total} amount={project.budget_amount} className="max-w-full break-words text-sm font-semibold" /></div>}
               <div className="flex items-center gap-2">
                 {trackingStarted ? (
                   <span className="flex items-center gap-1 rounded-full bg-brand-off-white dark:bg-state-complete/30 border border-state-complete/30 dark:border-state-complete px-2 py-0.5 text-[10px] font-semibold text-state-complete dark:text-state-complete uppercase tracking-wide">
@@ -539,13 +543,15 @@ export default function ProjectDetail() {
                   {t('project.header.percentComplete', { pct: completedPct })}
                 </span>
               )}
-              <Link
-                to={`/projects/${project.id}/materials`}
-                className="mt-1 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-brand-green px-3.5 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-95"
-              >
-                <Package className="size-3.5" aria-hidden />
-                {t('nav.materials')}
-              </Link>
+              {!hideFinancials && (
+                <Link
+                  to={`/projects/${project.id}/materials`}
+                  className="mt-1 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-brand-green px-3.5 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-95"
+                >
+                  <Package className="size-3.5" aria-hidden />
+                  {t('nav.materials')}
+                </Link>
+              )}
             </div>
           </div>
 
@@ -581,12 +587,14 @@ export default function ProjectDetail() {
                     </p>
                   </div>
                 </div>
-                <div className="px-6 sm:px-8 py-5 flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-[11px] font-semibold text-brand-mid-grey uppercase tracking-wide">{t('project.gate.managedEstimate')}</p>
+                {!hideFinancials && (
+                  <div className="px-6 sm:px-8 py-5 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-[11px] font-semibold text-brand-mid-grey uppercase tracking-wide">{t('project.gate.managedEstimate')}</p>
+                    </div>
+                    <ManagedEstimate usd={project.budget_usd} />
                   </div>
-                  <ManagedEstimate usd={project.budget_usd} />
-                </div>
+                )}
               </div>
             ) : (
               <StartTrackingGate project={project} userId={user?.id ?? ''} onStarted={loadAll} />
@@ -599,8 +607,8 @@ export default function ProjectDetail() {
               already `locked`, so nothing here is actionable until start_project_tracking
               activates stage 1. Hiding the whole project behind the budget form meant a
               user could not look at the build they had just costed. */}
-          <TabBar active={activeTab} onChange={setActiveTab} isContractor={isContractor} projectId={project.id} canInviteContractor={teamAccess?.canInviteContractor === true} clientPresentation={clientStages} />
-          {activeTab !== 'costing' && <StagePricingPanel project={project} onChanged={loadAll} compact onOpen={() => setActiveTab('costing')} />}
+          <TabBar active={activeTab} onChange={setActiveTab} isContractor={isContractor} projectId={project.id} canInviteContractor={teamAccess?.canInviteContractor === true} clientPresentation={clientStages} hideFinancials={hideFinancials} />
+          {!hideFinancials && activeTab !== 'costing' && <StagePricingPanel project={project} onChanged={loadAll} compact onOpen={() => setActiveTab('costing')} />}
 
           {/* Somebody else built this project for them — an admin, or the partner
               contractor who brought them on (109). The client was told nothing before:
@@ -616,6 +624,7 @@ export default function ProjectDetail() {
           {activeTab === 'overview' && (
             <OverviewTab
               key={`overview:${project.id}`}
+              hideFinancials={hideFinancials}
               hasPrimaryContractor={teamAccess?.hasPrimaryContractor === true}
               contractorConnection={project.status === 'active' && teamAccess?.primaryClient && !teamAccess.hasPrimaryContractor ? <ProjectContractorConnection key={project.id} projectId={project.id} access={teamAccess} onRequested={refreshTeamAccess} /> : undefined}
               project={project}
@@ -636,12 +645,15 @@ export default function ProjectDetail() {
               {/* A plain wrapper, deliberately unstyled: `display: contents` measures
                   as a zero-sized box, so the tour would have nothing to point at. One
                   child of a `space-y-6` parent either way, so the spacing is unchanged. */}
-              <ProjectCloseoutPanel key={`closeout:${project.id}`} projectId={project.id} refreshKey={payments}
-                stageName={stageId => { const stage = stages.find(row => row.id === stageId); return stage ? stageLabel(stage) : ''; }} onClosed={loadAll} />
+              {!hideFinancials && (
+                <ProjectCloseoutPanel key={`closeout:${project.id}`} projectId={project.id} refreshKey={payments}
+                  stageName={stageId => { const stage = stages.find(row => row.id === stageId); return stage ? stageLabel(stage) : ''; }} onClosed={loadAll} />
+              )}
               <div data-tour="stage-list">
               <StageTracker
                 key={`stages:${project.id}`}
                 clientPresentation={!isContractor}
+                hideFinancials={hideFinancials}
                 isEstimate={project.budget_source !== 'boq'}
                 revisedStageIds={revisedStageIds}
                 stages={stages}
@@ -677,7 +689,7 @@ export default function ProjectDetail() {
           )}
 
           {/* Tab: Costing */}
-          {activeTab === 'costing' && (
+          {!hideFinancials && activeTab === 'costing' && (
             <div className="min-w-0 space-y-4">
               <StagePricingPanel project={project} onChanged={loadAll} payments={payments} />
               {/* 17 Nov session: the contractor had a payment history and the homeowner
@@ -722,11 +734,13 @@ export default function ProjectDetail() {
               />
               {/* Financial records under Documents (17 Nov session): the receipts live
                   on their stages, and this is where a Homeowner looks for paperwork. */}
-              <div className="mt-8">
-                <ProjectPaymentHistory stagePayments={payments} projectCurrency={projectMoneyBasis(project).code} audience="client" titleId="documents-payment-history-title"
-                  stages={stages} substages={substages} onOpenStage={openStage} canReplace={teamAccess?.primaryClient === true}
-                  stageName={stageId => { const stage = stages.find(row => row.id === stageId); return stage ? stageLabel(stage) : ''; }} />
-              </div>
+              {!hideFinancials && (
+                <div className="mt-8">
+                  <ProjectPaymentHistory stagePayments={payments} projectCurrency={projectMoneyBasis(project).code} audience="client" titleId="documents-payment-history-title"
+                    stages={stages} substages={substages} onOpenStage={openStage} canReplace={teamAccess?.primaryClient === true}
+                    stageName={stageId => { const stage = stages.find(row => row.id === stageId); return stage ? stageLabel(stage) : ''; }} />
+                </div>
+              )}
 
             </div>
           )}

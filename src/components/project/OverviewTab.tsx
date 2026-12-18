@@ -163,6 +163,7 @@ const IMG_RE = /\.(jpe?g|png|webp|gif)$/i;
 interface OverviewTabProps {
   hasPrimaryContractor?: boolean;
   contractorConnection?: React.ReactNode;
+  hideFinancials?: boolean;
   project: ProjectRow;
   stages: ProjectStageRow[];
   substages: ProjectSubstageRow[];
@@ -174,7 +175,7 @@ interface OverviewTabProps {
 }
 
 export default function OverviewTab({
-  project, stages, substages, budget, payments, fees, onViewCosting, onViewStage, hasPrimaryContractor = false, contractorConnection,
+  project, stages, substages, budget, payments, fees, onViewCosting, onViewStage, hasPrimaryContractor = false, contractorConnection, hideFinancials = false,
 }: OverviewTabProps) {
   const { stageLabel } = useStageLabels();
   const labels = useDomainLabels();
@@ -274,13 +275,15 @@ export default function OverviewTab({
           valueSize="text-xl"
           icon={<CheckCircle2 className="size-4 text-brand-near-black dark:text-white" />}
         />
-        <StatCard
-          label={t('project.overview.nextMilestone')}
-          value={nextStage ? <MoneyValue usd={nextStage.payment_milestone_usd} amount={nextStage.milestone_amount} /> : '—'}
-          sub={nextStage ? t('project.overview.nextStarts', { date: fmtDate(projStart) }) : t('project.overview.allDone')}
-          valueSize="text-lg"
-          icon={<Landmark className="size-4 text-brand-near-black dark:text-white" />}
-        />
+        {!hideFinancials && (
+          <StatCard
+            label={t('project.overview.nextMilestone')}
+            value={nextStage ? <MoneyValue usd={nextStage.payment_milestone_usd} amount={nextStage.milestone_amount} /> : '—'}
+            sub={nextStage ? t('project.overview.nextStarts', { date: fmtDate(projStart) }) : t('project.overview.allDone')}
+            valueSize="text-lg"
+            icon={<Landmark className="size-4 text-brand-near-black dark:text-white" />}
+          />
+        )}
       </div>
 
       {/* Latest from Site — full-width, alone below the stat cards */}
@@ -308,6 +311,7 @@ export default function OverviewTab({
             </p>
 
             {project.status === 'on_hold' ? <p className="mt-3 text-sm text-brand-mid-grey">{t('project.review.paused')}</p>
+              : hideFinancials ? <p className="mt-3 text-sm text-brand-mid-grey">{t(nextStage ? (awaitingReview > 0 ? 'project.review.reviewUpdates' : 'project.review.awaitingUpdates') : 'project.overview.allDone')}</p>
               : !hasPrimaryContractor && nextStage ? <p className="mt-3 text-sm text-brand-mid-grey">{t('project.contractorConnection.paymentBlocked')}</p>
               : unlockStage ? <>
                 <p className="mt-3 text-sm text-brand-near-black dark:text-white">{t('project.review.paymentFor', { stage: stageLabel(unlockStage) })}</p>
@@ -316,23 +320,25 @@ export default function OverviewTab({
               </> : <p className="mt-3 text-sm text-brand-mid-grey">{t(nextStage ? (awaitingReview > 0 ? 'project.review.reviewUpdates' : 'project.review.awaitingUpdates') : 'project.overview.allDone')}</p>}
             {nextStage && project.status !== 'on_hold' && <button type="button" onClick={onViewStage}
               className="mt-4 rounded-lg bg-brand-green px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-green-hover">
-              {t(hasPrimaryContractor && unlockStage && !receiptWaiting ? 'project.stages.receiptChoose' : 'project.review.openStage')}
+              {t(!hideFinancials && hasPrimaryContractor && unlockStage && !receiptWaiting ? 'project.stages.receiptChoose' : 'project.review.openStage')}
             </button>}
 
           </div>}
 
-          <CostBreakdownCard
-            budget={plannedBySlice}
-            project={project}
-            stages={stages}
-            payments={payments}
-            onViewCosting={onViewCosting}
-            boq={project.budget_source === 'boq'}
-            historical={sortedStages.filter(s => s.pre_existing).reduce((sum, s) => sum + (s.payment_milestone_usd ?? 0), 0)}
-            remaining={sortedStages.filter(s => s.status !== 'complete').reduce((sum, s) => sum + (s.payment_milestone_usd ?? 0), 0)}
-            historicalAmount={project.budget_precision != null ? sumBillAmounts(sortedStages.filter(s => s.pre_existing).map(s => s.milestone_amount), project.budget_precision) : null}
-            remainingAmount={project.budget_precision != null ? sumBillAmounts(sortedStages.filter(s => s.status !== 'complete').map(s => s.milestone_amount), project.budget_precision) : null}
-          />
+          {!hideFinancials && (
+            <CostBreakdownCard
+              budget={plannedBySlice}
+              project={project}
+              stages={stages}
+              payments={payments}
+              onViewCosting={onViewCosting}
+              boq={project.budget_source === 'boq'}
+              historical={sortedStages.filter(s => s.pre_existing).reduce((sum, s) => sum + (s.payment_milestone_usd ?? 0), 0)}
+              remaining={sortedStages.filter(s => s.status !== 'complete').reduce((sum, s) => sum + (s.payment_milestone_usd ?? 0), 0)}
+              historicalAmount={project.budget_precision != null ? sumBillAmounts(sortedStages.filter(s => s.pre_existing).map(s => s.milestone_amount), project.budget_precision) : null}
+              remainingAmount={project.budget_precision != null ? sumBillAmounts(sortedStages.filter(s => s.status !== 'complete').map(s => s.milestone_amount), project.budget_precision) : null}
+            />
+          )}
 
           {/* The latest on the stage in play, with a way into it. */}
 

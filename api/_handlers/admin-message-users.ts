@@ -6,6 +6,7 @@ import {
   adminBroadcastHtml,
   adminBroadcastText,
   resolveBroadcastActionUrl,
+  resolveBroadcastImageUrl,
 } from '../../src/lib/email/admin-broadcast-html.js';
 import { senderFor } from '../../src/lib/email/senders.js';
 
@@ -33,6 +34,10 @@ const SEND_CONCURRENCY = 1;
 const BATCH_PAUSE_MS = 550;
 
 interface RequestBody {
+  operation?: unknown;
+  dataBase64?: unknown;
+  mimeType?: unknown;
+  filename?: unknown;
   userIds?: unknown;
   subject?: unknown;
   message?: unknown;
@@ -40,8 +45,16 @@ interface RequestBody {
   includeActionLink?: unknown;
   actionLabel?: unknown;
   actionPath?: unknown;
+  imageUrl?: unknown;
   enrollLifecycleFlow?: unknown;
 }
+
+const ALLOWED_IMAGE_MIME: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+};
+const MAX_FLYER_BYTES = 4 * 1024 * 1024;
 
 interface Recipient {
   id: string;
@@ -166,6 +179,62 @@ export async function handler(req: any, res: any): Promise<void> {
   }
 
   const body = (req.body ?? {}) as RequestBody;
+
+  // Admin flyer upload: stores a broadcast flyer image in public Supabase Storage and returns its https URL.
+  if (body.operation === 'upload_flyer') {
+    const mimeType = cleanText(body.mimeType, 40).toLowerCase();
+    const ext = ALLOWED_IMAGE_MIME[mimeType];
+    if (!ext) {
+      res.status(400).json({ error: 'unsupported_image_type' });
+      return;
+    }
+    const rawB64 = typeof body.dataBase64 === 'string'
+      ? body.dataBase64.replace(/^data:image\/[a-z0-9+.-]+;base64,/i, '').trim()
+      : '';
+    if (!rawB64) {
+      res.status(400).json({ error: 'image_required' });
+      return;
+    }
+    const buf = Buffer.from(rawB64, 'base64');
+    if (buf.length === 0 || buf.length > MAX_FLYER_BYTES) {
+      res.status(400).json({ error: 'image_too_large' });
+      return;
+    }
+    let bucket = 'broadcast-media';
+    const { data: buckets } = await admin.storage.listBuckets();
+    const hasBroadcast = Array.isArray(buckets) && buckets.some((b: { id?: string }) => b.id === bucket);
+    if (!hasBroadcast) {
+      const created = await admin.storage.createBucket(bucket, {
+        public: true,
+        fileSizeLimit: MAX_FLYER_BYTES,
+        allowedMimeTypes: Object.keys(ALLOWED_IMAGE_MIME),
+      });
+      if (created.error) {
+        // Fallback to existing public bucket if createBucket is restricted.
+        bucket = 'agent-outputs';
+      }
+    }
+    const path = `flyers/${Date.now()}-${randomUUID()}.${ext}`;
+    const up = await admin.storage.from(bucket).upload(path, buf, {
+      contentType: mimeType,
+      cacheControl: '31536000',
+      upsert: false,
+    });
+    if (up.error) {
+      console.error('[admin-message-users] flyer upload failed:', up.error.message);
+      res.status(500).json({ error: 'image_upload_failed' });
+      return;
+    }
+    const { data: pub } = admin.storage.from(bucket).getPublicUrl(path);
+    const publicUrl = resolveBroadcastImageUrl(pub?.publicUrl);
+    if (!publicUrl) {
+      res.status(500).json({ error: 'image_upload_failed' });
+      return;
+    }
+    res.status(200).json({ ok: true, imageUrl: publicUrl });
+    return;
+  }
+
   const userIds = parseUserIds(body.userIds);
   if (!userIds || userIds.length === 0) {
     res.status(400).json({ error: 'recipients_required' });
@@ -194,6 +263,12 @@ export async function handler(req: any, res: any): Promise<void> {
     return;
   }
   const actionLabel = includeActionLink ? (cleanText(body.actionLabel, 80) || null) : null;
+  const rawImageUrl = cleanText(body.imageUrl, 1000);
+  const imageUrl = rawImageUrl ? resolveBroadcastImageUrl(rawImageUrl) : null;
+  if (rawImageUrl && !imageUrl) {
+    res.status(400).json({ error: 'invalid_image_url' });
+    return;
+  }
 
   const { recipients, skipped } = await resolveRecipients(admin, userIds);
   if (recipients.length === 0) {
@@ -230,6 +305,8 @@ export async function handler(req: any, res: any): Promise<void> {
         lang,
         actionLabel,
         actionPath: rawActionPath,
+        imageUrl,
+        imageAlt: subject,
       });
       const text = adminBroadcastText({
         recipientName: recipient.fullName,

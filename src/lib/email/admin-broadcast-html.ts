@@ -19,6 +19,8 @@ export interface AdminBroadcastInput {
   lang: Lang;
   actionLabel?: string | null;
   actionPath?: string | null;
+  imageUrl?: string | null;
+  imageAlt?: string | null;
 }
 
 const DEFAULT_CTA_LABEL: Record<Lang, string> = {
@@ -48,6 +50,19 @@ export function resolveBroadcastActionUrl(actionPath?: string | null): string | 
   if (raw.startsWith('/') && !raw.startsWith('//')) {
     return `${siteUrl()}${raw}`;
   }
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:') return parsed.toString();
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** Validate an optional embedded flyer/banner image URL (strictly https://). */
+export function resolveBroadcastImageUrl(imageUrl?: string | null): string | null {
+  const raw = typeof imageUrl === 'string' ? imageUrl.trim() : '';
+  if (!raw) return null;
   try {
     const parsed = new URL(raw);
     if (parsed.protocol === 'https:') return parsed.toString();
@@ -96,13 +111,24 @@ export function adminBroadcastHtml(input: AdminBroadcastInput): string {
   const ctaLabel = (input.actionLabel?.trim() || DEFAULT_CTA_LABEL[lang]);
   const buttonHtml = href ? primaryButton(href, ctaLabel) : '';
 
+  const imgSrc = resolveBroadcastImageUrl(input.imageUrl);
+  const imgAlt = input.imageAlt?.trim() || (lang === 'fr' ? 'Visuel Groundwork by Jalla' : 'Groundwork by Jalla flyer');
+  const rawImgTag = imgSrc
+    ? `<img src="${esc(imgSrc)}" alt="${esc(imgAlt)}" width="540" style="display:block;width:100%;max-width:540px;height:auto;border:0;border-radius:12px;margin:0 auto;" />`
+    : '';
+  const imageBlockHtml = imgSrc
+    ? `<div style="margin:0 0 18px;text-align:center;">${
+      href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;">${rawImgTag}</a>` : rawImgTag
+    }</div>`
+    : '';
+
   const signOff = lang === 'fr'
     ? 'L’équipe Groundwork by Jalla'
     : 'The Groundwork by Jalla team';
 
   const signOffHtml = `<p style="margin:${href ? '18px' : '8px'} 0 0;font-size:13px;line-height:1.5;color:#63686d;">${esc(signOff)}</p>`;
 
-  return emailShell(lang, `${greetingHtml}\n${bodyParagraphsHtml}\n${buttonHtml}\n${signOffHtml}`);
+  return emailShell(lang, `${imageBlockHtml}\n${greetingHtml}\n${bodyParagraphsHtml}\n${buttonHtml}\n${signOffHtml}`);
 }
 
 export function adminBroadcastText(input: AdminBroadcastInput): string {

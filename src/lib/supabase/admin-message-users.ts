@@ -9,6 +9,7 @@ export interface AdminMessageUsersInput {
   includeActionLink: boolean;
   actionLabel?: string;
   actionPath?: string;
+  imageUrl?: string | null;
   enrollLifecycleFlow?: boolean;
 }
 
@@ -42,6 +43,7 @@ export type AdminMessageUsersErrorCode =
   | 'subject_required'
   | 'message_required'
   | 'invalid_action_url'
+  | 'invalid_image_url'
   | 'no_valid_recipients'
   | 'send_failed';
 
@@ -57,8 +59,50 @@ const KNOWN_ERRORS: readonly AdminMessageUsersErrorCode[] = [
   'subject_required',
   'message_required',
   'invalid_action_url',
+  'invalid_image_url',
   'no_valid_recipients',
 ];
+
+const MAX_FLYER_SIZE = 4 * 1024 * 1024;
+const ALLOWED_FLYER_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+
+/** Upload a flyer image (PNG/JPG/WebP, max 4 MB) for embedding in an admin email broadcast. */
+export async function uploadBroadcastFlyer(file: File): Promise<string> {
+  if (!ALLOWED_FLYER_TYPES.has(file.type)) {
+    throw new Error('Only PNG, JPG, or WebP images are supported.');
+  }
+  if (file.size === 0 || file.size > MAX_FLYER_SIZE) {
+    throw new Error('Image must be smaller than 4 MB.');
+  }
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new AdminMessageUsersError('not_signed_in');
+
+  const dataBase64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read the selected image.'));
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.readAsDataURL(file);
+  });
+
+  const response = await fetch('/api/events?action=admin-message-users', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({
+      operation: 'upload_flyer',
+      mimeType: file.type,
+      filename: file.name,
+      dataBase64,
+    }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || typeof body?.imageUrl !== 'string') {
+    throw new Error(typeof body?.error === 'string' ? `Could not upload image (${body.error}).` : 'Could not upload image.');
+  }
+  return body.imageUrl;
+}
 
 export async function sendAdminUsersMessage(
   input: AdminMessageUsersInput,

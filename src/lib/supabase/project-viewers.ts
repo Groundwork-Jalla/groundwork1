@@ -28,6 +28,8 @@ export interface ProjectViewer {
   acceptedAt: string | null;
   /** The named client can approve work; other viewers are observers. */
   isClient: boolean;
+  /** When true on an Observer, budgets, stage prices, costing, and payment records are hidden. */
+  hideFinancials: boolean;
   token?: string;
   isShareLink?: boolean;
   expiresAt?: string | null;
@@ -43,6 +45,7 @@ interface Row {
   invited_at: string;
   accepted_at: string | null;
   is_client: boolean;
+  hide_financials?: boolean | null;
 }
 
 /**
@@ -52,12 +55,24 @@ interface Row {
  * because one panel has no table is worse than a panel with nothing in it.
  */
 export async function fetchProjectViewers(projectId: string): Promise<ProjectViewer[]> {
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('project_viewers')
-    .select('id, email, relationship, invited_at, accepted_at, is_client, token, is_share_link, expires_at')
+    .select('id, email, relationship, invited_at, accepted_at, is_client, hide_financials, token, is_share_link, expires_at')
     .eq('project_id', projectId)
     .is('revoked_at', null)
     .order('invited_at', { ascending: false });
+
+  // Graceful fallback if the hide_financials column migration has not been applied yet.
+  if (error && (error.code === '42703' || error.code === 'PGRST204')) {
+    const fallback = await supabase
+      .from('project_viewers')
+      .select('id, email, relationship, invited_at, accepted_at, is_client, token, is_share_link, expires_at')
+      .eq('project_id', projectId)
+      .is('revoked_at', null)
+      .order('invited_at', { ascending: false });
+    data = fallback.data as typeof data;
+    error = fallback.error;
+  }
 
   if (error) {
     if (error.code === '42P01' || error.code === 'PGRST205') return [];
@@ -67,6 +82,7 @@ export async function fetchProjectViewers(projectId: string): Promise<ProjectVie
     id: r.id, email: r.email ?? '', relationship: r.relationship,
     invitedAt: r.invited_at, acceptedAt: r.accepted_at,
     isClient: r.is_client === true,
+    hideFinancials: r.is_client === true ? false : r.hide_financials === true,
     token: r.token, isShareLink: r.is_share_link === true, expiresAt: r.expires_at ?? null,
   }));
 }
@@ -140,18 +156,34 @@ function fail(message: string): never {
  * one — stays what it was and a new caller cannot grant approval by forgetting.
  */
 export async function inviteProjectViewer(
-  projectId: string, email: string, relationship?: string, isClient = false,
+  projectId: string, email: string, relationship?: string, isClient = false, hideFinancials = false,
 ): Promise<string> {
-  const { data, error } = await supabase.rpc('invite_project_viewer', {
-    p_project: projectId, p_email: email, p_relationship: relationship ?? null,
+  const payload: Record<string, unknown> = {
+    p_project: projectId,
+    p_email: email,
+    p_relationship: relationship ?? null,
     p_is_client: isClient,
-  });
+  };
+  if (!isClient && hideFinancials) {
+    payload.p_hide_financials = true;
+  }
+  const { data, error } = await supabase.rpc('invite_project_viewer', payload);
   if (error) fail(error.message);
   // An invitation was SENT. Philip asked for "sent invitations along with their
   // acceptance status", so the pair is the project: one invitation per project is
   // the unit being followed up, and the acceptance below closes the same subject.
   if (isClient) trackFunnel('client_invitation', 'started', projectId);
   return String(data);
+}
+
+/** Toggle financial data visibility for a specific Observer (non-client viewer). */
+export async function setProjectViewerFinancials(viewerId: string, hideFinancials: boolean): Promise<boolean> {
+  const { data, error } = await supabase.rpc('set_project_viewer_financials', {
+    p_viewer: viewerId,
+    p_hide_financials: hideFinancials,
+  });
+  if (error) fail(error.message);
+  return data === true;
 }
 
 /**

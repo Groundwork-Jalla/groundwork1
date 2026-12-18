@@ -105,6 +105,7 @@ function ApproveButton({
 
 interface StageDetailProps {
   clientPresentation?: boolean;
+  hideFinancials?: boolean;
   isEstimate?: boolean;
   projectName: string;
   evidenceFirst?: boolean;
@@ -167,7 +168,7 @@ function summarizeStagePayment(
 }
 
 function StageDetail({
-  clientPresentation = false, projectName, evidenceFirst = false,
+  clientPresentation = false, hideFinancials = false, projectName, evidenceFirst = false,
   stage,
   substages,
   tier,
@@ -281,32 +282,36 @@ function StageDetail({
           </h2>
           {clientPresentation && <div className="mt-3 flex items-center gap-2 text-xs font-medium text-brand-mid-grey"><span className={cn('size-1.5 shrink-0 rounded-full', stage.status === 'complete' || stage.review_payment_pending ? 'bg-brand-green' : 'bg-brand-mid-grey')} aria-hidden />{t(stage.status === 'complete' || stage.review_payment_pending ? 'project.clientUi.workApproved' : stage.status === 'locked' ? 'project.stages.badgeLocked' : 'project.clientUi.workInProgress')}</div>}
         </div>
-        <div className={cn('mt-0.5', clientPresentation ? 'min-w-0 rounded-lg bg-brand-off-white px-4 py-3 sm:max-w-[45%]' : 'flex shrink-0 items-center gap-2')}>
-          {clientPresentation && (
-            <p className="mb-1 text-xs text-brand-mid-grey">
-              {t('project.clientUi.stageBudget')}
-              {isEstimate && Number(stage.milestone_amount ?? stage.payment_milestone_usd ?? 0) > 0 && (
-                <span className="ml-1.5 rounded-full bg-brand-border-grey/60 px-1.5 py-0.5 text-[10px] font-semibold text-brand-near-black">
-                  {lang === 'fr' ? 'Estimé' : 'Estimate'}
-                </span>
-              )}
-            </p>
-          )}
-          <span className={clientPresentation ? 'break-words font-mono text-base font-semibold text-brand-near-black' : 'text-xs text-brand-mid-grey tabular-nums whitespace-nowrap'}>
-            {isEstimate && Number(stage.milestone_amount ?? stage.payment_milestone_usd ?? 0) > 0 && (
-              <span className="font-sans font-medium text-brand-mid-grey">
-                {lang === 'fr' ? 'Estimé · ' : 'Estimated '}
+        {(!hideFinancials || !clientPresentation) && (
+          <div className={cn('mt-0.5', clientPresentation ? 'min-w-0 rounded-lg bg-brand-off-white px-4 py-3 sm:max-w-[45%]' : 'flex shrink-0 items-center gap-2')}>
+            {!hideFinancials && clientPresentation && (
+              <p className="mb-1 text-xs text-brand-mid-grey">
+                {t('project.clientUi.stageBudget')}
+                {isEstimate && Number(stage.milestone_amount ?? stage.payment_milestone_usd ?? 0) > 0 && (
+                  <span className="ml-1.5 rounded-full bg-brand-border-grey/60 px-1.5 py-0.5 text-[10px] font-semibold text-brand-near-black">
+                    {lang === 'fr' ? 'Estimé' : 'Estimate'}
+                  </span>
+                )}
+              </p>
+            )}
+            {!hideFinancials && (
+              <span className={clientPresentation ? 'break-words font-mono text-base font-semibold text-brand-near-black' : 'text-xs text-brand-mid-grey tabular-nums whitespace-nowrap'}>
+                {isEstimate && Number(stage.milestone_amount ?? stage.payment_milestone_usd ?? 0) > 0 && (
+                  <span className="font-sans font-medium text-brand-mid-grey">
+                    {lang === 'fr' ? 'Estimé · ' : 'Estimated '}
+                  </span>
+                )}
+                <MoneyValue usd={stage.payment_milestone_usd} amount={stage.milestone_amount} />{' '}
+                <span className="text-[10px]">({formatShare(stage.budget_pct)})</span>
               </span>
             )}
-            <MoneyValue usd={stage.payment_milestone_usd} amount={stage.milestone_amount} />{' '}
-            <span className="text-[10px]">({formatShare(stage.budget_pct)})</span>
-          </span>
-          {!clientPresentation && <StageBadge status={stage.status} tier={tier} historical={stage.pre_existing === true} reviewPaymentPending={stage.review_payment_pending} />}
-        </div>
+            {!clientPresentation && <StageBadge status={stage.status} tier={tier} historical={stage.pre_existing === true} reviewPaymentPending={stage.review_payment_pending} />}
+          </div>
+        )}
       </div>
 
       {/* Stage payment action & compact summary bar (Homeowner view) */}
-      {clientPresentation && !isContractor && paymentSummary && (hasPrimaryContractor || !!payment?.receipts?.length || !!payment?.receiptPath) && (
+      {!hideFinancials && clientPresentation && !isContractor && paymentSummary && (hasPrimaryContractor || !!payment?.receipts?.length || !!payment?.receiptPath) && (
         <div
           data-client-stage-payment-bar
           data-clarity-mask="true"
@@ -373,7 +378,7 @@ function StageDetail({
         </div>
       )}
 
-      {!isContractor && openStageRequests.length > 0 && !paymentSummary?.fullyPaid && (
+      {!hideFinancials && !isContractor && openStageRequests.length > 0 && !paymentSummary?.fullyPaid && (
         <div role="status" data-client-payment-requests className="mb-4 space-y-2 rounded-xl border border-state-held/40 bg-state-held/10 p-3.5 text-xs">
           <div className="space-y-0.5">
             <p className="font-semibold text-brand-near-black dark:text-white">{t('project.clientUi.paymentRequestedTitle')}</p>
@@ -433,7 +438,7 @@ function StageDetail({
               const subCurrent = !subComplete && !subLocked && (stage.status === 'active' || stage.status === 'pending_review' || sub.status === 'pending_review');
               const topLineComplete = prevSub?.status === 'complete';
               const bottomLineComplete = subComplete;
-              const priceBadge = pendingLine && activeBreakdown
+              const priceBadge = hideFinancials ? undefined : pendingLine && activeBreakdown
                 ? {
                     label: pendingLine.before != null && pendingLine.before !== pendingLine.amount
                       ? `${activeBreakdown.format(pendingLine.before)} → ${activeBreakdown.format(pendingLine.amount)}`
@@ -511,7 +516,7 @@ function StageDetail({
                         description: t(approvalsRemaining === 1 ? evidenceFirst && (stage.payment_milestone_usd ?? 0) > 0 ? 'project.clientUi.reviewedStageNext' : 'project.clientUi.fundedStageNext' : 'project.clientUi.approveUpdateBody'),
                       } : undefined}
                       priceBadge={priceBadge}
-                      receiptAction={subCanUploadReceipt ? {
+                      receiptAction={!hideFinancials && subCanUploadReceipt ? {
                         projectId,
                         stageId: stage.id,
                         splitByPart: paidByPart,
@@ -530,7 +535,7 @@ function StageDetail({
               );
             })}
             {/* Newly proposed substages shown inline for Homeowner review before approval. */}
-            {pendingProposal && activeBreakdown && pendingProposal.lines.filter(l => !l.substage_id).map((line, idx) => (
+            {!hideFinancials && pendingProposal && activeBreakdown && pendingProposal.lines.filter(l => !l.substage_id).map((line, idx) => (
               <div
                 key={`client-pending-new-${idx}`}
                 data-client-pending-new-substage
@@ -570,13 +575,13 @@ function StageDetail({
         </>
       )}
 
-      {!stage.pre_existing && hasPrimaryContractor && ((stage.payment_milestone_usd ?? 0) > 0 || stage.stage_number <= 2) && <StageBreakdownPanel
+      {!hideFinancials && !stage.pre_existing && hasPrimaryContractor && ((stage.payment_milestone_usd ?? 0) > 0 || stage.stage_number <= 2) && <StageBreakdownPanel
         stageId={stage.id} stageName={`${t('project.stages.stageN', { n: stage.stage_number })} · ${stageLabel(stage)}`}
         projectName={projectName ?? ''} clientPresentation={clientPresentation}
         inlineRows={stage.status !== 'locked'} onInlineState={setBreakdownCtrl} onDiscussPrice={onOpenMessages} onChanged={onPaymentChanged}
       />}
 
-      {!stage.pre_existing && payment && (hasPrimaryContractor || !!payment.receipts?.length || !!payment.receiptPath) && <StagePaymentGate
+      {!hideFinancials && !stage.pre_existing && payment && (hasPrimaryContractor || !!payment.receipts?.length || !!payment.receiptPath) && <StagePaymentGate
         projectId={projectId} stageId={stage.id} stageNumber={stage.stage_number} payment={payment}
         isContractor={!!isContractor} readOnly={!hasPrimaryContractor || (isContractor ? !canConfirmPayments : !canApprove)} canUpload={paymentEnabled}
         blockedReason={paymentBlockedReason} scheduledAmount={stage.milestone_amount} onChanged={onPaymentChanged}
@@ -585,7 +590,7 @@ function StageDetail({
         clientPresentation={clientPresentation} parts={parts} hideParts={paidByPart && stage.status !== 'locked'}
       />}
 
-      {missingPayment && (
+      {!hideFinancials && missingPayment && (
         <p role="status" className="mt-3 text-xs text-brand-mid-grey">
           {t('project.stages.paymentDetailsMissing')}{' '}
           <button type="button" className="font-semibold underline" onClick={() => {
@@ -615,6 +620,7 @@ function StageDetail({
 
 export interface StageTrackerProps {
   clientPresentation?: boolean;
+  hideFinancials?: boolean;
   hasPrimaryContractor?: boolean;
   canConfirmPayments?: boolean;
   /** Only an assigned project contractor may upload or remove construction evidence. */
@@ -673,6 +679,7 @@ function shortLabel(label: string): string {
 
 export function StageTracker({
   clientPresentation = false,
+  hideFinancials = false,
   isEstimate = false,
   revisedStageIds,
   hasPrimaryContractor = false,
@@ -938,6 +945,7 @@ export function StageTracker({
   const detail = selectedStage ? (
     <StageDetail
                 clientPresentation={clientPresentation}
+                hideFinancials={hideFinancials}
                 isEstimate={isEstimate && !(revisedStageIds?.has(selectedStage.id) ?? false)}
                 projectName={projectName}
                 evidenceFirst={stageStartsWithEvidence(selectedStage, orderedStages, workflowOrigin)}
@@ -1050,7 +1058,7 @@ export function StageTracker({
         <nav ref={clientStageNav} data-stage-stepper aria-label={t('project.clientUi.stagesTitle')} className="flex gap-1 overflow-x-auto p-2 xl:block xl:space-y-0 xl:overflow-visible">
           {orderedStages.map((stage, idx) => {
             const stagePay = payments?.get(stage.id);
-            const railSummary = !isContractor ? summarizeStagePayment(stage, stagePay, code, fxRate) : null;
+            const railSummary = !isContractor && !hideFinancials ? summarizeStagePayment(stage, stagePay, code, fxRate) : null;
             const prevComplete = idx > 0 && orderedStages[idx - 1].status === 'complete';
             const hasTop = idx > 0;
             const hasBottom = idx < orderedStages.length - 1;
@@ -1085,7 +1093,9 @@ export function StageTracker({
                     <span className="mt-0.5 block text-[10px] leading-relaxed text-brand-mid-grey">
                       {t(stage.pre_existing ? 'project.costing.completedBeforeTracking' : stage.status === 'complete' ? 'common.complete' : stage.review_payment_pending ? 'project.receiptFlow.reviewedPaymentBadge' : stage.status === 'locked' ? 'project.stages.badgeLocked' : 'project.stages.badgeActive')}
                     </span>
-                    <span className="mt-1 block break-words font-mono text-[11px] leading-relaxed text-brand-mid-grey"><MoneyValue usd={stage.payment_milestone_usd} amount={stage.milestone_amount} /></span>
+                    {!hideFinancials && (
+                      <span className="mt-1 block break-words font-mono text-[11px] leading-relaxed text-brand-mid-grey"><MoneyValue usd={stage.payment_milestone_usd} amount={stage.milestone_amount} /></span>
+                    )}
                     {railSummary && (
                       <span data-rail-stage-payment data-clarity-mask="true" className="mt-1.5 block space-y-0.5 border-t border-brand-border-grey/70 pt-1.5 text-[10px] leading-snug">
                         {railSummary.fullyPaid ? (

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Copy, Eye, Loader2, Mail, RotateCcw, Send, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Copy, Eye, ImagePlus, Loader2, Mail, RotateCcw, Send, Trash2, X } from 'lucide-react';
 import type { AdminUser } from '@/lib/supabase/admin-users';
 import type { Lang } from '@/lib/i18n/types';
 import {
   AdminMessageUsersError,
   sendAdminUsersMessage,
+  uploadBroadcastFlyer,
   type AdminMessageUsersResult,
 } from '@/lib/supabase/admin-message-users';
 import { adminBroadcastHtml } from '@/lib/email/admin-broadcast-html';
@@ -63,6 +64,7 @@ function friendlyError(err: unknown): string {
       case 'subject_required': return 'Enter an email subject before sending.';
       case 'message_required': return 'Write your message before sending.';
       case 'invalid_action_url': return 'Button link must start with "/" (e.g. /projects/new) or "https://".';
+      case 'invalid_image_url': return 'Flyer image URL must start with "https://".';
       case 'no_valid_recipients': return 'None of the selected accounts have a valid email address.';
       default: return 'Could not send emails right now. Please retry.';
     }
@@ -77,6 +79,9 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
   const [includeActionLink, setIncludeActionLink] = useState(true);
   const [actionLabel, setActionLabel] = useState('Activate your project');
   const [actionPath, setActionPath] = useState('/projects/new');
+  const [imageUrl, setImageUrl] = useState('');
+  const [uploadingFlyer, setUploadingFlyer] = useState(false);
+  const flyerInputRef = useRef<HTMLInputElement>(null);
   const [enrollLifecycleFlow, setEnrollLifecycleFlow] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [excludeWithProjects, setExcludeWithProjects] = useState(false);
@@ -102,6 +107,8 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
     setExcludeRecent7d(false);
     setExcludeEmailed24h(false);
     setEnrollLifecycleFlow(false);
+    setImageUrl('');
+    setUploadingFlyer(false);
     setShowExcludeEmailsBox(false);
     setExcludeEmailsText('');
     setOnlyUserIds(null);
@@ -205,8 +212,10 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
       lang,
       actionLabel: includeActionLink ? actionLabel : null,
       actionPath: includeActionLink ? actionPath : null,
+      imageUrl: imageUrl.trim() || null,
+      imageAlt: subject.trim() || null,
     });
-  }, [showPreview, sampleRecipient, message, lang, includeActionLink, actionLabel, actionPath]);
+  }, [showPreview, sampleRecipient, message, lang, includeActionLink, actionLabel, actionPath, imageUrl, subject]);
 
   if (!open) return null;
 
@@ -225,7 +234,24 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
   function clearDraft() {
     setSubject('');
     setMessage('');
+    setImageUrl('');
     setError(null);
+  }
+
+  async function handleFlyerFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingFlyer(true);
+    setError(null);
+    try {
+      const url = await uploadBroadcastFlyer(file);
+      setImageUrl(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not upload flyer image.');
+    } finally {
+      setUploadingFlyer(false);
+    }
   }
 
   function switchLang(next: Lang) {
@@ -270,6 +296,7 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
         includeActionLink,
         actionLabel: includeActionLink ? actionLabel.trim() : undefined,
         actionPath: includeActionLink ? actionPath.trim() : undefined,
+        imageUrl: imageUrl.trim() || null,
         enrollLifecycleFlow,
       });
       setResult(res);
@@ -659,6 +686,66 @@ export function AdminMessageUsersModal({ open, recipients, onClose, onSent }: Pr
               className="w-full rounded-xl border border-brand-border-grey bg-white px-3.5 py-2.5 text-sm leading-relaxed text-brand-near-black outline-none focus:ring-2 focus:ring-brand-green/25 dark:border-[#2c2c2c] dark:bg-[#141414] dark:text-white dark:placeholder:text-brand-mid-grey"
               required
             />
+          </div>
+
+          {/* Optional Flyer / Banner Image */}
+          <div className="rounded-xl border border-brand-border-grey bg-brand-off-white/40 p-3.5 dark:border-[#2c2c2c] dark:bg-[#141414]" data-broadcast-flyer-box>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold text-brand-near-black dark:text-white">
+                  Flyer / Banner Image (optional)
+                </p>
+                <p className="text-[11px] text-brand-mid-grey">
+                  Appears at the top of the email and links to your CTA button when enabled (PNG, JPG, WebP · max 4 MB).
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  ref={flyerInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleFlyerFileChange}
+                  className="hidden"
+                  data-flyer-file-input
+                />
+                <button
+                  type="button"
+                  disabled={uploadingFlyer || busy}
+                  onClick={() => flyerInputRef.current?.click()}
+                  data-action="upload-flyer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border-grey bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-near-black hover:border-brand-green disabled:opacity-50 dark:border-[#2c2c2c] dark:bg-[#1e1e1e] dark:text-white"
+                >
+                  {uploadingFlyer ? <Loader2 className="size-3.5 animate-spin" /> : <ImagePlus className="size-3.5 text-brand-green" />}
+                  {uploadingFlyer ? 'Uploading…' : imageUrl ? 'Replace flyer' : 'Upload flyer'}
+                </button>
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    data-action="remove-flyer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-brand-border-grey bg-white px-2 py-1.5 text-xs font-medium text-brand-mid-grey hover:text-red-600 dark:border-[#2c2c2c] dark:bg-[#1e1e1e]"
+                  >
+                    <Trash2 className="size-3.5" />
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+            {imageUrl && (
+              <div className="mt-2.5 flex items-center gap-3 rounded-lg border border-brand-border-grey bg-white p-2 dark:border-[#2c2c2c] dark:bg-[#1e1e1e]">
+                <img
+                  src={imageUrl}
+                  alt="Attached broadcast flyer"
+                  className="h-16 w-16 shrink-0 rounded-md object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold text-brand-green dark:text-emerald-400">
+                    Flyer attached and ready to send
+                  </p>
+                  <p className="truncate font-mono text-[10px] text-brand-mid-grey">{imageUrl}</p>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Optional Action Link */}

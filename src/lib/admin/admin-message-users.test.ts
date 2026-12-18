@@ -24,6 +24,7 @@ import {
   adminBroadcastText,
   firstNameOf,
   resolveBroadcastActionUrl,
+  resolveBroadcastImageUrl,
 } from '@/lib/email/admin-broadcast-html';
 import { enrollBroadcastRecipientsIntoLifecycle } from '../../../api/_lib/broadcast-lifecycle-enroll';
 
@@ -692,5 +693,23 @@ describe('enrollBroadcastRecipientsIntoLifecycle (7-day reactivation handoff)', 
 
     expect(out).toEqual({ enrolled: 0, skipped: 1 });
     expect(enrolledRows).toHaveLength(0);
+  });
+
+  it('validates flyer image URLs and embeds HTTPS flyers cleanly into broadcast HTML', () => {
+    expect(resolveBroadcastImageUrl('https://qgpqkphigifolkceymhw.supabase.co/storage/v1/object/public/broadcast-media/flyer.jpg'))
+      .toBe('https://qgpqkphigifolkceymhw.supabase.co/storage/v1/object/public/broadcast-media/flyer.jpg');
+    expect(resolveBroadcastImageUrl('http://insecure.example.com/flyer.jpg')).toBeNull();
+    expect(resolveBroadcastImageUrl('javascript:alert(1)')).toBeNull();
+
+    const html = adminBroadcastHtml({
+      lang: 'en',
+      body: 'Hi {{name}}, see the flyer below.',
+      recipientName: 'Ruth Ijoma',
+      actionLabel: 'Register now',
+      actionPath: 'https://forms.gle/AeVFjRDQQPrFaas37',
+      imageUrl: 'https://qgpqkphigifolkceymhw.supabase.co/storage/v1/object/public/broadcast-media/webinar.jpg',
+    });
+    expect(html).toContain('<img src="https://qgpqkphigifolkceymhw.supabase.co/storage/v1/object/public/broadcast-media/webinar.jpg"');
+    expect(html).toContain('href="https://forms.gle/AeVFjRDQQPrFaas37"');
   });
 });

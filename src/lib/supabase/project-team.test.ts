@@ -10,7 +10,7 @@ import { createProjectInvitationLink } from './project-invitation-links';
 import { fetchProjectTeamAccess, setProjectClient } from './project-team';
 import { requestProjectContractor } from './support';
 import { inviteContractor, revokeInvite } from './invites';
-import { acceptProjectViewer, fetchProjectViewers, fetchViewerSummaries, getViewerInvitePreview, inviteProjectViewer } from './project-viewers';
+import { acceptProjectViewer, fetchProjectViewers, fetchViewerSummaries, getViewerInvitePreview, inviteProjectViewer, setProjectViewerFinancials } from './project-viewers';
 
 function query(data: unknown) {
   const q: any = { select: vi.fn(() => q), eq: vi.fn(() => q), in: vi.fn(() => q), is: vi.fn(() => q),
@@ -83,10 +83,10 @@ describe('team RPC boundaries', () => {
 
 describe('clients and observers are distinct memberships', () => {
   it('maps an unclaimed link without inventing a participant email or name', async () => {
-    query([{ id: 'link', email: null, relationship: null, invited_at: 'now', accepted_at: null, is_client: false,
+    query([{ id: 'link', email: null, relationship: null, invited_at: 'now', accepted_at: null, is_client: false, hide_financials: false,
       token: 'opaque', is_share_link: true, expires_at: '2026-11-20T00:00:00Z' }]);
     expect(await fetchProjectViewers('project')).toEqual([{ id: 'link', email: '', relationship: null, invitedAt: 'now', acceptedAt: null,
-      isClient: false, token: 'opaque', isShareLink: true, expiresAt: '2026-11-20T00:00:00Z' }]);
+      isClient: false, hideFinancials: false, token: 'opaque', isShareLink: true, expiresAt: '2026-11-20T00:00:00Z' }]);
   });
   it('does not display a link placeholder as the project client', async () => {
     query([{ project_id: 'project', email: null, relationship: null, accepted_at: null }]);
@@ -94,11 +94,25 @@ describe('clients and observers are distinct memberships', () => {
   });
 
   it('maps explicit viewer roles and uses only the named client for project labels', async () => {
-    const q = query([{ id: 'v', email: 'a@example.com', relationship: 'Ada', invited_at: 'now', accepted_at: null, is_client: false }]);
-    expect(await fetchProjectViewers('project')).toEqual([{ id: 'v', email: 'a@example.com', relationship: 'Ada', invitedAt: 'now', acceptedAt: null, isClient: false, token: undefined, isShareLink: false, expiresAt: null }]);
+    const q = query([{ id: 'v', email: 'a@example.com', relationship: 'Ada', invited_at: 'now', accepted_at: null, is_client: false, hide_financials: true }]);
+    expect(await fetchProjectViewers('project')).toEqual([{ id: 'v', email: 'a@example.com', relationship: 'Ada', invitedAt: 'now', acceptedAt: null, isClient: false, hideFinancials: true, token: undefined, isShareLink: false, expiresAt: null }]);
     q.order.mockResolvedValue({ data: [{ project_id: 'project', email: 'client@example.com', relationship: 'Client', accepted_at: 'now' }], error: null });
     expect((await fetchViewerSummaries(['project'])).get('project')?.label).toBe('Client');
     expect(q.eq).toHaveBeenCalledWith('is_client', true);
+  });
+  it('supports restricting and toggling financial visibility for non-client observers', async () => {
+    h.rpc.mockResolvedValueOnce({ data: { project_role: 'observer', hide_financials: true }, error: null });
+    expect((await fetchProjectTeamAccess('project')).hideFinancials).toBe(true);
+
+    h.rpc.mockResolvedValueOnce({ data: 'token-agency', error: null });
+    await inviteProjectViewer('project', 'agency@example.com', 'Comms Agency', false, true);
+    expect(h.rpc).toHaveBeenCalledWith('invite_project_viewer', {
+      p_project: 'project', p_email: 'agency@example.com', p_relationship: 'Comms Agency', p_is_client: false, p_hide_financials: true,
+    });
+
+    h.rpc.mockResolvedValueOnce({ data: true, error: null });
+    expect(await setProjectViewerFinancials('viewer-1', true)).toBe(true);
+    expect(h.rpc).toHaveBeenCalledWith('set_project_viewer_financials', { p_viewer: 'viewer-1', p_hide_financials: true });
   });
   it('does not count observer invitations as primary-client activation', async () => {
     h.rpc.mockResolvedValue({ data: 'token', error: null });

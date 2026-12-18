@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   from: vi.fn(),
+  requireUser: vi.fn(),
   inserts: [] as { table: string; row: any }[],
   sessionRow: null as any,
   messages: [] as any[],
@@ -9,6 +10,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('../../../api/_lib/stripe.js', () => ({
   getSupabaseAdmin: () => ({ from: h.from }),
+  requireUser: (...args: unknown[]) => h.requireUser(...args),
 }));
 
 import { handler } from '../../../api/_handlers/live-chat';
@@ -117,5 +119,19 @@ describe('Public Live Chat API handler', () => {
     await handler({ method: 'POST', body: { operation: 'poll', sessionId: 'not-a-uuid', visitorToken: 'short' } }, res);
     expect(res.code).toBe(401);
     expect(res.body.error).toBe('invalid_session');
+  });
+
+  it('POST translate enforces admin authentication cleanly', async () => {
+    h.requireUser.mockResolvedValueOnce(null);
+    let res = response();
+    await handler({ method: 'POST', headers: {}, body: { operation: 'translate', text: 'Bonjour', targetLang: 'en' } }, res);
+    expect(res.code).toBe(401);
+    expect(res.body.error).toBe('not_signed_in');
+
+    h.requireUser.mockResolvedValueOnce({ id: 'user-non-admin' });
+    res = response();
+    await handler({ method: 'POST', headers: {}, body: { operation: 'translate', text: 'Bonjour', targetLang: 'en' } }, res);
+    expect(res.code).toBe(403);
+    expect(res.body.error).toBe('admins_only');
   });
 });
